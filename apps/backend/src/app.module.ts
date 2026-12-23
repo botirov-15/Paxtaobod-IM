@@ -1,1 +1,1 @@
-import {Module} from '@nestjs/common';import {SupabaseModule} from './supabase/supabase.module';import {TelegramAuthModule} from './telegram-auth/telegram-auth.module';@Module({imports:[SupabaseModule,TelegramAuthModule]})export class AppModule{}
+import {Module} from '@nestjs/common';import {SupabaseModule} from './supabase/supabase.module';import {TelegramAuthModule} from './telegram-auth/telegram-auth.module';import {AdminModule} from './admin/admin.module';@Module({imports:[SupabaseModule,TelegramAuthModule,AdminModule]})export class AppModule{}
