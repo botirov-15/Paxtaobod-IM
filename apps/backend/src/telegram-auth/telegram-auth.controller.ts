@@ -1,0 +1,1 @@
+import {Body,Controller,Post} from '@nestjs/common';import {TelegramAuthService} from './telegram-auth.service';@Controller('auth')export class TelegramAuthController{constructor(private readonly auth:TelegramAuthService){}@Post('telegram')authenticate(@Body() body:{initData?:string}){return this.auth.authenticate(body?.initData??'');}}
