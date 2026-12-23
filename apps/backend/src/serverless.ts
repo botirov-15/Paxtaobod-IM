@@ -3,7 +3,6 @@ import express, { Request, Response } from 'express';
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
-import { bot } from '../../bot/src/bot';
 
 let cachedApp: ReturnType<typeof express> | undefined;
 
@@ -22,22 +21,14 @@ async function getApp() {
   });
 
   await app.init();
-
-  const miniAppUrl = process.env.TELEGRAM_MINI_APP_URL;
-  if (miniAppUrl) {
-    const baseUrl = miniAppUrl.endsWith('/') ? miniAppUrl.slice(0, -1) : miniAppUrl;
-    try {
-      await bot.api.setWebhook(baseUrl + '/api/telegram/webhook');
-    } catch (error) {
-      console.error('Telegram webhook registration failed:', error);
-    }
-  }
-
   cachedApp = expressApp;
   return cachedApp;
 }
 
 export default async function handler(req: Request, res: Response) {
   const app = await getApp();
+  if (req.url) {
+    req.url = req.url.replace(/^\\/api(?=\\/|$)/, '') || '/';
+  }
   return app(req, res);
 }
