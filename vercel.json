@@ -1,0 +1,1 @@
+{"framework":"vite","installCommand":"npm install","buildCommand":"npm run build --workspace @paxtaobod/mini-app","outputDirectory":"apps/mini-app/dist"}
