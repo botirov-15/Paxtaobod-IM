@@ -74,7 +74,15 @@ export class TelegramAuthService {
   async listClasses() {
     const {data,error}=await this.supabase.client.from('classes').select('id,name,grade,section')
       .eq('is_active',true).order('sort_order');
-    if(error) throw new Error('Sinflarni yuklash amalga oshmadi.');
+    if(error) {
+      console.error('Supabase classes query failed:', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+      throw new Error('Sinflarni yuklash amalga oshmadi.');
+    }
     return data??[];
   }
 
