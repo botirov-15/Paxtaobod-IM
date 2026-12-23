@@ -100,6 +100,8 @@ export class TelegramAuthService {
     }).eq('id',tgUser.id).select('id,first_name,last_name,nickname,class_id,registration_status').single();
     if(error?.code==='23505') throw new ConflictException('Bu nickname band. Boshqasini tanlang.');
     if(error||!data) throw new Error('Profilni saqlash amalga oshmadi.');
-    const {data:account}=await this.supabase.client.from('admin_accounts').select('role_id').eq('user_id',data.id).eq('status','active').maybeSingle();\n    let role='student';\n    if(account?.role_id){const {data:roleRow}=await this.supabase.client.from('admin_roles').select('code').eq('id',account.role_id).eq('is_active',true).maybeSingle();if(roleRow?.code)role=roleRow.code;}\n    return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:true,role}};
+    const {data:account}=await this.supabase.client.from('admin_accounts').select('role_id').eq('user_id',data.id).eq('status','active').maybeSingle();
+    let role='student';
+    if(account?.role_id){const {data:roleRow}=await this.supabase.client.from('admin_roles').select('code').eq('id',account.role_id).eq('is_active',true).maybeSingle();if(roleRow?.code)role=roleRow.code;}\n    return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:true,role}};
   }
 }
