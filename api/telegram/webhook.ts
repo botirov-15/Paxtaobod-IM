@@ -1,4 +1,21 @@
-import { webhookCallback } from 'grammy';
 import { bot } from '../../apps/bot/src/bot';
 
-export default webhookCallback(bot, 'http');
+export default async function handler(req: any, res: any) {
+  if (req.method !== 'POST') {
+    return res.status(200).send('Telegram webhook is active');
+  }
+
+  try {
+    let update = req.body;
+    if (typeof update === 'string') update = JSON.parse(update);
+    if (!update || typeof update !== 'object') {
+      return res.status(400).send('Invalid Telegram update');
+    }
+
+    await bot.handleUpdate(update);
+    return res.status(200).send('OK');
+  } catch (error) {
+    console.error('Telegram webhook update failed:', error);
+    return res.status(500).send('Webhook processing failed');
+  }
+}
