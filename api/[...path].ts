@@ -1,1 +1,1 @@
-export {default} from '../apps/backend/src/serverless';
+export {default} from '../apps/backend/dist/serverless.js';
