@@ -16,7 +16,7 @@ async function getHandler(){
   await app.init();
   const miniAppUrl=process.env.TELEGRAM_MINI_APP_URL;
   if(miniAppUrl){
-    await bot.api.setWebhook(miniAppUrl.replace(/\\/$/,'')+'/api/telegram/webhook');
+    const baseUrl=miniAppUrl.endsWith('/')?miniAppUrl.slice(0,-1):miniAppUrl;\n    try { await bot.api.setWebhook(baseUrl+'/api/telegram/webhook'); } catch(error) { console.error('Telegram webhook registration failed:',error); }
   }
   cachedHandler=serverlessExpress({app:expressApp});
   return cachedHandler;
