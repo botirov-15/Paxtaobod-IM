@@ -51,8 +51,17 @@ export class TelegramAuthService {
       if(error||!created) throw new Error('Foydalanuvchini ro‘yxatga olish amalga oshmadi.');
       data=created;
     }
+    const initialAdminId=process.env.INITIAL_SUPER_ADMIN_TELEGRAM_ID;
+    if(initialAdminId && /^\\d+$/.test(initialAdminId) && Number(initialAdminId)===tg.id) {
+      const {data:superRole}=await this.supabase.client.from('admin_roles').select('id').eq('code','super_admin').eq('is_active',true).single();
+      if(superRole?.id) {
+        const {data:existingAccount}=await this.supabase.client.from('admin_accounts').select('id').eq('user_id',data.id).maybeSingle();
+        if(existingAccount?.id) await this.supabase.client.from('admin_accounts').update({role_id:superRole.id,status:'active',approved_at:new Date().toISOString()}).eq('id',existingAccount.id);
+        else await this.supabase.client.from('admin_accounts').insert({user_id:data.id,role_id:superRole.id,status:'active',approved_at:new Date().toISOString()});
+      }
+    }
     const {data:account}=await this.supabase.client.from('admin_accounts').select('role_id')
-      .eq('user_id',data.id).eq('status','approved').maybeSingle();
+      .eq('user_id',data.id).eq('status','active').maybeSingle();
     let role='student';
     if(account?.role_id) {
       const {data:roleRow}=await this.supabase.client.from('admin_roles').select('code')
@@ -91,6 +100,6 @@ export class TelegramAuthService {
     }).eq('id',tgUser.id).select('id,first_name,last_name,nickname,class_id,registration_status').single();
     if(error?.code==='23505') throw new ConflictException('Bu nickname band. Boshqasini tanlang.');
     if(error||!data) throw new Error('Profilni saqlash amalga oshmadi.');
-    return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:true,role:'student'}};
+    const {data:account}=await this.supabase.client.from('admin_accounts').select('role_id').eq('user_id',data.id).eq('status','active').maybeSingle();\n    let role='student';\n    if(account?.role_id){const {data:roleRow}=await this.supabase.client.from('admin_roles').select('code').eq('id',account.role_id).eq('is_active',true).maybeSingle();if(roleRow?.code)role=roleRow.code;}\n    return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:true,role}};
   }
 }

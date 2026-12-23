@@ -13,7 +13,7 @@ Set these environment variables in the hosting dashboard:
 - `FRONTEND_ORIGIN` (the Vercel Mini App domain)
 - `SUPABASE_URL` = `https://zmmsrpsbwcepxeztrlfm.supabase.co`
 - `SUPABASE_SERVICE_ROLE_KEY` (secret; copy directly from Supabase dashboard to host)
-- `TELEGRAM_BOT_TOKEN` (secret; copy directly from BotFather to host)
+- `TELEGRAM_BOT_TOKEN` (secret; copy directly from BotFather to host)\n- `INITIAL_SUPER_ADMIN_TELEGRAM_ID` (your Telegram numeric ID, set once to bootstrap the first super administrator)
 
 ## Telegram bot
 Create a second Node service from the same repository and select `apps/bot/Dockerfile`, repository root as build context. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_MINI_APP_URL` to the production Mini App URL.
