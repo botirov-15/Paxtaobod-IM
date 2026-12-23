@@ -9,4 +9,4 @@ RUN npm install
 COPY apps/bot ./apps/bot
 RUN npm run build --workspace @paxtaobod/bot
 ENV NODE_ENV=production
-CMD ["npm","run","dev","--workspace","@paxtaobod/bot"]
+CMD ["node","apps/bot/dist/index.js"]
