@@ -102,6 +102,7 @@ export class TelegramAuthService {
     if(error||!data) throw new Error('Profilni saqlash amalga oshmadi.');
     const {data:account}=await this.supabase.client.from('admin_accounts').select('role_id').eq('user_id',data.id).eq('status','active').maybeSingle();
     let role='student';
-    if(account?.role_id){const {data:roleRow}=await this.supabase.client.from('admin_roles').select('code').eq('id',account.role_id).eq('is_active',true).maybeSingle();if(roleRow?.code)role=roleRow.code;}\n    return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:true,role}};
+    if(account?.role_id){const {data:roleRow}=await this.supabase.client.from('admin_roles').select('code').eq('id',account.role_id).eq('is_active',true).maybeSingle();if(roleRow?.code)role=roleRow.code;}
+    return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:true,role}};
   }
 }
