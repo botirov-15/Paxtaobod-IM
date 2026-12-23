@@ -4,6 +4,7 @@ import {NestFactory} from '@nestjs/core';
 import {ExpressAdapter} from '@nestjs/platform-express';
 import serverlessExpress from '@vendia/serverless-express';
 import {AppModule} from './app.module';
+import {bot} from '../../bot/src/bot';
 
 let cachedHandler:ReturnType<typeof serverlessExpress>|undefined;
 
@@ -13,6 +14,10 @@ async function getHandler(){
   const app=await NestFactory.create(AppModule,new ExpressAdapter(expressApp),{logger:['error','warn']});
   app.enableCors({origin:process.env.FRONTEND_ORIGIN?.split(',')??true,methods:['GET','POST','PATCH','DELETE','OPTIONS'],allowedHeaders:['Content-Type','Authorization']});
   await app.init();
+  const miniAppUrl=process.env.TELEGRAM_MINI_APP_URL;
+  if(miniAppUrl){
+    await bot.api.setWebhook(miniAppUrl.replace(/\\/$/,'')+'/api/telegram/webhook');
+  }
   cachedHandler=serverlessExpress({app:expressApp});
   return cachedHandler;
 }
