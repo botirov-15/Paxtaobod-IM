@@ -1,5 +1,7 @@
 import { bot } from '../../apps/bot/src/bot';
 
+let botInitialization: Promise<void> | undefined;
+
 export default async function handler(req: any, res: any) {
   if (req.method !== 'POST') {
     return res.status(200).send('Telegram webhook is active');
@@ -12,6 +14,8 @@ export default async function handler(req: any, res: any) {
       return res.status(400).send('Invalid Telegram update');
     }
 
+    botInitialization ??= bot.init();
+    await botInitialization;
     await bot.handleUpdate(update);
     return res.status(200).send('OK');
   } catch (error) {
