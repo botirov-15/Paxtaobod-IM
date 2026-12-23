@@ -28,7 +28,7 @@ async function getApp() {
 export default async function handler(req: Request, res: Response) {
   const app = await getApp();
   if (req.url) {
-    req.url = req.url.replace(/^\\/api(?=\\/|$)/, '') || '/';
+    req.url = req.url.replace(/^\/api(?=\/|$)/, '') || '/';
   }
   return app(req, res);
 }
