@@ -1,0 +1,333 @@
+<!DOCTYPE html><html lang="uz"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ro‘yxatdan o‘tish — Paxtaobod Ixtisoslashgan Maktabi</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'cream': '#F6F3E9',
+        'forest-green': '#174B36',
+        'soft-sage': '#E7EBDD',
+        'wheat': '#D8C69B',
+        'deep-green': '#263B30',
+        'muted-sage-gray': '#858B7D',
+        'primary': '#174B36',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#C6FDDF',
+        'on-primary-container': '#002114',
+        'secondary': '#5B6055',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E7EBDD',
+        'on-secondary-container': '#263B30',
+        'tertiary': '#6B5D3A',
+        'on-tertiary': '#FFFFFF',
+        'tertiary-container': '#F4E1B4',
+        'on-tertiary-container': '#241A01',
+        'background': '#F6F3E9',
+        'on-background': '#263B30',
+        'surface': '#F6F3E9',
+        'surface-container-lowest': '#FFFFFF',
+        'surface-container-low': '#F7F4EA',
+        'surface-container': '#E7EBDD',
+        'surface-container-high': '#E0E4D6',
+        'surface-container-highest': '#D8DCD0',
+        'on-surface': '#263B30',
+        'on-surface-variant': '#404943',
+        'outline': '#D8C69B',
+        'outline-variant': '#C0C9C2',
+        'gold': '#7B5900',
+        'on-gold': '#FFFFFF',
+        'gold-container': '#FFDEA4',
+        'on-gold-container': '#261900',
+        'gold-accent': '#C89B3C',
+        'info': '#00668A',
+        'on-info': '#FFFFFF',
+        'info-container': '#C4E7FF',
+        'on-info-container': '#001E2C',
+        'orange': '#954907',
+        'on-orange': '#FFFFFF',
+        'orange-container': '#FFDBC7',
+        'on-orange-container': '#311300',
+        'error': '#A43B2C',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFDAD4',
+        'on-error-container': '#842417',
+        'success': '#1C503A',
+        'on-success': '#FFFFFF',
+        'success-container': '#C6FDDF',
+        'on-success-container': '#002114',
+      },
+      borderRadius: {
+        'sm': '12px',
+        'DEFAULT': '14px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        '2xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Manrope"', 'sans-serif'],
+        'headline': ['"Manrope"', 'sans-serif'],
+        'title': ['"Manrope"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '700' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto px-page-margin py-gutter-lg flex flex-col justify-between gap-gutter-xl" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Telegram BackButton Header -->
+    <header class="flex items-center justify-between gap-gutter-md">
+      <button type="button" aria-label="Orqaga" class="inline-flex items-center gap-gutter-xs text-primary font-headline text-label-lg">
+        <span class="material-symbols-outlined text-title-md">arrow_back</span>
+        <span data-design-text-token="label-lg">Orqaga</span>
+      </button>
+      <span id="reg-step-label" data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">1 / 4 qadam</span>
+    </header>
+
+    <!-- Interactive 4-Step Progress Bar -->
+    <nav aria-label="Ro‘yxatdan o‘tish bosqichlari" class="grid grid-cols-4 gap-gutter-xs bg-surface-container p-gutter-xs rounded-md border border-outline">
+      <button type="button" onclick="showRegStep(1)" data-reg-tab="1" class="py-gutter-xs rounded-sm bg-primary text-on-primary font-headline text-label-sm">1. Shaxsiy</button>
+      <button type="button" onclick="showRegStep(2)" data-reg-tab="2" class="py-gutter-xs rounded-sm text-on-surface font-label text-label-sm">2. Maktab</button>
+      <button type="button" onclick="showRegStep(3)" data-reg-tab="3" class="py-gutter-xs rounded-sm text-on-surface font-label text-label-sm">3. Tasdiq</button>
+      <button type="button" onclick="showRegStep(4)" data-reg-tab="4" class="py-gutter-xs rounded-sm text-on-surface font-label text-label-sm">4. Holat</button>
+    </nav>
+
+    <main class="flex flex-col gap-gutter-lg flex-1">
+      <!-- STEP 1: Personal Information -->
+      <section id="reg-step-1" class="flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Shaxsiy ma’lumotlar</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Ism, familiya, taxallus va profil rasmingizni kiriting.</p>
+        </div>
+
+        <div class="bg-surface-container-lowest border border-outline rounded-xl p-gutter-lg flex items-center gap-gutter-lg shadow-sm">
+          <img src="images/image_1.png" alt="Profil rasmi" class="w-16 h-16 rounded-full object-cover border-2 border-primary shrink-0">
+          <div class="flex flex-col gap-gutter-xs flex-1">
+            <span data-design-text-token="title-md" class="font-headline text-title-md text-on-surface">Profil rasmi</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Yuzingiz aniq ko‘ringan rasm yuklang</span>
+          </div>
+          <button type="button" class="px-gutter-md py-gutter-sm rounded bg-secondary-container text-on-secondary-container border border-outline font-headline text-label-md shrink-0">Yuklash</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ism</span>
+            <input type="text" value="Sanjarbek" placeholder="Ismingiz" class="w-full px-gutter-md py-gutter-md bg-surface-container-lowest border border-outline rounded-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Familiya</span>
+            <input type="text" value="Karimov" placeholder="Familiyangiz" class="w-full px-gutter-md py-gutter-md bg-surface-container-lowest border border-outline rounded-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+        </div>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Taxallus (unikal)</span>
+          <input type="text" value="sanjar_6a" placeholder="Masalan: sanjar_6a" class="w-full px-gutter-lg py-gutter-md bg-surface-container-lowest border border-primary rounded-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+          <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-success">
+            <span class="material-symbols-outlined text-label-md">check_circle</span>
+            <span>Ushbu taxallus bo‘sh va foydalanish mumkin</span>
+          </span>
+        </label>
+
+        <button type="button" onclick="showRegStep(2)" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-lg bg-primary text-on-primary rounded-md font-headline text-label-lg shadow-sm">
+          <span>Davom etish</span>
+          <span class="material-symbols-outlined text-title-md">arrow_forward</span>
+        </button>
+      </section>
+
+      <!-- STEP 2: School & Admin-Created Class -->
+      <section id="reg-step-2" hidden class="flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Maktab va sinf</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Maktab avtomatik biriktirilgan. O‘zingiz o‘qiydigan sinfni tanlang.</p>
+        </div>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Maktab (o‘zgartirilmaydi)</span>
+          <div class="relative flex items-center">
+            <input type="text" value="Paxtaobod ixtisoslashgan maktabi" readonly class="w-full px-gutter-lg py-gutter-md bg-surface-container border border-outline rounded-sm font-body text-body-md text-on-surface cursor-not-allowed">
+            <span class="material-symbols-outlined text-primary absolute right-3">lock</span>
+          </div>
+        </label>
+
+        <label class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Sinf (administrator yaratgan ro‘yxatdan)</span>
+          <select class="w-full px-gutter-lg py-gutter-md bg-surface-container-lowest border border-outline rounded-sm font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+            <option value="5-A">5-A sinf</option>
+            <option value="5-B">5-B sinf</option>
+            <option value="6-A" selected>6-A sinf</option>
+            <option value="6-B">6-B sinf</option>
+            <option value="7-A">7-A sinf</option>
+            <option value="8-A">8-A sinf</option>
+            <option value="9-A">9-A sinf</option>
+            <option value="10-A">10-A sinf</option>
+            <option value="11-A">11-A sinf</option>
+          </select>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant">Qo‘lda sinf kiritish taqiqlangan</span>
+        </label>
+
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <button type="button" onclick="showRegStep(1)" class="py-gutter-md bg-surface-container-lowest border border-outline text-on-surface rounded-md font-headline text-label-lg">Orqaga</button>
+          <button type="button" onclick="showRegStep(3)" class="py-gutter-md bg-primary text-on-primary rounded-md font-headline text-label-lg">Tasdiqlashga o‘tish</button>
+        </div>
+      </section>
+
+      <!-- STEP 3: Confirmation Preview -->
+      <section id="reg-step-3" hidden class="flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Ma’lumotlarni tasdiqlash</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Yuborishdan oldin barcha ma’lumotlaringizni tekshiring.</p>
+        </div>
+
+        <article class="bg-surface-container-lowest border border-outline rounded-2xl p-gutter-xl flex flex-col items-center text-center gap-gutter-md shadow-sm">
+          <img src="images/image_1.png" alt="Sanjarbek Karimov" class="w-20 h-20 rounded-full object-cover border-2 border-primary">
+          <div class="flex flex-col gap-gutter-xs">
+            <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Sanjarbek Karimov</h3>
+            <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">@sanjar_6a</p>
+          </div>
+          <div class="w-full border-t border-outline-variant pt-gutter-md flex flex-col gap-gutter-sm text-left">
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Maktab:</span>
+              <span data-design-text-token="label-md" class="font-headline text-label-md text-on-surface">Paxtaobod ixtisoslashgan maktabi</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-variant">Sinf:</span>
+              <span data-design-text-token="label-md" class="font-headline text-label-md text-primary">6-A sinf</span>
+            </div>
+          </div>
+        </article>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <button type="button" onclick="showRegStep(4)" class="w-full py-gutter-lg bg-primary text-on-primary rounded-md font-headline text-label-lg shadow-sm">Ro‘yxatdan o‘tishni tasdiqlash</button>
+          <button type="button" onclick="showRegStep(1)" class="w-full py-gutter-md bg-secondary-container text-on-secondary-container border border-outline rounded-md font-headline text-label-lg">Ma’lumotlarni tahrirlash</button>
+        </div>
+      </section>
+
+      <!-- STEP 4: Verification Status States -->
+      <section id="reg-step-4" hidden class="flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Tasdiqlash holati</h2>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Ariza ko‘rib chiqilgandan so‘ng asosiy sahifaga yo‘naltirilasiz.</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-xs">
+          <button type="button" onclick="showVerifyState(&#39;pending&#39;)" class="py-gutter-xs px-gutter-sm rounded-sm bg-gold-container text-on-gold-container font-headline text-label-sm">Kutilmoqda</button>
+          <button type="button" onclick="showVerifyState(&#39;submitted&#39;)" class="py-gutter-xs px-gutter-sm rounded-sm bg-info-container text-on-info-container font-headline text-label-sm">Yuborildi</button>
+          <button type="button" onclick="showVerifyState(&#39;approved&#39;)" class="py-gutter-xs px-gutter-sm rounded-sm bg-success-container text-on-success-container font-headline text-label-sm">Tasdiqlandi</button>
+          <button type="button" onclick="showVerifyState(&#39;rejected&#39;)" class="py-gutter-xs px-gutter-sm rounded-sm bg-error-container text-on-error-container font-headline text-label-sm">Rad etildi</button>
+        </div>
+
+        <article id="verify-pending" class="bg-surface-container-lowest border border-outline rounded-2xl p-gutter-xl flex flex-col items-center text-center gap-gutter-md shadow-sm">
+          <div class="w-16 h-16 rounded-full bg-gold-container text-on-gold-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-headline-lg">hourglass_top</span>
+          </div>
+          <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Administrator tasdig‘i kutilmoqda</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Arizangiz maktab administratoriga yuborildi. Tasdiqlanganda Telegram bot orqali xabar olasiz.</p>
+        </article>
+
+        <article id="verify-submitted" hidden class="bg-surface-container-lowest border border-outline rounded-2xl p-gutter-xl flex flex-col items-center text-center gap-gutter-md shadow-sm">
+          <div class="w-16 h-16 rounded-full bg-info-container text-on-info-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-headline-lg">mark_email_read</span>
+          </div>
+          <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Ariza muvaffaqiyatli yuborildi</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Ma’lumotlaringiz navbatga qo‘yildi. Odatda tekshiruv 1 soat ichida yakunlanadi.</p>
+        </article>
+
+        <article id="verify-approved" hidden class="bg-surface-container-lowest border border-primary rounded-2xl p-gutter-xl flex flex-col items-center text-center gap-gutter-md shadow-sm">
+          <div class="w-16 h-16 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-headline-lg">verified</span>
+          </div>
+          <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-primary">Ro‘yxatdan o‘tish tasdiqlandi!</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Endi barcha kitoblar, testlar va Zakovat bellashuvlaridan foydalanishingiz mumkin.</p>
+          <button type="button" class="w-full py-gutter-md bg-primary text-on-primary rounded-md font-headline text-label-lg">Bosh sahifaga o‘tish</button>
+        </article>
+
+        <article id="verify-rejected" hidden class="bg-surface-container-lowest border border-error rounded-2xl p-gutter-xl flex flex-col items-center text-center gap-gutter-md shadow-sm">
+          <div class="w-16 h-16 rounded-full bg-error-container text-on-error-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-headline-lg">cancel</span>
+          </div>
+          <h3 data-design-text-token="headline-md" class="font-headline text-headline-md text-error">Ariza rad etildi</h3>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface-variant">Izoh: Profil rasmingiz xira va tanlangan sinf (6-A) ro‘yxatga mos kelmadi. Ma’lumotlarni tuzatib qayta yuboring.</p>
+          <button type="button" onclick="showRegStep(1)" class="w-full py-gutter-md bg-primary text-on-primary rounded-md font-headline text-label-lg">Qayta topshirish</button>
+        </article>
+      </section>
+    </main>
+
+  </div>
+  <script>
+    function showRegStep(step) {
+      [1, 2, 3, 4].forEach(function (i) {
+        var el = document.getElementById('reg-step-' + i);
+        var tab = document.querySelector('[data-reg-tab="' + i + '"]');
+        if (el) el.hidden = (i !== step);
+        if (tab) {
+          tab.className = (i === step)
+            ? 'py-gutter-xs rounded-sm bg-primary text-on-primary font-headline text-label-sm'
+            : 'py-gutter-xs rounded-sm text-on-surface font-label text-label-sm';
+        }
+      });
+      var label = document.getElementById('reg-step-label');
+      if (label) label.textContent = step + ' / 4 qadam';
+    }
+    function showVerifyState(state) {
+      ['pending', 'submitted', 'approved', 'rejected'].forEach(function (s) {
+        var card = document.getElementById('verify-' + s);
+        if (card) card.hidden = (s !== state);
+      });
+    }
+  </script>
+
+
+</body></html>
