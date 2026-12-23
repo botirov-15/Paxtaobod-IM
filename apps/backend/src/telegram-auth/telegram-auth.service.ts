@@ -52,7 +52,7 @@ export class TelegramAuthService {
       data=created;
     }
     const initialAdminId=process.env.INITIAL_SUPER_ADMIN_TELEGRAM_ID;
-    if(initialAdminId && /^\\d+$/.test(initialAdminId) && Number(initialAdminId)===tg.id) {
+    if(initialAdminId && /^\d+$/.test(initialAdminId) && Number(initialAdminId)===tg.id) {
       const {data:superRole}=await this.supabase.client.from('admin_roles').select('id').eq('code','super_admin').eq('is_active',true).single();
       if(superRole?.id) {
         const {data:existingAccount}=await this.supabase.client.from('admin_accounts').select('id').eq('user_id',data.id).maybeSingle();
