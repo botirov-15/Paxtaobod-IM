@@ -294,7 +294,7 @@ async saveZakovatQuestion(initData:string,input:{competitionId?:string;questionI
   if(input.imageBase64){
     const base64=String(input.imageBase64).replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/,'');
     const buffer=Buffer.from(base64,'base64');
-    if(!buffer.length||buffer.length>5*1024*1024) throw new BadRequestException('Rasm 5 MB dan oshmasligi kerak.');
+    if(!buffer.length||buffer.length>3*1024*1024) throw new BadRequestException('Rasm 5 MB dan oshmasligi kerak.');
     const fileName=String(input.fileName??'question.webp').toLowerCase();
     const mime=fileName.endsWith('.png')?'image/png':fileName.endsWith('.jpg')||fileName.endsWith('.jpeg')?'image/jpeg':fileName.endsWith('.webp')?'image/webp':'';
     if(!mime) throw new BadRequestException('Faqat JPG, PNG yoki WEBP rasm yuklash mumkin.');
