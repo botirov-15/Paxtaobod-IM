@@ -137,3 +137,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .admin-standalone .admin-section{padding:16px}
  .admin-standalone .class-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.features button{overflow:hidden}
+.features button .feature-image{display:block;width:100%;height:94px;object-fit:cover;border-radius:12px;margin:0 0 5px}
+.features button>svg:first-child{width:18px;height:18px}
+@media(min-width:700px){.features button .feature-image{height:112px}}
