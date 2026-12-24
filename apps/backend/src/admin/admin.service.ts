@@ -30,11 +30,12 @@ async reviewRegistration(initData:string,userId:string,decision:string,reason?:s
   if(error) throw new Error('Ariza holatini yangilash amalga oshmadi.');
   if(!data) throw new NotFoundException('Kutilayotgan ariza topilmadi yoki avval ko‘rib chiqilgan.');
   const {error:auditError}=await this.supabase.client.from('admin_audit_logs').insert({
-    actor_user_id:reviewer.id,
+    admin_user_id:reviewer.id,
     action:decision==='approve'?'student_registration_approved':'student_registration_rejected',
-    target_type:'app_user',
-    target_id:userId,
-    details:decision==='reject'?{reason:reason!.trim()}:{}
+    entity_type:'app_user',
+    entity_id:userId,
+    new_values:{registration_status:patch.registration_status},
+    reason:decision==='reject'?reason!.trim():null
   });
   if(auditError) console.error('Registration review audit log failed:',auditError.code);
   return {success:true,user:data};
