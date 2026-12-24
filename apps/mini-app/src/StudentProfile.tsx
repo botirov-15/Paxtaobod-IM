@@ -103,7 +103,7 @@ useEffect(()=>{
    const recorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream);
    recorderRef.current=recorder;voiceChunksRef.current=[];
    recorder.ondataavailable=event=>{if(event.data.size>0)voiceChunksRef.current.push(event.data);};
-   recorder.onstop=()=>{stream.getTracks().forEach(track=>track.stop());streamRef.current=null;const blob=new Blob(voiceChunksRef.current,{type:recorder.mimeType||'audio/webm'});const extension=blob.type.includes('ogg')?'ogg':'webm';void sendMediaFile(new File([blob],'voice-message.'+extension,{type:blob.type}),'voice');};
+   recorder.onstop=()=>{stream.getTracks().forEach(track=>track.stop());streamRef.current=null;const normalizedType=(recorder.mimeType||'audio/webm').split(';')[0];const blob=new Blob(voiceChunksRef.current,{type:normalizedType});const extension=blob.type.includes('ogg')?'ogg':'webm';void sendMediaFile(new File([blob],'voice-message.'+extension,{type:blob.type}),'voice');};
    recorder.start();setRecording(true);setChatError('');
   }catch(e){streamRef.current?.getTracks().forEach(track=>track.stop());streamRef.current=null;setRecording(false);setChatError(e instanceof Error?e.message:'Mikrofonga ruxsat berilmadi.');}
  }
