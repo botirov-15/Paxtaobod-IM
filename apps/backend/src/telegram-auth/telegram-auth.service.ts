@@ -742,6 +742,44 @@ export class TelegramAuthService {
     return data??[];
   }
 
+  async studentNewsFeed(initData:string){
+    const user=await this.requireStudent(initData);
+    const news=await this.listPublishedNews();
+    const ids=news.map((item:any)=>item.id);
+    if(!ids.length)return [];
+    const {data:likes,error}=await this.supabase.client.from('news_likes').select('post_id,user_id').in('post_id',ids);
+    if(error)throw new Error('Yangiliklar yoqtirishlarini yuklash amalga oshmadi.');
+    const byPost=new Map<string,{count:number;liked:boolean}>();
+    for(const like of likes??[]){
+      const current=byPost.get(like.post_id)??{count:0,liked:false};
+      current.count++;if(like.user_id===user.id)current.liked=true;
+      byPost.set(like.post_id,current);
+    }
+    return news.map((item:any)=>({...item,likesCount:byPost.get(item.id)?.count??0,likedByMe:byPost.get(item.id)?.liked??false}));
+  }
+
+  async toggleNewsLike(initData:string,newsId:string){
+    const user=await this.requireStudent(initData);
+    if(!newsId)throw new BadRequestException('Yangilik tanlanmagan.');
+    const visible=await this.supabase.client.from('news_posts').select('id').eq('id',newsId).eq('status','published').or('visible_at.is.null,visible_at.lte.'+new Date().toISOString()).maybeSingle();
+    if(visible.error||!visible.data)throw new NotFoundException('Yangilik topilmadi yoki hali ochilmagan.');
+    const existing=await this.supabase.client.from('news_likes').select('post_id').eq('post_id',newsId).eq('user_id',user.id).maybeSingle();
+    if(existing.error)throw new Error('Layk holatini tekshirish amalga oshmadi.');
+    let liked:boolean;
+    if(existing.data){
+      const {error}=await this.supabase.client.from('news_likes').delete().eq('post_id',newsId).eq('user_id',user.id);
+      if(error)throw new Error('Laykni bekor qilib bo‘lmadi.');
+      liked=false;
+    }else{
+      const {error}=await this.supabase.client.from('news_likes').insert({post_id:newsId,user_id:user.id});
+      if(error&&error.code!=='23505')throw new Error('Layk qo‘yib bo‘lmadi.');
+      liked=true;
+    }
+    const count=await this.supabase.client.from('news_likes').select('post_id',{count:'exact',head:true}).eq('post_id',newsId);
+    if(count.error)throw new Error('Layklar sonini hisoblash amalga oshmadi.');
+    return {newsId,liked,likesCount:count.count??0};
+  }
+
   async studentNotifications(initData:string){
     const user=await this.requireStudent(initData);
     const {data,error}=await this.supabase.client.from('notifications').select('id,type,title,body,payload,created_at').eq('user_id',user.id).is('read_at',null).order('created_at',{ascending:false}).limit(20);
