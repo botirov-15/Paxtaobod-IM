@@ -1071,7 +1071,7 @@ export class TelegramAuthService {
       this.supabase.client.from('user_blocks').select('blocker_id,blocked_id').or('blocker_id.eq.'+user.id+',blocked_id.eq.'+user.id),
     ]);
     if(postsResult.error||blocksResult.error)throw new Error('O‘quvchilar postlarini yuklash amalga oshmadi.');
-    const blockedIds=new Set((blocksResult.data??[]).flatMap((x:any)=>[x.blocker_id,x.blocked_id]));
+    const blockedIds=new Set((blocksResult.data??[]).flatMap((x:any)=>[x.blocker_id,x.blocked_id]));blockedIds.delete(user.id);
     const posts=(postsResult.data??[]).filter((x:any)=>!blockedIds.has(x.author_id));
     const authorIds=[...new Set(posts.map((x:any)=>x.author_id))];
     if(!authorIds.length)return [];
