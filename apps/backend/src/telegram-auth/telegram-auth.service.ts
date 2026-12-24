@@ -790,7 +790,7 @@ export class TelegramAuthService {
       this.supabase.client.from('chat_rooms').select('id,room_type,team_id').eq('id',roomId).maybeSingle(),
     ]);
     if(membership.error||!membership.data||room.error||!room.data)throw new ForbiddenException('Bu chatga fayl yuborish huquqi yo‘q.');
-    if(!['direct','team'].includes(room.data.room_type))throw new ForbiddenException('Bu chat turi media yuborishni qo‘llab-quvvatlamaydi.');
+    if(!['direct','team','group'].includes(room.data.room_type))throw new ForbiddenException('Bu chat turi media yuborishni qo‘llab-quvvatlamaydi.');
     if(room.data.room_type==='team'){
       const [teamMember,team]=await Promise.all([
         this.supabase.client.from('zakovat_team_members').select('id').eq('team_id',room.data.team_id).eq('user_id',user.id).eq('status','active').maybeSingle(),
@@ -835,7 +835,7 @@ export class TelegramAuthService {
       if(friendError||!friend) throw new ForbiddenException('Faqat tasdiqlangan do‘stga xabar yuborish mumkin.');
       const blocked=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')').maybeSingle();
       if(blocked.error||blocked.data)throw new ForbiddenException('Bu foydalanuvchi bilan yozishish cheklangan.');
-    } else throw new ForbiddenException('Ushbu chat turi qo‘llab-quvvatlanmaydi.');
+    } else if(room.data.room_type!=='group') throw new ForbiddenException('Ushbu chat turi qo‘llab-quvvatlanmaydi.');
     if(replyToId){const reply=await this.supabase.client.from('chat_messages').select('id,room_id').eq('id',replyToId).maybeSingle();if(reply.error||!reply.data||reply.data.room_id!==roomId)throw new BadRequestException('Javob berilayotgan xabar ushbu chatda topilmadi.');}
     const {data,error}=await this.supabase.client.from('chat_messages').insert({room_id:roomId,sender_id:user.id,message_type:'text',body:message,reply_to_id:replyToId??null})
       .select('id,sender_id,message_type,body,created_at').single();
