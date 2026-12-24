@@ -373,3 +373,28 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 }
 
 .top-student{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:3px 0;color:#263B30;text-align:right}.top-student-meta{display:flex;flex-direction:column;gap:3px}.top-student-meta b{font:700 12px Manrope,sans-serif;color:#174B36}.top-student-meta small{font-size:10px;color:#858B7D}.top-student .avatar{display:grid;place-items:center;flex:none}@media(max-width:380px){.top-student-meta b{max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+
+/* Stitch: first welcome screen before student registration */
+.welcome-screen{width:100%;max-width:448px;min-height:var(--tg-viewport-stable-height,100dvh);margin:0 auto;padding:calc(24px + var(--tg-content-safe-area-inset-top,0px)) 24px calc(22px + var(--tg-content-safe-area-inset-bottom,0px));display:flex;flex-direction:column;justify-content:space-between;gap:24px;background:#F6F3E9;color:#263B30}
+.welcome-step{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#404943}
+.welcome-tag{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:99px;background:#E7EBDD;border:1px solid #D8C69B;font-size:11px;color:#263B30}
+.welcome-tag span{color:#174B36;font-weight:800}
+.welcome-main{display:flex;flex-direction:column;align-items:center;text-align:center;gap:22px;margin:auto 0;padding:20px 0}
+.welcome-school-card{width:100%;height:220px;position:relative;overflow:hidden;border:1px solid #D8C69B;border-radius:24px;box-shadow:0 8px 24px #174b3612}
+.welcome-school-photo{width:100%;height:100%;object-fit:cover;display:block}
+.welcome-school-overlay{position:absolute;inset:0;background:#174B36b8;backdrop-filter:blur(2px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#fff}
+.welcome-logo{width:76px;height:76px;border:1px solid #D8C69B;border-radius:17px;background:#fff;color:#174B36;display:grid;place-items:center;box-shadow:0 4px 14px #0002}
+.welcome-school-overlay h1{font:800 28px Manrope;letter-spacing:1px;margin:0}
+.welcome-school-overlay p{font:600 15px Manrope;color:#ffffffeb;margin:4px 0 0}
+.welcome-copy h2{font:800 20px/1.35 Manrope;margin:0 0 9px;color:#263B30}
+.welcome-copy p{font:400 13px/1.65 Inter;color:#59675d;max-width:340px;margin:0 auto}
+.welcome-highlights{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.welcome-highlights>div{min-height:76px;border:1px solid #D8C69B;border-radius:15px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#174B36}
+.welcome-highlights svg{width:21px;height:21px}.welcome-highlights span{font:600 11px Inter;color:#263B30}
+.welcome-actions{display:grid;gap:10px}
+.welcome-actions button{width:100%;min-height:50px;border-radius:13px;display:flex;align-items:center;justify-content:center;gap:9px;font:700 13px Manrope}
+.welcome-primary{border:1px solid #174B36;background:#174B36;color:#F6F3E9}
+.welcome-admin{border:1px solid #D8C69B;background:#fff;color:#174B36}
+.welcome-actions>p{text-align:center;color:#68746A;font:400 10px Inter;margin:2px 0 0}
+.welcome-back{display:flex;align-items:center;gap:7px;border:0;background:transparent;color:#174B36;font:700 13px Manrope;padding:0 0 18px}
+@media(max-height:760px){.welcome-screen{gap:12px;padding-top:16px;padding-bottom:14px}.welcome-main{gap:14px;padding:8px 0}.welcome-school-card{height:170px}.welcome-logo{width:60px;height:60px}.welcome-copy h2{font-size:18px}.welcome-highlights>div{min-height:64px}}
