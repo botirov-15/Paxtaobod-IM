@@ -25,8 +25,33 @@ import {BadRequestException,ForbiddenException,Injectable,NotFoundException} fro
       rank:Number(stat?.school_rank??0),completed_tests:Number(stat?.completed_tests??0),completed_games:Number(stat?.completed_games??0)};
   });
 }async classes(initData:string){await this.access(initData,['super_admin','student_manager']);const {data,error}=await this.supabase.client.from('classes').select('id,name,grade,section,is_active,sort_order').order('sort_order');if(error)throw new Error('Sinflarni yuklash amalga oshmadi.');return data??[];}async createClass(initData:string,name:string){await this.access(initData,['super_admin','student_manager']);const normalized=name.trim().toUpperCase();const match=normalized.match(/^(5|6|7|8|9|10|11)-([A-Z])$/);if(!match)throw new BadRequestException('Sinf nomi 5-A dan 11-A gacha bo‘lgan formatda bo‘lishi kerak.');const grade=Number(match[1]);const section=match[2];const {data,error}=await this.supabase.client.from('classes').insert({name:normalized,grade,section,is_active:true,sort_order:grade*10}).select('id,name,grade,section,is_active').single();if(error?.code==='23505')throw new BadRequestException('Bu sinf allaqachon mavjud.');if(error||!data)throw new Error('Sinf yaratilmadi.');return data;}async toggleClass(initData:string,classId:string,isActive:boolean){await this.access(initData,['super_admin','student_manager']);if(!classId)throw new BadRequestException('Sinf ID kiritilmagan.');const {data,error}=await this.supabase.client.from('classes').update({is_active:isActive}).eq('id',classId).select('id,name,is_active').single();if(error?.code==='PGRST116')throw new NotFoundException('Sinf topilmadi.');if(error||!data)throw new Error('Sinf holatini yangilash amalga oshmadi.');return data;}
-async news(initData:string){await this.access(initData,['super_admin','content_manager']);const {data,error}=await this.supabase.client.from('news_posts').select('id,title,body,status,published_at,created_at').order('created_at',{ascending:false}).limit(50);if(error)throw new Error('Yangiliklarni yuklash amalga oshmadi.');return data??[];}
-async createNews(initData:string,input:{title?:string;body?:string}){const user=await this.access(initData,['super_admin','content_manager']);const title=input.title?.trim();const body=input.body?.trim();if(!title||title.length>120||!body||body.length<10||body.length>5000)throw new BadRequestException('Sarlavha 1–120 belgi, matn esa 10–5000 belgi bo‘lishi kerak.');const {data,error}=await this.supabase.client.from('news_posts').insert({title,body,status:'draft',created_by:user.id}).select('id,title,body,status,published_at,created_at').single();if(error||!data)throw new Error('Yangilik qoralama sifatida saqlanmadi.');return data;}
+async news(initData:string){await this.access(initData,['super_admin','content_manager']);const {data,error}=await this.supabase.client.from('news_posts').select('id,title,body,media_items,image_paths,status,published_at,created_at').order('created_at',{ascending:false}).limit(50);if(error)throw new Error('Yangiliklarni yuklash amalga oshmadi.');return data??[];}
+async uploadNewsMedia(initData:string,input:{fileBase64?:string;fileName?:string;mimeType?:string}){
+  const user=await this.access(initData,['super_admin','content_manager']);
+  const mime=String(input.mimeType??'').toLowerCase();
+  const allowed:Record<string,{kind:'image'|'video'|'audio';ext:string}>={'image/jpeg':{kind:'image',ext:'jpg'},'image/png':{kind:'image',ext:'png'},'image/webp':{kind:'image',ext:'webp'},'video/mp4':{kind:'video',ext:'mp4'},'video/webm':{kind:'video',ext:'webm'},'audio/mpeg':{kind:'audio',ext:'mp3'},'audio/mp3':{kind:'audio',ext:'mp3'},'audio/mp4':{kind:'audio',ext:'m4a'},'audio/ogg':{kind:'audio',ext:'ogg'},'audio/wav':{kind:'audio',ext:'wav'}};
+  const format=allowed[mime];
+  if(!format) throw new BadRequestException('Faqat JPG, PNG, WEBP, MP4, WEBM, MP3, M4A, OGG yoki WAV fayllari mumkin.');
+  if(typeof input.fileBase64!=='string'||!input.fileBase64) throw new BadRequestException('Media fayl topilmadi.');
+  const buffer=Buffer.from(input.fileBase64,'base64');
+  if(!buffer.length||buffer.length>3*1024*1024) throw new BadRequestException('Media fayl 3 MB dan oshmasligi kerak.');
+  const safeName=String(input.fileName??'media').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,100);
+  const path=user.id+'/'+randomUUID()+'.'+format.ext;
+  const {error}=await this.supabase.client.storage.from('news-media').upload(path,buffer,{contentType:mime,upsert:false});
+  if(error) throw new Error('Media faylni yuklash amalga oshmadi: '+error.message);
+  const url=this.supabase.client.storage.from('news-media').getPublicUrl(path).data.publicUrl;
+  return {path,url,kind:format.kind,mime_type:mime,file_name:safeName};
+}
+async createNews(initData:string,input:{title?:string;body?:string;mediaItems?:{path:string;url:string;kind:string;mime_type:string;file_name:string}[]}){
+  const user=await this.access(initData,['super_admin','content_manager']);
+  const title=input.title?.trim();const body=input.body?.trim();
+  if(!title||title.length>120||!body||body.length<10||body.length>5000)throw new BadRequestException('Sarlavha 1–120 belgi, matn esa 10–5000 belgi bo‘lishi kerak.');
+  const mediaItems=Array.isArray(input.mediaItems)?input.mediaItems:[];
+  if(mediaItems.length>8||mediaItems.some(item=>!item||typeof item.path!=='string'||!item.path.startsWith(user.id+'/')||typeof item.url!=='string'||!['image','video','audio'].includes(item.kind)||typeof item.mime_type!=='string'))throw new BadRequestException('Yangilik media fayllari noto‘g‘ri yoki ruxsatsiz.');
+  const {data,error}=await this.supabase.client.from('news_posts').insert({title,body,media_items:mediaItems,status:'draft',created_by:user.id}).select('id,title,body,media_items,status,published_at,created_at').single();
+  if(error||!data)throw new Error('Yangilik qoralama sifatida saqlanmadi.');
+  return data;
+}
 async publishNews(initData:string,id:string,published:boolean){await this.access(initData,['super_admin','content_manager']);if(!id)throw new BadRequestException('Yangilik ID kiritilmagan.');const {data,error}=await this.supabase.client.from('news_posts').update({status:published?'published':'draft',published_at:published?new Date().toISOString():null}).eq('id',id).select('id,title,status,published_at').single();if(error?.code==='PGRST116')throw new NotFoundException('Yangilik topilmadi.');if(error||!data)throw new Error('Yangilik holatini o‘zgartirib bo‘lmadi.');return data;}
 
 async registrationRequests(initData:string){
