@@ -318,7 +318,7 @@ export class TelegramAuthService {
         .eq('test_id',testId).order('sort_order',{ascending:true});
       if(questionsError||!questions?.length)
         throw new Error('Davom etayotgan test savollarini yuklash amalga oshmadi.');
-      return {attemptId:existing.id,attemptNumber:existing.attempt_number,startedAt:existing.started_at,durationSeconds:test.duration_seconds,questions};
+      return {attemptId:existing.id,attemptNumber:existing.attempt_number,startedAt:existing.started_at,serverNow:new Date().toISOString(),durationSeconds:test.duration_seconds,questions};
     }
     if(existing&&!test.allow_retry) throw new ConflictException('Bu testni avval topshirgansiz. Qayta ishlashga ruxsat berilmagan.');
     const attemptNumber=(existing?.attempt_number??0)+1;
@@ -333,7 +333,7 @@ export class TelegramAuthService {
       await this.supabase.client.from('test_attempts').update({status:'abandoned',finished_at:new Date().toISOString()}).eq('id',attempt.id);
       throw new Error('Test savollarini yuklash amalga oshmadi yoki testda savol yo‘q.');
     }
-    return {attemptId:attempt.id,attemptNumber:attempt.attempt_number,startedAt:attempt.started_at,durationSeconds:test.duration_seconds,questions};
+    return {attemptId:attempt.id,attemptNumber:attempt.attempt_number,startedAt:attempt.started_at,serverNow:new Date().toISOString(),durationSeconds:test.duration_seconds,questions};
   }
 
 async submitTest(initData:string,attemptId:string,answers:unknown) {
