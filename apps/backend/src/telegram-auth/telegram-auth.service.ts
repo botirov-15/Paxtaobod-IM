@@ -741,6 +741,7 @@ export class TelegramAuthService {
       this.supabase.client.from('chat_rooms').select('id,room_type,team_id').eq('id',roomId).maybeSingle(),
     ]);
     if(membership.error||!membership.data||room.error||!room.data)throw new ForbiddenException('Bu chatga fayl yuborish huquqi yo‘q.');
+    if(!['direct','team'].includes(room.data.room_type))throw new ForbiddenException('Bu chat turi media yuborishni qo‘llab-quvvatlamaydi.');
     if(room.data.room_type==='team'){
       const [teamMember,team]=await Promise.all([
         this.supabase.client.from('zakovat_team_members').select('id').eq('team_id',room.data.team_id).eq('user_id',user.id).eq('status','active').maybeSingle(),
