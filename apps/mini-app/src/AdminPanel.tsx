@@ -4,7 +4,7 @@ import type { AdminOverview, AdminStudent, AdminClass, SchoolNews } from './lib/
 import {
   Activity, BookOpen, Brain, ChartNoAxesCombined, CheckCircle2, ChevronRight,
   ClipboardList, FileImage, Gamepad2, GraduationCap, LayoutDashboard, LoaderCircle,
-  Newspaper, Plus, RefreshCw, Search, Settings2, ShieldCheck, ShieldUser, Users,
+  Newspaper, Plus, RefreshCw, Search, Settings2, ShieldCheck, Users,
   XCircle
 } from 'lucide-react';
 import {
@@ -23,7 +23,7 @@ const navigation: { id: Section; label: string; group: string; icon: typeof Layo
   { id: 'games', label: 'O‘yinlar boshqaruvi', group: 'TA’LIM', icon: Gamepad2 },
   { id: 'moderation', label: 'Moderatsiya', group: 'NAZORAT', icon: ShieldCheck },
   { id: 'analytics', label: 'Statistika va tahlil', group: 'NAZORAT', icon: ChartNoAxesCombined },
-  { id: 'admins', label: 'Administratorlar', group: 'TIZIM', icon: ShieldUser },
+  { id: 'admins', label: 'Administratorlar', group: 'TIZIM', icon: ShieldCheck },
   { id: 'media', label: 'Fayllar va media', group: 'TIZIM', icon: FileImage },
   { id: 'settings', label: 'Tizim sozlamalari', group: 'TIZIM', icon: Settings2 },
 ];
