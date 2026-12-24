@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {ArrowLeft,BookOpen,Brain,Calculator,CheckCircle2,ChevronRight,Clock3,FlaskConical,Gamepad2,Globe2,Grid3X3,LoaderCircle,Medal,RefreshCw,Search,Star,Trophy,XCircle} from 'lucide-react';
+import {ArrowLeft,Brain,Calculator,CheckCircle2,ChevronRight,Clock3,FlaskConical,Gamepad2,Globe2,Grid3X3,LoaderCircle,RefreshCw,Search,Star,Trophy,XCircle} from 'lucide-react';
 import {finishStudentGame,getStudentGames,startStudentGame} from './lib/api';
 import type {GameChallenge,GameResult,GameStart,StudentGame} from './lib/api';
 
