@@ -22,7 +22,7 @@ async function getApp() {
   });
 
   app.enableCors({
-    origin: process.env.FRONTEND_ORIGIN?.split(',') ?? true,
+    origin: process.env.FRONTEND_ORIGIN?.split(',').map(origin => origin.trim()).filter(Boolean) ?? false,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
