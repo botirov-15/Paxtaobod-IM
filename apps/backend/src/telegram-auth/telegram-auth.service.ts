@@ -301,7 +301,7 @@ export class TelegramAuthService {
     if(auth.user.role!=='student'||!auth.user.profileComplete) throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
     if(!testId) throw new BadRequestException('Test tanlanmagan.');
     const {data:test,error:testError}=await this.supabase.client.from('tests')
-      .select('id,class_id,allow_retry,available_from,available_until,status')
+      .select('id,class_id,allow_retry,available_from,available_until,status,duration_seconds')
       .eq('id',testId).eq('status','published').maybeSingle();
     if(testError||!test) throw new NotFoundException('Faol test topilmadi.');
     if(!auth.user.classId||test.class_id!==auth.user.classId) throw new ForbiddenException('Bu test sizning sinfingiz uchun emas.');
@@ -309,7 +309,7 @@ export class TelegramAuthService {
     if(test.available_from&&new Date(test.available_from).getTime()>now) throw new ForbiddenException('Test hali boshlanmagan.');
     if(test.available_until&&new Date(test.available_until).getTime()<now) throw new ForbiddenException('Test muddati tugagan.');
     const {data:existing,error:existingError}=await this.supabase.client.from('test_attempts')
-      .select('id,attempt_number,status').eq('test_id',testId).eq('user_id',auth.user.id)
+      .select('id,attempt_number,status,started_at').eq('test_id',testId).eq('user_id',auth.user.id)
       .order('attempt_number',{ascending:false}).limit(1).maybeSingle();
     if(existingError) throw new Error('Test urinishlarini tekshirish amalga oshmadi.');
     if(existing?.status==='in_progress') {
@@ -318,25 +318,25 @@ export class TelegramAuthService {
         .eq('test_id',testId).order('sort_order',{ascending:true});
       if(questionsError||!questions?.length)
         throw new Error('Davom etayotgan test savollarini yuklash amalga oshmadi.');
-      return {attemptId:existing.id,attemptNumber:existing.attempt_number,questions};
+      return {attemptId:existing.id,attemptNumber:existing.attempt_number,startedAt:existing.started_at,durationSeconds:test.duration_seconds,questions};
     }
-    if(existing&& !test.allow_retry) throw new ConflictException('Bu testni avval topshirgansiz. Qayta ishlashga ruxsat berilmagan.');
+    if(existing&&!test.allow_retry) throw new ConflictException('Bu testni avval topshirgansiz. Qayta ishlashga ruxsat berilmagan.');
     const attemptNumber=(existing?.attempt_number??0)+1;
     const {data:attempt,error:insertError}=await this.supabase.client.from('test_attempts')
       .insert({test_id:testId,user_id:auth.user.id,attempt_number:attemptNumber,status:'in_progress'})
-      .select('id,attempt_number').single();
+      .select('id,attempt_number,started_at').single();
     if(insertError||!attempt) throw new Error('Test urinishini boshlash amalga oshmadi.');
     const {data:questions,error:questionsError}=await this.supabase.client.from('test_questions')
       .select('id,question_text,image_path,options,explanation,sort_order')
       .eq('test_id',testId).order('sort_order',{ascending:true});
     if(questionsError||!questions?.length) {
-      await this.supabase.client.from('test_attempts').update({status:'abandoned'}).eq('id',attempt.id);
+      await this.supabase.client.from('test_attempts').update({status:'abandoned',finished_at:new Date().toISOString()}).eq('id',attempt.id);
       throw new Error('Test savollarini yuklash amalga oshmadi yoki testda savol yo‘q.');
     }
-    return {attemptId:attempt.id,attemptNumber:attempt.attempt_number,questions};
+    return {attemptId:attempt.id,attemptNumber:attempt.attempt_number,startedAt:attempt.started_at,durationSeconds:test.duration_seconds,questions};
   }
 
-  async submitTest(initData:string,attemptId:string,answers:unknown) {
+async submitTest(initData:string,attemptId:string,answers:unknown) {
     const auth=await this.authenticate(initData);
     if(auth.user.role!=='student'||!auth.user.profileComplete) throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
     if(!attemptId||!Array.isArray(answers)) throw new BadRequestException('Test javoblari noto‘g‘ri formatda.');
