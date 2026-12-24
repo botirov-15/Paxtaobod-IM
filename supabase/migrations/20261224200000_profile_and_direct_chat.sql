@@ -54,3 +54,48 @@ revoke all on function public.open_direct_chat(uuid, uuid) from public;
 revoke all on function public.open_direct_chat(uuid, uuid) from anon;
 revoke all on function public.open_direct_chat(uuid, uuid) from authenticated;
 grant execute on function public.open_direct_chat(uuid, uuid) to service_role;
+
+create or replace function public.get_student_rankings()
+returns table(
+  user_id uuid,
+  total_stars bigint,
+  level_name text,
+  school_rank bigint,
+  completed_tests bigint,
+  completed_games bigint
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with student_totals as (
+    select u.id as user_id, coalesce(sum(st.amount),0)::bigint as total_stars
+    from public.app_users u
+    left join public.star_transactions st on st.user_id=u.id
+    where u.registration_status='profile_completed'
+      and not exists (
+        select 1 from public.admin_accounts aa
+        where aa.user_id=u.id and aa.status='active'
+      )
+    group by u.id
+  )
+  select
+    s.user_id,
+    s.total_stars,
+    coalesce((
+      select l.name from public.levels l
+      where l.is_active=true and l.required_stars<=s.total_stars
+      order by l.required_stars desc limit 1
+    ),'Boshlovchi') as level_name,
+    rank() over(order by s.total_stars desc) as school_rank,
+    (select count(*) from public.test_attempts ta where ta.user_id=s.user_id and ta.finished_at is not null) as completed_tests,
+    (select count(*) from public.game_sessions gs where gs.created_by=s.user_id and gs.status='completed') as completed_games
+  from student_totals s
+  order by s.total_stars desc, s.user_id;
+$$;
+
+revoke all on function public.get_student_rankings() from public;
+revoke all on function public.get_student_rankings() from anon;
+revoke all on function public.get_student_rankings() from authenticated;
+grant execute on function public.get_student_rankings() to service_role;
