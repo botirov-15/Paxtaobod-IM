@@ -26,6 +26,8 @@ for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
     severity: item.severity,
     isDirect: item.isDirect,
     range: item.range,
+    nodes: item.nodes ?? [],
+    effects: item.effects ?? [],
     via,
     fixAvailable: item.fixAvailable,
   }));
