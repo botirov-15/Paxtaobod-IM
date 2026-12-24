@@ -147,7 +147,7 @@ export default function AdminPanel({ role }: { role: string }) {
   async function addBook(e: FormEvent) {
     e.preventDefault();
     if (!bookFile) { setError('PDF faylni tanlang.'); return; }
-    if (bookFile.type !== 'application/pdf' || bookFile.size > 4*1024*1024) { setError('Faqat 4 MB gacha bo‘lgan PDF fayl qabul qilinadi.'); return; }
+    if (bookFile.type !== 'application/pdf' || bookFile.size > 3*1024*1024) { setError('Faqat 3 MB gacha bo‘lgan PDF fayl qabul qilinadi.'); return; }
     setBusy(true); setError(''); setNotice('');
     try {
       const base64 = await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const value=String(reader.result||'');resolve(value.split(',')[1]||'');};reader.onerror=()=>reject(new Error('PDF faylni o‘qib bo‘lmadi.'));reader.readAsDataURL(bookFile);});
