@@ -1119,7 +1119,7 @@ export class TelegramAuthService {
     ]);
     if(teamsResult.error||teamMembersResult.error||chatRoomsResult.error) throw new Error('Zakovat jamoalari ma’lumotlari yuklanmadi.');
     const memberUserIds=[...new Set((teamMembersResult.data??[]).map((x:any)=>x.user_id))];
-    const users=memberUserIds.length?await this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id').in('id',memberUserIds):{data:[],error:null};
+    const users=memberUserIds.length?await this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at').in('id',memberUserIds):{data:[],error:null};
     if(users.error) throw new Error('Jamoa a’zolarini yuklash amalga oshmadi.');
     const classIds=[...new Set((users.data??[]).map((x:any)=>x.class_id).filter(Boolean))];
     const classes=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
@@ -1133,7 +1133,7 @@ export class TelegramAuthService {
       memberMap.set(member.team_id,[...(memberMap.get(member.team_id)??[]),{
         id:member.user_id,role:member.member_role,firstName:person?.first_name??null,
         lastName:person?.last_name??null,nickname:person?.nickname??null,
-        className:person?.class_id?classMap.get(person.class_id)??null:null,
+        className:person?.class_id?classMap.get(person.class_id)??null:null,lastSeenAt:person?.last_seen_at??null,
         name:[person?.first_name,person?.last_name].filter(Boolean).join(' ')||person?.nickname||'O‘quvchi'
       }]);
     }
