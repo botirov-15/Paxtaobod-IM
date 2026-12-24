@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';import type {FormEvent} from 'react';
-import {Award,Check,CheckCircle2,ChevronRight,Clock3,ImagePlus,LoaderCircle,Plus,RefreshCw,Save,ShieldCheck,Star,Trash2,Trophy,Users,XCircle} from 'lucide-react';
+import {Award,Check,CheckCircle2,ChevronRight,Clock3,ImagePlus,LoaderCircle,Plus,RefreshCw,Save,ShieldCheck,Trash2,Trophy,Users,XCircle} from 'lucide-react';
 import {assignAdminZakovatTeams,createAdminZakovatCompetition,deleteAdminZakovatQuestion,finalizeAdminZakovatCompetition,getAdminZakovat,getAdminZakovatCompetition,openAdminZakovatQuestion,reviewAdminZakovatAnswer,reviewAdminZakovatTeam,saveAdminZakovatQuestion,startAdminZakovatCompetition} from './lib/api';
 import type {AdminZakovatDashboard,AdminZakovatDetail,AdminZakovatQuestion} from './lib/api';
 
