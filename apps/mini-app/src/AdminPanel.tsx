@@ -56,7 +56,9 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
   const [adminRoleChoice, setAdminRoleChoice] = useState('student_manager');
   const [classes, setClasses] = useState<AdminClass[]>([]);
   const [news, setNews] = useState<SchoolNews[]>([]);
-  const [tests, setTests] = useState<AdminTest[]>([]);\n  const [testClasses, setTestClasses] = useState<AdminClass[]>([]);\n  const [testClassId, setTestClassId] = useState('');
+  const [tests, setTests] = useState<AdminTest[]>([]);
+  const [testClasses, setTestClasses] = useState<AdminClass[]>([]);
+  const [testClassId, setTestClassId] = useState('');
   const [testTitle, setTestTitle] = useState('');
   const [testDescription, setTestDescription] = useState('');
   const [testDuration, setTestDuration] = useState(600);
@@ -231,7 +233,8 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
     e.preventDefault();setBusy(true);setError('');setNotice('');
     try {
       const questions=testQuestions.map(q=>({...q,questionText:q.questionText.trim(),options:q.options.map(x=>x.trim())}));
-      if(!testClassId)throw new Error('Test uchun sinfni tanlang.');\n      await createAdminTest({title:testTitle,description:testDescription,classId:testClassId,durationSeconds:testDuration,rewardStars:testReward,questions});
+      if(!testClassId)throw new Error('Test uchun sinfni tanlang.');
+      await createAdminTest({title:testTitle,description:testDescription,classId:testClassId,durationSeconds:testDuration,rewardStars:testReward,questions});
       setTestTitle('');setTestDescription('');setTestDuration(600);setTestReward(5);
       setTestQuestions([{questionText:'',options:['','','',''],correctOptionIndex:0,explanation:''}]);
       await load();setNotice('Test savlandi. Endi uni e’lon qilishingiz mumkin.');
