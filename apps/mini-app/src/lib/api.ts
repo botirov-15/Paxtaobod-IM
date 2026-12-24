@@ -1,6 +1,6 @@
 import WebApp from '@twa-dev/sdk';const API=import.meta.env.VITE_API_BASE_URL??'';let adminSessionToken='';export function clearAdminSession(){adminSessionToken='';}async function post<T>(path:string,body:Record<string,unknown>={}):Promise<T>{const payload=path.startsWith('/api/admin/')&&adminSessionToken?{...body,initData:adminSessionToken}:body;const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await r.json().catch(()=>({message:'Server javobi noto‘g‘ri.'}));if(!r.ok)throw new Error(data.message??'So‘rov bajarilmadi.');return data as T;}export async function loginAdmin(login:string){const result=await post<{success:true;token:string;expiresIn:number}>('/api/auth/admin-login',{initData:WebApp.initData,login});adminSessionToken=result.token;return result;}
 export async function authenticateTelegram(){if(!WebApp.initData)return{authenticated:false as const};return post<{authenticated:true;user:AppUser}>('/api/auth/telegram',{initData:WebApp.initData});}export interface AppUser{id:string;firstName:string|null;lastName:string|null;nickname:string|null;classId:string|null;registrationStatus:string;registrationRejectionReason?:string|null;profileComplete:boolean;role:string;}export interface SchoolClass{id:string;name:string;grade:number;section:string;}export async function getClasses(){const r=await fetch(API+'/api/auth/classes');const data=await r.json().catch(()=>null) as unknown;if(!r.ok){const message=data&&typeof data==='object'&&'message' in data?(data as {message?:unknown}).message:undefined;const detail=typeof message==='string'?message:Array.isArray(message)?message.filter((x):x is string=>typeof x==='string').join(' '):'';throw new Error(detail||`Sinflarni yuklash amalga oshmadi (HTTP ${r.status}).`);}if(!Array.isArray(data))throw new Error('Server sinflar ro‘yxatini noto‘g‘ri formatda yubordi.');return data as SchoolClass[];}export async function completeProfile(input:{firstName:string;lastName:string;nickname:string;classId:string}){return post<{success:true;user:AppUser}>('/api/auth/profile',{...input,initData:WebApp.initData});}
-export interface AdminStudent{id:string;first_name:string|null;last_name:string|null;nickname:string|null;class_id:string|null;class_name:string|null;registration_status:string;telegram_username:string|null;created_at:string;}
+export interface AdminStudent{id:string;first_name:string|null;last_name:string|null;nickname:string|null;class_id:string|null;class_name:string|null;registration_status:string;telegram_username:string|null;created_at:string;stars:number;level:string;rank:number;completed_tests:number;completed_games:number;}
 export interface AdminClass{id:string;name:string;grade:number;section:string;is_active:boolean;sort_order:number;}
 export type AdminOverview=Record<'app_users'|'classes'|'books'|'tests'|'assignments'|'zakovat_teams'|'news_posts',number>;
 export async function getAdminOverview(){return post<AdminOverview>('/api/admin/overview',{initData:WebApp.initData});}
@@ -56,3 +56,27 @@ export interface GameResult{sessionId:string;score:number;correctCount:number;to
 export async function getStudentGames(){return post<StudentGame[]>('/api/auth/games',{initData:WebApp.initData});}
 export async function startStudentGame(gameId:string){return post<GameStart>('/api/auth/games/start',{initData:WebApp.initData,gameId});}
 export async function finishStudentGame(sessionId:string,submission:Record<string,unknown>){return post<GameResult>('/api/auth/games/finish',{initData:WebApp.initData,sessionId,submission});}
+
+
+export interface StudentProfileSummary{
+ profile:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;avatarPath:string|null;joinedAt:string};
+ totalStars:number;schoolRank:number;totalStudents:number;
+ level:{name:string;requiredStars:number;nextName:string|null;nextStars:number|null;progress:number;starsRemaining:number};
+ followers:number;following:number;friends:number;
+ tests:{completed:number;inProgress:{id:string;title:string;startedAt:string;score:number}[]};
+ games:{completed:number;inProgress:{id:string;title:string;startedAt:string|null;score:number}[]};
+ starHistory:{id:string;amount:number;activityType:string;reason:string|null;createdAt:string}[];
+}
+export interface SocialPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;relationship?:'friend'|'incoming'|'sent'|'none';}
+export interface SocialRequest{id:string;sender_id:string;receiver_id:string;status:string;created_at:string;user:SocialPerson;}
+export interface SocialChat{id:string;user:SocialPerson|null;lastMessage:{body:string|null;messageType:string;createdAt:string;senderId:string}|null;unread:number;}
+export interface SocialOverview{friends:SocialPerson[];incoming:SocialRequest[];outgoing:SocialRequest[];chats:SocialChat[];}
+export interface ChatMessage{id:string;sender_id:string;message_type:string;body:string|null;created_at:string;edited_at:string|null;deleted_at:string|null;sender:{name:string;nickname:string|null}|null;}
+export async function getStudentProfile(){return post<StudentProfileSummary>('/api/auth/profile/summary',{initData:WebApp.initData});}
+export async function getSocialOverview(){return post<SocialOverview>('/api/auth/social/overview',{initData:WebApp.initData});}
+export async function searchSocialStudents(search:string){return post<SocialPerson[]>('/api/auth/social/search',{initData:WebApp.initData,search});}
+export async function sendSocialFriendRequest(receiverId:string){return post<{success:true;status:'pending'|'accepted'}>('/api/auth/social/friends/request',{initData:WebApp.initData,receiverId});}
+export async function respondSocialFriendRequest(requestId:string,decision:'accept'|'decline'){return post<{success:true;status:string}>('/api/auth/social/friends/respond',{initData:WebApp.initData,requestId,decision});}
+export async function openSocialChat(friendId:string){return post<{roomId:string}>('/api/auth/social/chat/open',{initData:WebApp.initData,friendId});}
+export async function getSocialChatMessages(roomId:string){return post<ChatMessage[]>('/api/auth/social/chat/messages',{initData:WebApp.initData,roomId});}
+export async function sendSocialChatMessage(roomId:string,body:string){return post<{id:string;sender_id:string;message_type:string;body:string;created_at:string}>('/api/auth/social/chat/send',{initData:WebApp.initData,roomId,body});}
