@@ -8,7 +8,7 @@ async function bootstrap(){
   app.use(express.json({limit:'4.4mb'}));
   app.use(express.urlencoded({extended:true,limit:'4.4mb'}));
   app.enableCors({
-    origin:process.env.FRONTEND_ORIGIN?.split(',')??['http://localhost:5173'],
+    origin:process.env.FRONTEND_ORIGIN?.split(',').map(origin=>origin.trim()).filter(Boolean)??['http://localhost:5173'],
     methods:['GET','POST','PATCH','DELETE','OPTIONS'],
     allowedHeaders:['Content-Type','Authorization']
   });
