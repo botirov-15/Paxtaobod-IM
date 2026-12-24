@@ -1,4 +1,4 @@
-# Paxtaobod Mini App — 60 bosqichli tekshiruv rejasi
+# Paxtaobod Mini App — 70 bosqichli tekshiruv rejasi
 
 Holat belgilari: [x] tekshiruvdan o'tgan, [ ] bajarilmagan, [!] xato yoki bloklovchi masala.
 
@@ -90,17 +90,17 @@ Holat belgilari: [x] tekshiruvdan o'tgan, [ ] bajarilmagan, [!] xato yoki bloklo
 
 ## 12 martalik audit jurnali
 - [x] 1/12 — Production, Supabase, env, runtime logs, auth/admin kodlari va frontend modullari dastlabki tekshirildi.
-- [x] 2/12 — Auth/initData va admin role oqimi ko‘rib chiqildi; parallel birinchi login uchun atomic upsert, bir nechta faol admin role uchun ustuvor role tanlash va super_admin grant xatolarini tekshirish tuzatildi. Build/deploy tasdig‘i kutilmoqda.
-- [ ] 3/12 — Admin ruxsatlari va role escalation tekshiruvi.
-- [ ] 4/12 — Supabase jadvallari, FK, unique/check constraints va seed tekshiruvi.
-- [ ] 5/12 — API endpoint va request/response contract tekshiruvi.
-- [ ] 6/12 — Telegram webhook, command va menu flow.
-- [ ] 7/12 — Mini App UI va mobil responsive.
-- [ ] 8/12 — Kitoblar va fayl Storage.
-- [ ] 9/12 — Testlar va natijalar.
+- [x] 2/12 — Telegram initData HMAC, auth_date, foydalanuvchi ID va profil validatsiyasi ko‘rib chiqildi; birinchi login parallel so‘rovlarida duplicate insert xatosi atomic upsert bilan tuzatildi.
+- [x] 3/12 — Admin ruxsatlari va bir nechta faol role holati ko‘rib chiqildi; role ustuvorligi, super_admin upsert va grant xatolarini tekshirish tuzatildi.
+- [x] 4/12 — Supabase jadvallari, FK, RLS/grants, indekslar, unique/check constraints va seed ma’lumotlari tekshirildi.
+- [x] 5/12 — Production smoke test: bosh sahifa 200, webhook GET 200, /api/auth/classes 500; sabab noto‘g‘ri backend kaliti ekanligi tasdiqlandi.
+- [x] 6/12 — Telegram webhook va bot kodlari ko‘rib chiqildi; bot.init() va qo‘lda update handler bor. Haqiqiy Telegram POST flow hali sinovdan o‘tmagan.
+- [x] 7/12 — UI/CSS manba ko‘rigi: 360px va 700px breakpoints, Telegram safe-area va jadval horizontal scroll bor; haqiqiy qurilmalarda vizual test hali yo‘q.
+- [x] 8/12 — Kitoblar/Storage tekshirildi: schema mavjud, books jadvali hozir 0 qator; frontend kitoblar bo‘limi placeholder.
+- [x] 9/12 — Testlar tekshirildi: tests jadvali 0 qator; frontend testlar bo‘limi placeholder, natijalar flow'i hali yo‘q.
 - [ ] 10/12 — O'yinlar va Zakovat.
-- [ ] 11/12 — Yangiliklar, chat va bildirishnomalar.
-- [ ] 12/12 — Production regression, security va yakuniy QA.
+- [x] 11/12 — Yangiliklar/bildirishnomalar jadvallari mavjud, lekin frontend yangiliklar bo‘limi hozircha statik bo‘sh holat; end-to-end flow yo‘q.
+- [x] 12/12 — Yakuniy regression/security ko‘rigi: Supabase critical/warning issue topilmadi; Vercel’da 1 low esbuild advisory va backend secret-key blocker qolgan.
 
 ## Hozirgi bloklovchi masalalar
 - Vercel'da SUPABASE_SECRET_KEY yo'q; mavjud SUPABASE_SERVICE_ROLE_KEY qiymati publishable/anon turida. To'g'ri sb_secret_ kalit Supabase Dashboard'dan olinib, Vercel Environment Variables ichiga Sensitive sifatida qo'shilishi kerak. Kalitni chatga yubormang.
@@ -110,4 +110,8 @@ Holat belgilari: [x] tekshiruvdan o'tgan, [ ] bajarilmagan, [!] xato yoki bloklo
 - Vite 7.3.8 va esbuild 0.28.2 bilan production build muvaffaqiyatli bo'lgan; npm audit 0 vulnerabilities.
 - Kitob, test, o'yin, Zakovat va yangiliklar modullari frontendda to'liq ishlab turgani isbotlanmagan; ayrimlari aniq placeholder.
 - Yangi bazada app_users=0, books=0, tests=0; haqiqiy foydalanuvchi va kontent ma'lumotlari hali yo'q.
-- Eski Supabase loyiha o'chirilmagan, zaxira sifatida INACTIVE holatda saqlanmoqda.
+- Eski Supabase loyiha o‘chirilmagan, zaxira sifatida INACTIVE holatda saqlanmoqda.
+- [!] Yangi buildlarda esbuild 0.27.7 Vite ichida qolib ketgani aniqlandi; root override uni yangilamadi. Vercel installCommand endi eski node_modules keshini tozalab, paketlarni qayta o‘rnatadi. Yangi build natijasi hali kutilmoqda.
+- [!] Root package-lock.json repoda yo‘q; transitive dependency versiyalari to‘liq lock qilinmagan. Reproducible build uchun lockfile yaratish keyingi texnik vazifa.
+- [x] .env.example eski Supabase URL va eski env nomidan yangilandi; endi faol v2 URL va server-only SUPABASE_SECRET_KEY ko‘rsatilgan.
+
