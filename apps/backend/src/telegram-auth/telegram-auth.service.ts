@@ -1283,7 +1283,7 @@ export class TelegramAuthService {
 
   async searchZakovatStudents(initData:string,search:string) {
     const user=await this.requireStudent(initData);
-    const term=String(search??'').trim().replace(/[^\\p{L}\\p{N}_ -]/gu,' ').replace(/\s+/g,' ').slice(0,50);
+    const term=String(search??'').trim().replace(/[^\p{L}\p{N}_ -]/gu,' ').replace(/\s+/g,' ').slice(0,50);
     if(term.length<2) return [];
     const [optIns,admins]=await Promise.all([
       this.supabase.client.from('zakovat_opt_ins').select('user_id').eq('is_active',true).neq('user_id',user.id).limit(2000),
