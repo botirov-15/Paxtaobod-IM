@@ -19,6 +19,13 @@ function transformSudoku(puzzle:number[][],solution:number[][],seed:string){
   const transform=(grid:number[][])=>rowOrder.map(row=>columnOrder.map(col=>{const value=grid[row][col];return value===0?0:digits[value-1];}));
   return {puzzle:transform(puzzle),solution:transform(solution)};
 }
+function transformWordGrid(grid:string[][],seed:string):string[][]{
+  const mode=dailyShuffle([0,1,2,3],seed+':word-grid')[0];
+  if(mode===1)return grid.map(row=>[...row].reverse());
+  if(mode===2)return [...grid].reverse().map(row=>[...row]);
+  if(mode===3)return grid[0].map((_,column)=>grid.map(row=>row[column]));
+  return grid.map(row=>[...row]);
+}
 @Injectable()
 export class TelegramAuthService {
   constructor(private readonly supabase:SupabaseService) {}
@@ -375,7 +382,7 @@ export class TelegramAuthService {
       if(level==='hard')challenge.instructions=(config.instructions??'')+' Qiyin daraja: kunlik yangi doska va mustaqil yechim talab qilinadi.';
     } else if(config.type==='word_search') {
       if(!Array.isArray(config.grid)||!Array.isArray(config.words)) throw new BadRequestException('So‘z qidirish topshirig‘i sozlanmagan.');
-      challenge.grid=config.grid;
+      challenge.grid=transformWordGrid(config.grid,seed);
       const ordered=dailyShuffle(config.words,seed);
       const count=level==='easy'?5:level==='hard'?config.words.length:Math.min(7,config.words.length);
       challenge.words=ordered.slice(0,count);answerKey.words=challenge.words;
