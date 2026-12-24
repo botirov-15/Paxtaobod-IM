@@ -69,7 +69,7 @@ export interface StudentProfileSummary{
  profile:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;avatarPath:string|null;joinedAt:string};
  totalStars:number;schoolRank:number;totalStudents:number;
  level:{name:string;requiredStars:number;nextName:string|null;nextStars:number|null;progress:number;starsRemaining:number};levelPath:{name:string;requiredStars:number;unlocked:boolean}[];
- followers:number;following:number;friends:number;
+ followers:number;following:number;friends:number;booksRead:number;
  tests:{completed:number;inProgress:{id:string;title:string;startedAt:string;score:number}[]};
  games:{completed:number;inProgress:{id:string;title:string;startedAt:string|null;score:number}[]};
  starHistory:{id:string;amount:number;activityType:string;reason:string|null;createdAt:string}[];achievements:{id:string;awardedAt:string;achievement:{id:string;title:string;description:string|null;icon_path:string|null}|null}[];certificates:{id:string;title:string;description:string|null;pdfPath:string|null;issuedAt:string}[];
