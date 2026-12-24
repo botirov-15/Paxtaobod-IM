@@ -670,6 +670,8 @@ export class TelegramAuthService {
     const {data,error}=await this.supabase.client.from('friend_requests').select('id')
       .eq('status','accepted').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+friendId+'),and(sender_id.eq.'+friendId+',receiver_id.eq.'+user.id+')').maybeSingle();
     if(error||!data) throw new ForbiddenException('Chat ochish uchun avval do‘stlikni tasdiqlang.');
+    const blocked=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+friendId+'),and(blocker_id.eq.'+friendId+',blocked_id.eq.'+user.id+')').maybeSingle();
+    if(blocked.error||blocked.data)throw new ForbiddenException('Bu foydalanuvchi bilan chat ochish cheklangan.');
     const {data:roomId,error:roomError}=await this.supabase.client.rpc('open_direct_chat',{p_user_a:user.id,p_user_b:friendId});
     if(roomError||!roomId) throw new Error('Chat yaratilmadi.');
     return {roomId};
@@ -682,6 +684,13 @@ export class TelegramAuthService {
       this.supabase.client.from('chat_rooms').select('id,room_type,team_id').eq('id',roomId).maybeSingle(),
     ]);
     if(membership.error||!membership.data||room.error||!room.data) throw new ForbiddenException('Bu chatga kirish huquqi yo‘q.');
+    if(room.data.room_type==='direct'){
+      const members=await this.supabase.client.from('chat_members').select('user_id').eq('room_id',roomId);
+      const otherId=(members.data??[]).find((x:any)=>x.user_id!==user.id)?.user_id;
+      if(members.error||!otherId)throw new ForbiddenException('Shaxsiy chat tarkibi noto‘g‘ri.');
+      const blocked=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')').maybeSingle();
+      if(blocked.error||blocked.data)throw new ForbiddenException('Bu foydalanuvchi bilan media almashish cheklangan.');
+    }
     if(room.data.room_type==='team'){
       const [teamMember,team]=await Promise.all([
         this.supabase.client.from('zakovat_team_members').select('id').eq('team_id',room.data.team_id).eq('user_id',user.id).eq('status','active').maybeSingle(),
@@ -709,10 +718,10 @@ export class TelegramAuthService {
     }));
   }
 
-  async sendChatMedia(initData:string,roomId:string,fileBase64:string,_fileName:string,mimeType:string,messageType:'image'|'voice'){
+  async sendChatMedia(initData:string,roomId:string,fileBase64:string,_fileName:string,mimeType:string,messageType:'image'|'voice'|'file'){
     const user=await this.requireStudent(initData);
-    if(!roomId||!['image','voice'].includes(messageType))throw new BadRequestException('Chat media ma’lumotlari noto‘g‘ri.');
-    const allowed=messageType==='image'?['image/jpeg','image/png','image/webp']:['audio/webm','audio/ogg','audio/mpeg'];
+    if(!roomId||!['image','voice','file'].includes(messageType))throw new BadRequestException('Chat media ma’lumotlari noto‘g‘ri.');
+    const allowed=messageType==='image'?['image/jpeg','image/png','image/webp']:messageType==='voice'?['audio/webm','audio/ogg','audio/mpeg']:['application/pdf','text/plain','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/msword'];
     if(!allowed.includes(mimeType))throw new BadRequestException('Bu fayl turi qo‘llab-quvvatlanmaydi.');
     if(typeof fileBase64!=='string'||!fileBase64||fileBase64.length>12*1024*1024||!/^[A-Za-z0-9+/]+={0,2}$/.test(fileBase64))throw new BadRequestException('Fayl hajmi yoki formati noto‘g‘ri.');
     const bytes=Buffer.from(fileBase64,'base64'),maxBytes=messageType==='image'?5*1024*1024:8*1024*1024;
