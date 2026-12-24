@@ -33,24 +33,17 @@ export class TelegramAuthService {
 
   async authenticate(initData:string) {
     const tg=this.verify(initData);
-    const {data:existing,error:lookupError}=await this.supabase.client.from('app_users')
+    // Atomic upsert prevents duplicate Telegram users when two webhook requests
+    // arrive for the same first-time user at nearly the same moment.
+    const {data,error}=await this.supabase.client.from('app_users')
+      .upsert({
+        telegram_id:tg.id,
+        telegram_username:tg.username??null,
+        last_seen_at:new Date().toISOString(),
+      },{onConflict:'telegram_id'})
       .select('id,first_name,last_name,nickname,class_id,registration_status')
-      .eq('telegram_id',tg.id).maybeSingle();
-    if(lookupError) throw new Error('Foydalanuvchi ma’lumotini tekshirish amalga oshmadi.');
-    let data=existing;
-    if(data) {
-      const {data:updated,error}=await this.supabase.client.from('app_users')
-        .update({telegram_username:tg.username??null,last_seen_at:new Date().toISOString()})
-        .eq('id',data.id).select('id,first_name,last_name,nickname,class_id,registration_status').single();
-      if(error||!updated) throw new Error('Foydalanuvchi sessiyasini yangilash amalga oshmadi.');
-      data=updated;
-    } else {
-      const {data:created,error}=await this.supabase.client.from('app_users')
-        .insert({telegram_id:tg.id,telegram_username:tg.username??null,registration_status:'telegram_seen',last_seen_at:new Date().toISOString()})
-        .select('id,first_name,last_name,nickname,class_id,registration_status').single();
-      if(error||!created) throw new Error('Foydalanuvchini ro‘yxatga olish amalga oshmadi.');
-      data=created;
-    }
+      .single();
+    if(error||!data) throw new Error('Foydalanuvchi sessiyasini yaratish yoki yangilash amalga oshmadi.');
     const initialAdminId=process.env.INITIAL_SUPER_ADMIN_TELEGRAM_ID;
     if(initialAdminId && /^\d+$/.test(initialAdminId) && Number(initialAdminId)===tg.id) {
       const {data:superRole}=await this.supabase.client.from('admin_roles').select('id').eq('code','super_admin').eq('is_active',true).single();
