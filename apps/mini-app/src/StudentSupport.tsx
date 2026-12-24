@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import type {FormEvent} from 'react';
 import {ArrowLeft,MessageCircle,RefreshCw,Send,ShieldCheck,LoaderCircle} from 'lucide-react';
 import {getStudentSupportMessages,openStudentSupport,sendStudentSupportMessage} from './lib/api';
 import type {ChatMessage} from './lib/api';
@@ -9,7 +10,7 @@ export default function StudentSupport({onBack}:{onBack:()=>void}){
  async function refresh(){try{const data=await getStudentSupportMessages();if(data.conversation){setConversation(data.conversation);setMessages(data.messages);}else{const created=await openStudentSupport();setConversation(created);const next=await getStudentSupportMessages();setMessages(next.messages);}}catch(e){setError(e instanceof Error?e.message:'Administrator bilan suhbat ochilmadi.');}finally{setLoading(false);}}
  useEffect(()=>{void refresh();const timer=window.setInterval(()=>void refresh(),5000);return()=>window.clearInterval(timer);},[]);
  useEffect(()=>{bottom.current?.scrollIntoView({behavior:'smooth',block:'end'});},[messages.length]);
- async function send(e:React.FormEvent){e.preventDefault();if(!text.trim()||busy||conversation?.status!=='open')return;setBusy(true);setError('');try{await sendStudentSupportMessage(text);setText('');await refresh();}catch(e){setError(e instanceof Error?e.message:'Xabar yuborilmadi.');}finally{setBusy(false);}}
+ async function send(e:FormEvent){e.preventDefault();if(!text.trim()||busy||conversation?.status!=='open')return;setBusy(true);setError('');try{await sendStudentSupportMessage(text);setText('');await refresh();}catch(e){setError(e instanceof Error?e.message:'Xabar yuborilmadi.');}finally{setBusy(false);}}
  return <section className="student-support-page"><header><button type="button" onClick={onBack}><ArrowLeft size={17}/> Profil</button><span><ShieldCheck size={19}/></span><div><b>Administratorga murojaat</b><small>Maxfiy shaxsiy suhbat</small></div><button type="button" onClick={()=>void refresh()} aria-label="Yangilash"><RefreshCw size={16}/></button></header>
   <div className="student-support-info"><b>Yordam kerakmi?</b><p>Taklif, savol yoki muammoingizni yozing. Administrator javobini shu suhbatda olasiz.</p></div>
   {error&&<p className="student-support-error">{error}</p>}
