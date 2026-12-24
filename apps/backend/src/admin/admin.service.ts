@@ -1,5 +1,39 @@
 import {randomUUID} from 'node:crypto';
-import {BadRequestException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';import {SupabaseService} from '../supabase/supabase.service';import {TelegramAuthService} from '../telegram-auth/telegram-auth.service';@Injectable()export class AdminService{constructor(private readonly supabase:SupabaseService,private readonly auth:TelegramAuthService){}private async access(initData:string,allowed:string[]=['super_admin','student_manager','content_manager','test_manager','game_manager','moderator']){const user=initData.startsWith('adm.')?await this.auth.verifyAdminSession(initData):(await this.auth.authenticate(initData)).user;if(!allowed.includes(user.role))throw new ForbiddenException('Bu bo‘lim uchun administrator ruxsati kerak.');return user;}async overview(initData:string){await this.access(initData);const names=['app_users','classes','books','tests','assignments','zakovat_teams','news_posts'];const counts=await Promise.all(names.map(async name=>{let query=this.supabase.client.from(name).select('*',{count:'exact',head:true});if(name==='app_users'){const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');if(adminError)throw new Error('Administrator hisoblarini ajratish amalga oshmadi.');const adminIds=(adminAccounts??[]).map(account=>account.user_id).filter(Boolean);if(adminIds.length)query=query.not('id','in','('+adminIds.join(',')+')');}const {count,error}=await query;if(error)throw new Error('Statistikani yuklashda xatolik: '+name);return[name,count??0] as const;}));return Object.fromEntries(counts);}async students(initData:string,input:{search?:string;classId?:string}){
+import {BadRequestException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';import {SupabaseService} from '../supabase/supabase.service';import {TelegramAuthService} from '../telegram-auth/telegram-auth.service';@Injectable()export class AdminService{constructor(private readonly supabase:SupabaseService,private readonly auth:TelegramAuthService){}private async access(initData:string,allowed:string[]=['super_admin','student_manager','content_manager','test_manager','game_manager','moderator']){const user=initData.startsWith('adm.')?await this.auth.verifyAdminSession(initData):(await this.auth.authenticate(initData)).user;if(!allowed.includes(user.role))throw new ForbiddenException('Bu bo‘lim uchun administrator ruxsati kerak.');return user;}async overview(initData:string){
+  await this.access(initData);
+  const names=['app_users','classes','books','tests','assignments','zakovat_teams','news_posts'];
+  const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
+  if(adminError)throw new Error('Administrator hisoblarini ajratish amalga oshmadi.');
+  const adminIds=(adminAccounts??[]).map(account=>account.user_id).filter(Boolean);
+  const excludeAdmins=(query:any)=>adminIds.length?query.not('id','in','('+adminIds.join(',')+')'):query;
+  const counts=await Promise.all(names.map(async name=>{
+    let query=this.supabase.client.from(name).select('*',{count:'exact',head:true});
+    if(name==='app_users')query=excludeAdmins(query);
+    const {count,error}=await query;
+    if(error)throw new Error('Statistikani yuklashda xatolik: '+name);
+    return[name,count??0] as const;
+  }));
+  const now=Date.now(),onlineSince=new Date(now-5*60*1000).toISOString();
+  const tashkentNow=new Date(now+5*60*60*1000);tashkentNow.setUTCHours(0,0,0,0);
+  const todayStart=new Date(tashkentNow.getTime()-5*60*60*1000).toISOString();
+  let base=this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at',{count:'exact'}).eq('registration_status','profile_completed');
+  base=excludeAdmins(base);
+  const [totalResult,onlineResult,todayResult,onlineListResult,milestonesResult]=await Promise.all([
+    base,
+    excludeAdmins(this.supabase.client.from('app_users').select('id',{count:'exact',head:true}).eq('registration_status','profile_completed').gte('last_seen_at',onlineSince)),
+    excludeAdmins(this.supabase.client.from('app_users').select('id',{count:'exact',head:true}).eq('registration_status','profile_completed').gte('last_seen_at',todayStart)),
+    excludeAdmins(this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at').eq('registration_status','profile_completed').gte('last_seen_at',onlineSince).order('last_seen_at',{ascending:false}).limit(30)),
+    this.supabase.client.rpc('get_first_500_star_achievers')
+  ]);
+  if(totalResult.error||onlineResult.error||todayResult.error||onlineListResult.error||milestonesResult.error)throw new Error('Faollik va yulduzlar marrasi ma’lumotlarini yuklash amalga oshmadi.');
+  const classIds=[...new Set((onlineListResult.data??[]).map((x:any)=>x.class_id).filter(Boolean))];
+  const classes=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
+  if(classes.error)throw new Error('Onlayn o‘quvchilar sinflarini yuklash amalga oshmadi.');
+  const classMap=new Map((classes.data??[]).map((x:any)=>[x.id,x.name]));
+  const onlineStudents=(onlineListResult.data??[]).map((x:any)=>({id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null,lastSeenAt:x.last_seen_at}));
+  const first500Achievers=(milestonesResult.data??[]).map((x:any)=>({userId:x.user_id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:x.class_name,starsAtMilestone:Number(x.stars_at_milestone),achievedAt:x.achieved_at}));
+  return {...Object.fromEntries(counts),totalStudents:totalResult.count??0,onlineNow:onlineResult.count??0,todayActive:todayResult.count??0,onlineStudents,first500Achievers};
+}async students(initData:string,input:{search?:string;classId?:string}){
   await this.access(initData,['super_admin','student_manager']);
   const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
   if(adminError) throw new Error('Administrator hisoblarini ajratish amalga oshmadi.');
