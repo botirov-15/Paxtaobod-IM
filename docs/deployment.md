@@ -1,21 +1,41 @@
-# Deployment notes
+# Deployment va muhit sozlamalari
 
-## Mini App frontend (Vercel)
-The Vercel project `paxtaobod-mini-app` is connected to this GitHub repository. The repository-level `vercel.json` builds `apps/mini-app` from the monorepo root.
+## Production arxitekturasi
+- GitHub: `botirov-15/Paxtaobod-IM`, branch `main`.
+- Vercel: `paxtaobod-mini-app`, framework Vite.
+- Bitta Vercel project Mini App statik buildini va `api/` ichidagi NestJS serverless endpointlarini xizmat qiladi.
+- Telegram webhook: `/api/telegram/webhook`.
+- Supabase: project ref `vlbgaajomjvzudlpvkqk`, URL `https://vlbgaajomjvzudlpvkqk.supabase.co`.
+- Bot long-polling entrypointi `apps/bot/src/index.ts`; Vercel webhook entrypointi `api/telegram/webhook.ts`. Bir vaqtning o‘zida bir bot uchun ikkala update transportini ishga tushirmaslik kerak.
 
-Required public build variable:
-- `VITE_API_BASE_URL`: set to the public backend URL (for example, the Railway API domain). Do not set this to a localhost address in production.
+## Vercel build
+Repository rootidagi `vercel.json` ishlatiladi:
+- Install: dependencylarni toza o‘rnatish.
+- Build: `npm run build`.
+- Output: `apps/mini-app/dist`.
+- `/admin` Mini App shell'iga rewrite qilinadi.
+- `/api/*` NestJS serverless entrypointlariga yo‘naltiriladi.
 
-## Backend (Railway or another Node.js host)
-Create a Node service from this repository and select Dockerfile `apps/backend/Dockerfile` with repository root as build context.
-Set these environment variables in the hosting dashboard:
-- `PORT` (provided by the host)
-- `FRONTEND_ORIGIN` (the Vercel Mini App domain)
-- `SUPABASE_URL` = `https://zmmsrpsbwcepxeztrlfm.supabase.co`
-- `SUPABASE_SERVICE_ROLE_KEY` (secret; copy directly from Supabase dashboard to host)
-- `TELEGRAM_BOT_TOKEN` (secret; copy directly from BotFather to host)\n- `INITIAL_SUPER_ADMIN_TELEGRAM_ID` (your Telegram numeric ID, set once to bootstrap the first super administrator)
+## Vercel environment variables
+Production va kerakli Preview muhitlarida:
+- `SUPABASE_URL`: faol Supabase v2 URL.
+- `SUPABASE_SECRET_KEY` yoki mos legacy `SUPABASE_SERVICE_ROLE_KEY`: server-only secret/service-role credential. Qiymati Supabase Dashboard'dan olinadi; Sensitive qilib saqlanadi.
+- `TELEGRAM_BOT_TOKEN`: BotFather tokeni, Sensitive.
+- `TELEGRAM_MINI_APP_URL`: production Mini App URL.
+- `FRONTEND_ORIGIN`: ruxsat etilgan Mini App origin.
+- `INITIAL_SUPER_ADMIN_TELEGRAM_ID`: birinchi super-admin Telegram raqami; maxfiy token emas, ammo faqat mas’ul muhitda sozlanadi.
+- `VITE_API_BASE_URL`: Vercel ichidagi API uchun bo‘sh qiymat yoki shu origin. Bu public build variable; hech qachon secret joylanmaydi.
 
-## Telegram bot
-Create a second Node service from the same repository and select `apps/bot/Dockerfile`, repository root as build context. Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_MINI_APP_URL` to the production Mini App URL.
+Backend `SUPABASE_SECRET_KEY` ni birinchi, u bo‘lmasa `SUPABASE_SERVICE_ROLE_KEY` ni ishlatadi. Publishable/anon kalit backend uchun yaroqsiz.
 
-Never put bot tokens or Supabase service-role keys in GitHub, frontend variables, source code, or chat messages. The frontend must use only the public API URL.
+## Bot ishga tushirish
+Productionda webhook rejimi ishlatiladi: Telegram webhook URL `https://paxtaobod-mini-app.vercel.app/api/telegram/webhook` bo‘lishi kerak. `apps/bot/src/index.ts` long-polling rejimi faqat alohida lokal/worker ishga tushirish uchun. Bir bot tokeniga bir vaqtning o‘zida webhook va polling qo‘llamang.
+
+## Xavfsizlik
+- Hech qachon token yoki Supabase secretni GitHub, frontend build yoki chatga yozmang.
+- Service credential faqat serverless/backend ichida ishlatiladi.
+- RLS yoqilgan jadvallarga brauzer anon key orqali to‘g‘ridan-to‘g‘ri kirish berilmaydi.
+- Har bir admin API amali Telegram initData va role orqali tekshiriladi.
+
+## Oxirgi tekshiruv
+2026-12-24: production deploy READY, bosh sahifa 200, `/api/auth/classes` 200, `/api/auth/news` 200, webhook GET 200. Bu smoke test; haqiqiy Telegram POST va foydalanuvchi jarayonlari o‘rnini bosmaydi.
