@@ -54,7 +54,7 @@ export class TelegramAuthService {
         telegram_username:tg.username??null,
         last_seen_at:new Date().toISOString(),
       },{onConflict:'telegram_id'})
-      .select('id,first_name,last_name,nickname,class_id,registration_status')
+      .select('id,first_name,last_name,nickname,class_id,registration_status,registration_rejection_reason')
       .single();
     if(error||!data) throw new Error('Foydalanuvchi sessiyasini yaratish yoki yangilash amalga oshmadi.');
     const initialAdminId=process.env.INITIAL_SUPER_ADMIN_TELEGRAM_ID;
@@ -68,7 +68,7 @@ export class TelegramAuthService {
       if(grantError) throw new Error('Super admin ruxsatini berish amalga oshmadi.');
     }
     const role=await this.getPrimaryRole(data.id);
-    return {authenticated:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:data.registration_status==='profile_completed',role}};
+    return {authenticated:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,registrationRejectionReason:data.registration_rejection_reason??null,profileComplete:data.registration_status==='profile_completed',role}};
   }
 
   async listClasses() {
@@ -106,7 +106,7 @@ export class TelegramAuthService {
     if(!schoolClass) throw new NotFoundException('Tanlangan sinf topilmadi yoki faol emas.');
     const {data,error}=await this.supabase.client.from('app_users').update({
       first_name:firstName,last_name:lastName,nickname,class_id:classId,
-      registration_status:'registration_pending',profile_completed_at:null
+      registration_status:'registration_pending',registration_rejection_reason:null,profile_completed_at:null
     }).eq('id',tgUser.id).select('id,first_name,last_name,nickname,class_id,registration_status').single();
     if(error?.code==='23505') throw new ConflictException('Bu nickname band. Boshqasini tanlang.');
     if(error||!data) throw new Error('Profilni saqlash amalga oshmadi.');
