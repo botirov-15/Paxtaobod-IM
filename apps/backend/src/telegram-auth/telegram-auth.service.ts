@@ -874,6 +874,7 @@ export class TelegramAuthService {
       const created=await this.supabase.client.from('admin_support_conversations').insert({student_id:user.id,room_id:room.data.id}).select('id,room_id,status,subject,updated_at').single();
       if(created.error||!created.data){await this.supabase.client.from('chat_rooms').delete().eq('id',room.data.id);const retry=await this.supabase.client.from('admin_support_conversations').select('id,room_id,status,subject,updated_at').eq('student_id',user.id).maybeSingle();if(retry.error||!retry.data)throw new Error('Murojaat suhbatini yaratib bo‘lmadi.');conversation=retry.data;}else conversation=created.data;
     }
+    if(conversation.status==='closed'){const reopened=await this.supabase.client.from('admin_support_conversations').update({status:'open',closed_at:null,updated_at:new Date().toISOString()}).eq('id',conversation.id).select('id,room_id,status,subject,updated_at').single();if(reopened.error||!reopened.data)throw new Error('Yopilgan murojaatni qayta ochib bo‘lmadi.');conversation=reopened.data;}
     const admins=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
     if(admins.error)throw new Error('Administratorlar ro‘yxatini yuklash amalga oshmadi.');
     const memberIds=[...new Set([user.id,...(admins.data??[]).map((x:any)=>x.user_id).filter(Boolean)])];
@@ -1038,6 +1039,8 @@ export class TelegramAuthService {
     if(upload.error)throw new Error('Post rasmini yuklash amalga oshmadi.');
     const inserted=await this.supabase.client.from('student_posts').insert({author_id:user.id,caption,image_path:path}).select('id').single();
     if(inserted.error||!inserted.data){await this.supabase.client.storage.from('student-posts').remove([path]);throw new Error('Postni saqlash amalga oshmadi.');}
+    const followers=await this.supabase.client.from('user_follows').select('follower_id').eq('followed_id',user.id);
+    if(!followers.error&&followers.data?.length)await this.supabase.client.from('notifications').insert(followers.data.map((x:any)=>({user_id:x.follower_id,type:'student_new_post',title:'Yangi post',body:'Siz kuzatadigan o‘quvchi yangi rasm joyladi.',payload:{postId:inserted.data.id}})));
     return {success:true,id:inserted.data.id};
   }
 
@@ -1052,7 +1055,6 @@ export class TelegramAuthService {
     const user=await this.requireStudent(initData);
     const {data:post,error:postError}=await this.supabase.client.from('student_posts').select('id,author_id,status').eq('id',postId).eq('status','published').maybeSingle();
     if(postError||!post)throw new NotFoundException('Post topilmadi.');
-    if(post.author_id===user.id)throw new BadRequestException('O‘z postingizga layk bosish shart emas.');
     const block=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+post.author_id+'),and(blocker_id.eq.'+post.author_id+',blocked_id.eq.'+user.id+')').maybeSingle();
     if(block.error||block.data)throw new ForbiddenException('Bu post bilan o‘zaro aloqa cheklangan.');
     const existing=await this.supabase.client.from('student_post_likes').select('post_id').eq('post_id',postId).eq('user_id',user.id).maybeSingle();
