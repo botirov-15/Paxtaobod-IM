@@ -50,7 +50,11 @@ bot.callbackQuery('platform_help', async (ctx) => {
   );
 });
 
-bot.command('admin', async (ctx) => {\n  await ctx.reply('Administrator paneli. Kirish huquqi tizim tomonidan tekshiriladi.', { reply_markup: adminKeyboard });\n});\n\nbot.command('help', async (ctx) => {
+bot.command('admin', async (ctx) => {
+  await ctx.reply('Administrator paneli. Kirish huquqi tizim tomonidan tekshiriladi.', { reply_markup: adminKeyboard });
+});
+
+bot.command('help', async (ctx) => {
   await ctx.reply(
     'Platformani ochish: /start yoki /open. Qo‘llanma: /help. Administrator paneli: /admin. Telegram ID: /myid.',
     { reply_markup: mainKeyboard },
