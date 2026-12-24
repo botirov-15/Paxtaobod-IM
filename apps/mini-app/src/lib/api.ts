@@ -65,7 +65,7 @@ export interface StudentProfileSummary{
  followers:number;following:number;friends:number;
  tests:{completed:number;inProgress:{id:string;title:string;startedAt:string;score:number}[]};
  games:{completed:number;inProgress:{id:string;title:string;startedAt:string|null;score:number}[]};
- starHistory:{id:string;amount:number;activityType:string;reason:string|null;createdAt:string}[];
+ starHistory:{id:string;amount:number;activityType:string;reason:string|null;createdAt:string}[];achievements:{id:string;awardedAt:string;achievement:{id:string;title:string;description:string|null;icon_path:string|null}|null}[];certificates:{id:string;title:string;description:string|null;pdfPath:string|null;issuedAt:string}[];
 }
 export interface SocialPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;relationship?:'friend'|'incoming'|'sent'|'none';}
 export interface SocialRequest{id:string;sender_id:string;receiver_id:string;status:string;created_at:string;user:SocialPerson;}
