@@ -205,7 +205,7 @@ export class TelegramAuthService {
     const auth=await this.authenticate(initData);
     if(auth.user.role==='student'&&!auth.user.profileComplete) throw new ForbiddenException('Avval o‘quvchi arizangiz tasdiqlanishi kerak.');
     const {data:books,error}=await this.supabase.client.from('books')
-      .select('id,title,author,description,cover_path,pdf_path,published_at,subjects(name)')
+      .select('id,title,author,description,cover_path,pdf_path,reading_reward_stars,published_at,subjects(name)')
       .eq('status','published').order('published_at',{ascending:false}).limit(100);
     if(error) throw new Error('Kutubxonani yuklash amalga oshmadi.');
     const progressResult=auth.user.role==='student'?await this.supabase.client.from('book_progress').select('book_id,status,started_at,completed_at').eq('user_id',auth.user.id):{data:[],error:null};
