@@ -13,6 +13,8 @@ const mainKeyboard = new InlineKeyboard()
   .row()
   .text('ℹ️ Qanday foydalaniladi?', 'platform_help');
 
+const adminKeyboard = new InlineKeyboard().webApp('🛡 Administrator paneli', miniAppUrl.replace(/\\/$/, '') + '/admin');
+
 const welcomeText = [
   '🌾 <b>PAXTAOBOD</b>',
   '<i>Ixtisoslashgan maktab platformasi</i>',
@@ -48,9 +50,9 @@ bot.callbackQuery('platform_help', async (ctx) => {
   );
 });
 
-bot.command('help', async (ctx) => {
+bot.command('admin', async (ctx) => {\n  await ctx.reply('Administrator paneli. Kirish huquqi tizim tomonidan tekshiriladi.', { reply_markup: adminKeyboard });\n});\n\nbot.command('help', async (ctx) => {
   await ctx.reply(
-    'Platformani ochish: /start yoki /open. Qo‘llanma: /help. Telegram ID: /myid.',
+    'Platformani ochish: /start yoki /open. Qo‘llanma: /help. Administrator paneli: /admin. Telegram ID: /myid.',
     { reply_markup: mainKeyboard },
   );
 });
