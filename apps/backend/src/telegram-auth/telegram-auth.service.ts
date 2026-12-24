@@ -21,7 +21,7 @@ export class TelegramAuthService {
     if(age < -60||age>86400) throw new UnauthorizedException('Telegram sessiyasi eskirgan.');
     params.delete('hash');
     const check=[...params.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([k,v])=>k+'='+v).join('\n');
-    const secret=createHmac('sha256',token).update('WebAppData').digest();
+    const secret=createHmac('sha256','WebAppData').update(token).digest();
     const expected=createHmac('sha256',secret).update(check).digest();
     const supplied=Buffer.from(hash,'hex');
     if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected)) throw new UnauthorizedException('Telegram imzosi tasdiqlanmadi.');
