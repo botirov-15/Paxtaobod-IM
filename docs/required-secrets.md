@@ -1,15 +1,21 @@
-# Required private configuration before live Telegram testing
+# Production muhit o‘zgaruvchilari
 
-Set these values directly in the Vercel project environment settings. Do not commit them to Git or paste them into chat.
+Qiymatlarni faqat Vercel Project → Settings → Environment Variables orqali boshqaring. Token va secret qiymatlarini GitHub yoki chatga yubormang.
 
-| Variable | Where it comes from | Used by |
-|---|---|---|
-| `TELEGRAM_BOT_TOKEN` | BotFather for the existing school bot | Telegram initData verification and grammY webhook |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase project API keys | Trusted backend database/storage access only |
-| `INITIAL_SUPER_ADMIN_TELEGRAM_ID` | Send `/myid` to the bot after the token is configured | One-time first super-admin bootstrap |
+| O‘zgaruvchi | Manba | Vazifasi | Saqlash |
+|---|---|---|---|
+| `TELEGRAM_BOT_TOKEN` | BotFather | Telegram initData tekshiruvi va webhook bot | Sensitive |
+| `SUPABASE_SECRET_KEY` | Supabase Dashboard → API Keys | Backend DB/Storage | Sensitive |
+| `SUPABASE_SERVICE_ROLE_KEY` | Legacy service_role key, faqat zarurat bo‘lsa | `SUPABASE_SECRET_KEY` bo‘lmasa backend fallback | Sensitive |
+| `SUPABASE_URL` | Faol Supabase project | Backend DB manzili | Plain |
+| `TELEGRAM_MINI_APP_URL` | Production Mini App | Botdagi Mini App tugmasi | Plain |
+| `FRONTEND_ORIGIN` | Production Mini App origin | CORS | Plain |
+| `INITIAL_SUPER_ADMIN_TELEGRAM_ID` | Botdagi `/myid` | Dastlabki super-adminni aniqlash | Plain |
+| `VITE_API_BASE_URL` | Frontend API origin; Vercel same-origin bo‘lsa bo‘sh | Browser API manzili | Public |
 
-Already configured in Vercel: `SUPABASE_URL`, `FRONTEND_ORIGIN`, and `TELEGRAM_MINI_APP_URL`.
+Backend `SUPABASE_SECRET_KEY` ni afzal ko‘radi, keyin `SUPABASE_SERVICE_ROLE_KEY` ni tekshiradi. Kalit `sb_secret_` formatida yoki legacy JWT bo‘lsa `service_role` bo‘lishi kerak. Publishable/anon kalitni backendga bermang.
 
-After adding the bot token and service-role key, redeploy the Vercel project. Open the bot and send `/myid`; set that numeric ID as `INITIAL_SUPER_ADMIN_TELEGRAM_ID`, then redeploy again. The first authenticated session for that ID receives the active `super_admin` role. The backend never trusts a role supplied by the browser.
+## Production tekshiruvi
+2026-12-24 kuni Vercel env ro‘yxatida `SUPABASE_SECRET_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `TELEGRAM_BOT_TOKEN`, `INITIAL_SUPER_ADMIN_TELEGRAM_ID`, `SUPABASE_URL`, `FRONTEND_ORIGIN`, `TELEGRAM_MINI_APP_URL` mavjudligi ko‘rildi. Secret qiymatlari ataylab ochilmadi. `/api/auth/classes` production so‘rovi HTTP 200 qaytardi — backend Supabase ulanishi ishlayotganini tasdiqlovchi smoke test.
 
-The Supabase service-role key must remain a server-side secret. Never use a `VITE_` prefix for it.
+Secret qiymatlarini o‘zgartirgandan keyin production deployni qayta ishga tushiring va API smoke testlarini takrorlang.
