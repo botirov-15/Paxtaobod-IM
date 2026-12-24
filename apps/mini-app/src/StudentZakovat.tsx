@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import ChatMessageList from './ChatMessageList';import type {FormEvent} from 'react';
-import {Award,Check,CheckCircle2,ChevronRight,Clock3,Crown,MessageCircle,Plus,RefreshCw,Search,Send,ShieldCheck,Star,Trophy,Users,X,Paperclip,Mic,Square,ImagePlus} from 'lucide-react';
+import {Award,Check,CheckCircle2,ChevronRight,Clock3,Crown,MessageCircle,Plus,RefreshCw,Search,Send,ShieldCheck,Star,Trophy,Users,X,Paperclip,Mic,Square} from 'lucide-react';
 import {createZakovatTeam,getStudentZakovat,inviteZakovatMember,respondZakovatInvitation,searchZakovatStudents,sendSocialChatMessage,getSocialChatMessages,sendSocialChatMedia,editSocialChatMessage,deleteSocialChatMessage,forwardSocialChatMessage,reportSocialChatMessage,getSocialOverview,submitZakovatAnswer,submitZakovatTeam,setStudentZakovatOptIn} from './lib/api';
 import type {ZakovatOverview,ZakovatPerson,ChatMessage} from './lib/api';
 
@@ -40,7 +40,7 @@ export default function StudentZakovat({userId}:{userId:string}){
  async function deleteTeamMessage(item:ChatMessage){if(!window.confirm('Xabar o‘chirilsinmi?')||!team?.chatRoomId)return;try{await deleteSocialChatMessage(item.id);setChatMessages(await getSocialChatMessages(team.chatRoomId));}catch(e){setError(e instanceof Error?e.message:'Xabar o‘chirilmadi.');}}
  async function reportTeamMessage(item:ChatMessage){const reason=window.prompt('Shikoyat sababini kiriting','Nojo‘ya xabar');if(!reason?.trim())return;try{await reportSocialChatMessage(item.id,reason.trim());setNotice('Shikoyat moderatorga yuborildi.');}catch(e){setError(e instanceof Error?e.message:'Shikoyat yuborilmadi.');}}
  async function forwardTeamMessage(targetRoomId:string){if(!team?.chatRoomId||!chatForwardId)return;try{await forwardSocialChatMessage(team.chatRoomId,targetRoomId,chatForwardId);setChatForwardId('');setNotice('Xabar tanlangan chatga yo‘naltirildi.');}catch(e){setError(e instanceof Error?e.message:'Xabar yo‘naltirilmadi.');}}
- const teamMessageActions={onReply:(item:ChatMessage)=>setChatReply(item),onForward:(item:ChatMessage)=>{setChatForwardId(item.id);void getSocialOverview().then(data=>setChatTargets([...data.chats.map(x=>({id:x.id,name:[x.user?.firstName,x.user?.lastName].filter(Boolean).join(' ')||'Shaxsiy chat'})),...(data.chats.length?[]:[])]));},onReport:(item:ChatMessage)=>void reportTeamMessage(item),onEdit:(item:ChatMessage)=>void editTeamMessage(item),onDelete:(item:ChatMessage)=>void deleteTeamMessage(item)};
+ const teamMessageActions={onReply:(item:ChatMessage)=>setChatReply(item),onForward:(item:ChatMessage)=>{setChatForwardId(item.id);setChatTargets((data?.teams??[]).filter(t=>t.status==='approved'&&t.chatRoomId&&t.chatRoomId!==team?.chatRoomId).map(t=>({id:t.chatRoomId!,name:t.name+' · Zakovat'})));},onReport:(item:ChatMessage)=>void reportTeamMessage(item),onEdit:(item:ChatMessage)=>void editTeamMessage(item),onDelete:(item:ChatMessage)=>void deleteTeamMessage(item)};
 
  const liveQuestionNumber=live?.question?.sort_order??0;
  const historyByCompetition=useMemo(()=>history.map(item=>({...item,teamName:item.team_name,competitionTitle:item.competition_title})),[history]);
