@@ -871,15 +871,15 @@ export class TelegramAuthService {
 
   async openStudentSupport(initData:string){
     const user=await this.requireStudent(initData);
-    let {data:conversation,error}=await this.supabase.client.from('admin_support_conversations').select('id,room_id,status,subject,updated_at').eq('student_id',user.id).maybeSingle();
+    let {data:conversation,error}=await this.supabase.client.from('admin_support_conversations').select('id,student_id,room_id,status,subject,updated_at').eq('student_id',user.id).maybeSingle();
     if(error)throw new Error('Administrator bilan suhbatni tekshirish amalga oshmadi.');
     if(!conversation){
       const room=await this.supabase.client.from('chat_rooms').insert({room_type:'admin_support'}).select('id').single();
       if(room.error||!room.data)throw new Error('Murojaat chatini yaratib bo‘lmadi.');
-      const created=await this.supabase.client.from('admin_support_conversations').insert({student_id:user.id,room_id:room.data.id}).select('id,room_id,status,subject,updated_at').single();
-      if(created.error||!created.data){await this.supabase.client.from('chat_rooms').delete().eq('id',room.data.id);const retry=await this.supabase.client.from('admin_support_conversations').select('id,room_id,status,subject,updated_at').eq('student_id',user.id).maybeSingle();if(retry.error||!retry.data)throw new Error('Murojaat suhbatini yaratib bo‘lmadi.');conversation=retry.data;}else conversation=created.data;
+      const created=await this.supabase.client.from('admin_support_conversations').insert({student_id:user.id,room_id:room.data.id}).select('id,student_id,room_id,status,subject,updated_at').single();
+      if(created.error||!created.data){await this.supabase.client.from('chat_rooms').delete().eq('id',room.data.id);const retry=await this.supabase.client.from('admin_support_conversations').select('id,student_id,room_id,status,subject,updated_at').eq('student_id',user.id).maybeSingle();if(retry.error||!retry.data)throw new Error('Murojaat suhbatini yaratib bo‘lmadi.');conversation=retry.data;}else conversation=created.data;
     }
-    if(conversation.status==='closed'){const reopened=await this.supabase.client.from('admin_support_conversations').update({status:'open',closed_at:null,updated_at:new Date().toISOString()}).eq('id',conversation.id).select('id,room_id,status,subject,updated_at').single();if(reopened.error||!reopened.data)throw new Error('Yopilgan murojaatni qayta ochib bo‘lmadi.');conversation=reopened.data;}
+    if(conversation.status==='closed'){const reopened=await this.supabase.client.from('admin_support_conversations').update({status:'open',closed_at:null,updated_at:new Date().toISOString()}).eq('id',conversation.id).select('id,student_id,room_id,status,subject,updated_at').single();if(reopened.error||!reopened.data)throw new Error('Yopilgan murojaatni qayta ochib bo‘lmadi.');conversation=reopened.data;}
     const admins=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
     if(admins.error)throw new Error('Administratorlar ro‘yxatini yuklash amalga oshmadi.');
     const memberIds=[...new Set([user.id,...(admins.data??[]).map((x:any)=>x.user_id).filter(Boolean)])];
@@ -890,7 +890,7 @@ export class TelegramAuthService {
 
   async studentSupportMessages(initData:string){
     const user=await this.requireStudent(initData);
-    const {data:conversation,error}=await this.supabase.client.from('admin_support_conversations').select('id,room_id,status,subject,updated_at').eq('student_id',user.id).maybeSingle();
+    const {data:conversation,error}=await this.supabase.client.from('admin_support_conversations').select('id,student_id,room_id,status,subject,updated_at').eq('student_id',user.id).maybeSingle();
     if(error)throw new Error('Murojaat suhbatini yuklash amalga oshmadi.');
     if(!conversation)return {conversation:null,messages:[]};
     const messages=await this.chatMessages(initData,conversation.room_id);
