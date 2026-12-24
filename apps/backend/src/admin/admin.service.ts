@@ -46,6 +46,50 @@ async reviewRegistration(initData:string,userId:string,decision:string,reason?:s
 }
 
 
+
+async books(initData:string){
+  await this.access(initData,['super_admin','content_manager']);
+  const {data,error}=await this.supabase.client.from('books')
+    .select('id,title,author,description,cover_path,subject_id,status,created_at')
+    .order('created_at',{ascending:false}).limit(100);
+  if(error) throw new Error('Kitoblar ro‘yxatini yuklash amalga oshmadi.');
+  return data??[];
+}
+async createBook(initData:string,input:{title?:string;author?:string;description?:string;pdfBase64?:string;fileName?:string}){
+  const user=await this.access(initData,['super_admin','content_manager']);
+  const title=input.title?.trim();
+  const author=input.author?.trim()||null;
+  const description=input.description?.trim()||null;
+  const encoded=input.pdfBase64??'';
+  if(!title||title.length>180) throw new BadRequestException('Kitob nomi 1–180 belgi bo‘lishi kerak.');
+  if(encoded.length<100||encoded.length>5_600_000) throw new BadRequestException('PDF fayl 4 MB dan kichik bo‘lishi kerak.');
+  if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) throw new BadRequestException('PDF fayl formati noto‘g‘ri.');
+  const file=Buffer.from(encoded,'base64');
+  if(file.length>4*1024*1024||file.subarray(0,5).toString('ascii')!=='%PDF-') throw new BadRequestException('Faqat haqiqiy PDF fayl yuklash mumkin (4 MB gacha).');
+  const safeName=(input.fileName??'book.pdf').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'book.pdf';
+  const storagePath=new Date().toISOString().slice(0,10)+'/'+crypto.randomUUID()+'-'+safeName;
+  const {error:uploadError}=await this.supabase.client.storage.from('school-books')
+    .upload(storagePath,file,{contentType:'application/pdf',upsert:false});
+  if(uploadError) throw new Error('PDF faylni saqlash amalga oshmadi: '+uploadError.message);
+  const {data,error}=await this.supabase.client.from('books').insert({
+    title,author,description,pdf_path:storagePath,status:'published',published_at:new Date().toISOString(),created_by:user.id
+  }).select('id,title,author,description,status,created_at').single();
+  if(error||!data){
+    await this.supabase.client.storage.from('school-books').remove([storagePath]);
+    throw new Error('Kitob ma’lumotlarini saqlash amalga oshmadi.');
+  }
+  return {success:true,book:data};
+}
+async publishBook(initData:string,bookId:string,published:boolean){
+  await this.access(initData,['super_admin','content_manager']);
+  if(!bookId) throw new BadRequestException('Kitob tanlanmagan.');
+  const {data,error}=await this.supabase.client.from('books')
+    .update({status:published?'published':'archived',published_at:published?new Date().toISOString():null,updated_at:new Date().toISOString()})
+    .eq('id',bookId).select('id,title,status').maybeSingle();
+  if(error) throw new Error('Kitob holatini saqlash amalga oshmadi.');
+  if(!data) throw new NotFoundException('Kitob topilmadi.');
+  return {success:true,book:data};
+}
 async games(initData:string){
   await this.access(initData,['super_admin','game_manager']);
   const {data,error}=await this.supabase.client.from('games')
