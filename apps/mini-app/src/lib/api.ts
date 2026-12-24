@@ -80,3 +80,30 @@ export async function respondSocialFriendRequest(requestId:string,decision:'acce
 export async function openSocialChat(friendId:string){return post<{roomId:string}>('/api/auth/social/chat/open',{initData:WebApp.initData,friendId});}
 export async function getSocialChatMessages(roomId:string){return post<ChatMessage[]>('/api/auth/social/chat/messages',{initData:WebApp.initData,roomId});}
 export async function sendSocialChatMessage(roomId:string,body:string){return post<{id:string;sender_id:string;message_type:string;body:string;created_at:string}>('/api/auth/social/chat/send',{initData:WebApp.initData,roomId,body});}
+
+export interface ZakovatPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;}
+export interface ZakovatTeam{id:string;name:string;description:string|null;logo_path:string|null;captain_user_id:string;status:string;admin_note:string|null;created_at:string;myRole?:string;memberCount:number;members:{id:string;role:string}[];chatRoomId:string|null;}
+export interface ZakovatCompetition{id:string;title:string;description:string|null;status:string;starts_at:string|null;question_count:number;min_teams:number;max_teams:number;created_at:string;}
+export interface ZakovatOverview{optedIn:boolean;teams:ZakovatTeam[];pendingInvitations:{id:string;createdAt:string;team:{id:string;name:string;description:string|null;captain_user_id:string;status:string}|null}[];competitions:ZakovatCompetition[];liveCompetition:any;history:{competition_id:string;team_id:string;place:number;total_points:number;stars_per_member:number;awarded_at:string|null}[];}
+export async function getStudentZakovat(){return post<ZakovatOverview>('/api/auth/zakovat/overview',{initData:WebApp.initData});}
+export async function setStudentZakovatOptIn(enabled:boolean){return post<{success:true;optedIn:boolean}>('/api/auth/zakovat/opt-in',{initData:WebApp.initData,enabled});}
+export async function searchZakovatStudents(search:string){return post<ZakovatPerson[]>('/api/auth/zakovat/search',{initData:WebApp.initData,search});}
+export async function createZakovatTeam(name:string,description:string){return post<{success:true;team:{id:string;name:string;status:string}}>('/api/auth/zakovat/teams/create',{initData:WebApp.initData,name,description});}
+export async function inviteZakovatMember(teamId:string,invitedUserId:string){return post('/api/auth/zakovat/teams/invite',{initData:WebApp.initData,teamId,invitedUserId});}
+export async function respondZakovatInvitation(invitationId:string,decision:'accept'|'decline'){return post('/api/auth/zakovat/invitations/respond',{initData:WebApp.initData,invitationId,decision});}
+export async function submitZakovatTeam(teamId:string){return post('/api/auth/zakovat/teams/submit',{initData:WebApp.initData,teamId});}
+export async function submitZakovatAnswer(questionId:string,answerText:string){return post('/api/auth/zakovat/answers/submit',{initData:WebApp.initData,questionId,answerText});}
+export interface AdminZakovatDashboard{teams:(ZakovatTeam&{members:ZakovatPerson[]})[];competitions:ZakovatCompetition[];}
+export interface AdminZakovatQuestion{id:string;competition_id:string;sort_order:number;question_text:string;correct_answer:string;image_path:string|null;imageUrl:string|null;time_limit_seconds:number;points:number;answer_mode:'manual'|'exact';}
+export interface AdminZakovatDetail{competition:any;questions:AdminZakovatQuestion[];teams:{id:string;name:string;captain_user_id:string;status:string}[];rounds:any[];answers:any[];}
+export async function getAdminZakovat(){return post<AdminZakovatDashboard>('/api/admin/zakovat',{initData:WebApp.initData});}
+export async function reviewAdminZakovatTeam(teamId:string,decision:'approve'|'reject',note=''){return post('/api/admin/zakovat/teams/review',{initData:WebApp.initData,teamId,decision,note});}
+export async function createAdminZakovatCompetition(input:{title:string;description:string;questionCount:number;minTeams:number;maxTeams:number;firstPlaceStars:number;secondPlaceStars:number;thirdPlaceStars:number}){return post<ZakovatCompetition>('/api/admin/zakovat/competitions/create',{initData:WebApp.initData,...input});}
+export async function saveAdminZakovatQuestion(input:{competitionId:string;questionId?:string;questionText:string;correctAnswer:string;timeLimitSeconds:number;points:number;answerMode:'manual'|'exact';imageBase64?:string;fileName?:string;removeImage?:boolean}){return post<AdminZakovatQuestion>('/api/admin/zakovat/questions/save',{initData:WebApp.initData,...input});}
+export async function deleteAdminZakovatQuestion(questionId:string){return post('/api/admin/zakovat/questions/delete',{initData:WebApp.initData,questionId});}
+export async function assignAdminZakovatTeams(competitionId:string,teamIds:string[]){return post('/api/admin/zakovat/teams/assign',{initData:WebApp.initData,competitionId,teamIds});}
+export async function startAdminZakovatCompetition(competitionId:string){return post('/api/admin/zakovat/competitions/start',{initData:WebApp.initData,competitionId});}
+export async function openAdminZakovatQuestion(competitionId:string,questionId:string){return post('/api/admin/zakovat/questions/open',{initData:WebApp.initData,competitionId,questionId});}
+export async function getAdminZakovatCompetition(competitionId:string){return post<AdminZakovatDetail>('/api/admin/zakovat/competition',{initData:WebApp.initData,competitionId});}
+export async function reviewAdminZakovatAnswer(answerId:string,isCorrect:boolean,points:number){return post('/api/admin/zakovat/answers/review',{initData:WebApp.initData,answerId,isCorrect,points});}
+export async function finalizeAdminZakovatCompetition(competitionId:string,places:{teamId:string;place:number}[]){return post('/api/admin/zakovat/competitions/finalize',{initData:WebApp.initData,competitionId,places});}
