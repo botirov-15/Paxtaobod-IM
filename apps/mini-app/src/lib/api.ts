@@ -37,6 +37,11 @@ export async function getStudentTests(){return post<StudentTest[]>('/api/auth/te
 export async function startStudentTest(testId:string){return post<TestAttemptStart>('/api/auth/tests/start',{initData:WebApp.initData,testId});}
 export async function submitStudentTest(attemptId:string,answers:{questionId:string;selectedOptionIndex:number}[]){return post<TestAttemptResult>('/api/auth/tests/submit',{initData:WebApp.initData,attemptId,answers});}
 
+export interface AdminTest{id:string;title:string;description:string|null;status:string;duration_seconds:number|null;reward_stars:number;available_from:string|null;available_until:string|null;created_at:string;question_count:number;}
+export interface AdminTestQuestionInput{questionText:string;options:string[];correctOptionIndex:number;explanation?:string;}
+export async function getAdminTests(){return post<AdminTest[]>('/api/admin/tests',{initData:WebApp.initData});}
+export async function createAdminTest(input:{title:string;description:string;durationSeconds:number;rewardStars:number;questions:AdminTestQuestionInput[]}){return post<AdminTest>('/api/admin/tests/create',{initData:WebApp.initData,...input});}
+export async function publishAdminTest(testId:string,published:boolean){return post<Pick<AdminTest,'id'|'title'|'status'>>('/api/admin/tests/publish',{initData:WebApp.initData,testId,published});}
 export interface AdminGame{id:string;code:string;title:string;description:string|null;icon_path:string|null;config:Record<string,unknown>;reward_config:Record<string,unknown>;is_enabled:boolean;updated_at:string;}
 export async function getAdminGames(){return post<AdminGame[]>('/api/admin/games',{initData:WebApp.initData});}
 export async function toggleAdminGame(gameId:string,isEnabled:boolean){return post<{success:true;game:AdminGame}>('/api/admin/games/toggle',{initData:WebApp.initData,gameId,isEnabled});}
