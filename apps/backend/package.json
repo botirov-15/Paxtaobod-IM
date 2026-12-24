@@ -1,1 +1,26 @@
-{"name":"@paxtaobod/backend","version":"0.1.0","private":true,"scripts":{"start":"node dist/main.js","start:dev":"tsx watch src/main.ts","build":"tsc -p tsconfig.json","typecheck":"tsc --noEmit -p tsconfig.json"},"dependencies":{"@nestjs/common":"11.1.6","@nestjs/core":"11.1.6","@nestjs/platform-express":"11.1.6","@supabase/supabase-js":"2.57.4","@vendia/serverless-express":"4.12.6","reflect-metadata":"0.2.2","rxjs":"7.8.2"},"devDependencies":{"@types/express":"5.0.3","@types/node":"22.18.6","tsx":"4.20.6","typescript":"5.9.3"}}
+{
+  "name": "@paxtaobod/backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node dist/main.js",
+    "start:dev": "tsx watch src/main.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.2.14",
+    "@nestjs/core": "11.2.14",
+    "@nestjs/platform-express": "11.2.14",
+    "@supabase/supabase-js": "2.57.4",
+    "@vendia/serverless-express": "4.12.6",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.3",
+    "@types/node": "22.18.6",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3"
+  }
+}
