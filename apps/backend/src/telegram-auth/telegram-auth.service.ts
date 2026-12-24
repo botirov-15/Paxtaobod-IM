@@ -281,7 +281,10 @@ export class TelegramAuthService {
       if(!Array.isArray(config.board)||!config.answer) throw new BadRequestException('Doskali topshiriq sozlanmagan.');
       challenge.board=config.board;challenge.prompt=config.prompt??'To‘g‘ri katakni tanlang.';answerKey.answer=config.answer;
     } else throw new BadRequestException('O‘yin turi qo‘llab-quvvatlanmaydi.');
-    const {data:session,error:sessionError}=await this.supabase.client.from('game_sessions').insert({game_id:game.id,created_by:auth.user.id,mode:'solo',status:'active',result:{challenge,answerKey},started_at:new Date().toISOString()}).select('id').single();
+    const startedAt=new Date().toISOString();
+    const {error:cancelError}=await this.supabase.client.from('game_sessions').update({status:'cancelled',finished_at:startedAt}).eq('game_id',game.id).eq('created_by',auth.user.id).eq('status','active');
+    if(cancelError) throw new Error('Oldingi o‘yin sessiyasini yopish amalga oshmadi.');
+    const {data:session,error:sessionError}=await this.supabase.client.from('game_sessions').insert({game_id:game.id,created_by:auth.user.id,mode:'solo',status:'active',result:{challenge,answerKey},started_at:startedAt}).select('id').single();
     if(sessionError||!session) throw new Error('O‘yin sessiyasini boshlash amalga oshmadi.');
     const {error:playerError}=await this.supabase.client.from('game_session_players').insert({session_id:session.id,user_id:auth.user.id,player_role:'player',score:0});
     if(playerError){await this.supabase.client.from('game_sessions').delete().eq('id',session.id);throw new Error('O‘yin ishtirokchisini ro‘yxatga olish amalga oshmadi.');}
