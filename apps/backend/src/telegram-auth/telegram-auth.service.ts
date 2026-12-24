@@ -552,6 +552,9 @@ export class TelegramAuthService {
     const {data:target,error:targetError}=await this.supabase.client.from('app_users').select('id')
       .eq('id',receiverId).eq('registration_status','profile_completed').maybeSingle();
     if(targetError||!target) throw new NotFoundException('O‘quvchi topilmadi.');
+    const {data:targetAdmin,error:targetAdminError}=await this.supabase.client.from('admin_accounts').select('id').eq('user_id',receiverId).eq('status','active').maybeSingle();
+    if(targetAdminError) throw new Error('Foydalanuvchi rolini tekshirish amalga oshmadi.');
+    if(targetAdmin) throw new BadRequestException('Administrator hisobiga do‘stlik so‘rovi yuborib bo‘lmaydi.');
     const [outgoing,incoming]=await Promise.all([
       this.supabase.client.from('friend_requests').select('id,status').eq('sender_id',user.id).eq('receiver_id',receiverId).in('status',['pending','accepted']).maybeSingle(),
       this.supabase.client.from('friend_requests').select('id,status').eq('sender_id',receiverId).eq('receiver_id',user.id).in('status',['pending','accepted']).maybeSingle(),
@@ -561,7 +564,8 @@ export class TelegramAuthService {
     if(incoming.data?.status==='pending'){
       const {error}=await this.supabase.client.from('friend_requests').update({status:'accepted',responded_at:new Date().toISOString()}).eq('id',incoming.data.id);
       if(error) throw new Error('Qarshi taklifni tasdiqlash amalga oshmadi.');
-      await this.supabase.client.rpc('open_direct_chat',{p_user_a:user.id,p_user_b:receiverId});
+      const {error:chatError}=await this.supabase.client.rpc('open_direct_chat',{p_user_a:user.id,p_user_b:receiverId});
+      if(chatError) throw new Error('Do‘stlik tasdiqlandi, lekin chat yaratilmadi.');
       return {success:true,status:'accepted'};
     }
     if(outgoing.data?.status==='pending') return {success:true,status:'pending'};
