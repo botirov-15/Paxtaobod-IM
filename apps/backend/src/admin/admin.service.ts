@@ -216,27 +216,15 @@ async reviewRegistration(initData:string,userId:string,decision:string,reason?:s
   if(decision!=='approve'&&decision!=='reject') throw new BadRequestException('Ariza bo‘yicha qaror noto‘g‘ri.');
   if(decision==='reject'&&(!reason?.trim()||reason.trim().length>500))
     throw new BadRequestException('Rad etish sababini 1–500 belgi oralig‘ida kiriting.');
-  const patch=decision==='approve'
-    ? {registration_status:'profile_completed',registration_rejection_reason:null,profile_completed_at:new Date().toISOString()}
-    : {registration_status:'registration_rejected',registration_rejection_reason:reason!.trim(),profile_completed_at:null};
-  const {data,error}=await this.supabase.client.from('app_users')
-    .update(patch).eq('id',userId).eq('registration_status','registration_pending')
-    .select('id,first_name,last_name,nickname,class_id,registration_status,registration_rejection_reason,profile_completed_at').maybeSingle();
-  if(error) throw new Error('Ariza holatini yangilash amalga oshmadi.');
-  if(!data) throw new NotFoundException('Kutilayotgan ariza topilmadi yoki avval ko‘rib chiqilgan.');
-  const {error:auditError}=await this.supabase.client.from('admin_audit_logs').insert({
-    admin_user_id:reviewer.id,
-    action:decision==='approve'?'student_registration_approved':'student_registration_rejected',
-    entity_type:'app_user',
-    entity_id:userId,
-    new_values:{registration_status:patch.registration_status,registration_rejection_reason:patch.registration_rejection_reason},
-    reason:decision==='reject'?reason!.trim():null
+  const {data,error}=await this.supabase.client.rpc('admin_review_student_registration',{
+    p_user_id:userId,
+    p_reviewer_id:reviewer.id,
+    p_decision:decision,
+    p_reason:decision==='reject'?reason!.trim():null,
   });
-  if(auditError) console.error('Registration review audit log failed:',auditError.code);
-  return {success:true,user:data};
+  if(error) throw new BadRequestException(error.message||'Arizani ko‘rib chiqish va audit yozuvi amalga oshmadi.');
+  return data;
 }
-
-
 
 async books(initData:string){
   await this.access(initData,['super_admin','content_manager']);
