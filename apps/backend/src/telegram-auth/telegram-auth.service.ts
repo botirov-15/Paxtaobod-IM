@@ -352,7 +352,7 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       p_attempt_id:attemptId,p_user_id:auth.user.id,p_answers:clean
     });
     if(error) throw new BadRequestException(error.message||'Test natijasini hisoblash amalga oshmadi.');
-    if(data?.expired)throw new BadRequestException(String(data.message??'Test vaqti tugagan.'));
+    if(data?.expired) return data;
     return data;
   }
 
