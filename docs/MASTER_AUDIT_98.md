@@ -5,7 +5,7 @@
 **Tekshiruv sanasi:** 2026-12-24  
 **Repo:** `botirov-15/Paxtaobod-IM`, branch `main`  
 **Production:** https://paxtaobod-mini-app.vercel.app  
-**Oxirgi tasdiqlangan deploy:** `dpl_HagVBpVWJUHc6WNETdktE3THuum8`, commit `14f32d78d4f5d03fab6a2fe946a779b0be653bfe`, holat `READY`.
+**Oxirgi tasdiqlangan production deploy:** `dpl_GfFwQYhUfTPCM53EcDLNuwHP3CXQ`, commit `437946c1889044f4d793d241122ca07d0b486980`, holat `READY`. Ushbu deploy backend o‘yin API’larini o‘z ichiga oladi, ammo undan keyingi o‘quvchi o‘yinlar interfeysi va word-search tuzatishlari production’ga hali chiqmagan.
 
 Belgilar: [x] tasdiqlangan; [ ] bajarilmagan yoki hali isbotlanmagan; **QIZIL** — bloklovchi ish.
 
@@ -14,13 +14,13 @@ Belgilar: [x] tasdiqlangan; [ ] bajarilmagan yoki hali isbotlanmagan; **QIZIL** 
 | Qism | Holat | Dalil / izoh |
 |---|---|---|
 | GitHub main branch | [x] | Kod commitlari mavjud |
-| Vercel production build | [x] | Oxirgi deploy READY |
+| Vercel production build | [x] | Commit 437946 READY; so‘nggi o‘yin UI commitlari hali production’da emas, Vercel build-rate-limit to‘sig‘i bor |
 | Mini App TypeScript + Vite build | [x] | Oxirgi Vercel buildda muvaffaqiyatli |
 | Backend TypeScript build | [x] | Oxirgi Vercel buildda muvaffaqiyatli |
 | Telegram bot TypeScript build | [x] | Oxirgi Vercel buildda muvaffaqiyatli |
 | npm audit | [x] | Oxirgi build: 0 vulnerabilities |
 | Runtime error logs | [ ] | So'nggi 30 daqiqada error log topilmadi; bu barcha endpointlar ishlashini isbotlamaydi |
-| Server endpointlarining real Telegram initData bilan sinovi | [ ] | Qo'lda integratsion sinov talab qilinadi |
+| Server endpointlarining real Telegram initData bilan sinovi | [ ] | O‘yin start/finish endpointlari real Telegram’da E2E tekshirilishi kerak; CI build va DB RPC sinovlari o‘tdi |
 | Supabase RLS va policy audit | [ ] | Barcha jadvallar bo'yicha to'liq tekshiruv tugamagan |
 | Vercel env vars / backend secret audit | [ ] | Qiymatlarni oshkor qilmasdan presence va target tekshiruvi kerak |
 | Bot webhook va Mini App launch | [ ] | Production Telegram orqali to'liq sinov kerak |
