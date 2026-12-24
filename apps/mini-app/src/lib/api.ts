@@ -25,3 +25,11 @@ export interface AdminAccessRequest{id:string;user_id:string;message:string|null
 export interface AdminRoleOption{code:string;title:string;description:string|null;}
 export async function getAdminAccessRequests(){return post<{requests:AdminAccessRequest[];roles:AdminRoleOption[]}>('/api/admin/admin-access-requests',{initData:WebApp.initData});}
 export async function reviewAdminAccessRequest(requestId:string,decision:'approve'|'reject',roleCode?:string){return post<{success:true;request:AdminAccessRequest}>('/api/admin/admin-access-requests/review',{initData:WebApp.initData,requestId,decision,roleCode});}
+
+export interface StudentTest{id:string;title:string;description:string|null;difficulty:string|null;duration_seconds:number|null;reward_stars:number;subject_id:string|null;class_id:string|null;available_from:string|null;available_until:string|null;allow_retry:boolean;show_answers_after_finish:boolean;subjects:{name:string}|null;}
+export interface StudentTestQuestion{id:string;question_text:string;image_path:string|null;options:string[];explanation?:string|null;sort_order:number;}
+export interface TestAttemptStart{attemptId:string;attemptNumber:number;questions:StudentTestQuestion[];}
+export interface TestAttemptResult{attemptId:string;score:number;correctCount:number;totalQuestions:number;rewardStars:number;alreadyCompleted:boolean;showAnswers:boolean;answers?:{questionId:string;selectedOptionIndex:number|null;correctOptionIndex:number;isCorrect:boolean;explanation:string|null}[];}
+export async function getStudentTests(){return post<StudentTest[]>('/api/auth/tests',{initData:WebApp.initData});}
+export async function startStudentTest(testId:string){return post<TestAttemptStart>('/api/auth/tests/start',{initData:WebApp.initData,testId});}
+export async function submitStudentTest(attemptId:string,answers:{questionId:string;selectedOptionIndex:number}[]){return post<TestAttemptResult>('/api/auth/tests/submit',{initData:WebApp.initData,attemptId,answers});}
