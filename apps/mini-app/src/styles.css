@@ -983,3 +983,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .admin-test-question textarea{min-height:65px;resize:vertical}
 .admin-news-form select{width:100%;min-height:40px;padding:9px 10px;border:1px solid #ded5c2;border-radius:9px;background:#fff;color:#263B30;font:500 11px Inter}
 .admin-news-form>.admin-test-question{margin-top:12px}
+
+.news-like-button{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:11px;min-height:36px;padding:0 11px;border:1px solid #D8C69B;border-radius:20px;background:#F8F5EC;color:#657066;font:700 10px Inter}
+.news-like-button.liked{border-color:#C98B82;background:#FFF3F1;color:#A4473F}
+.news-like-button small{font:600 9px Inter;color:inherit}
+.news-like-button:disabled{opacity:.55}
