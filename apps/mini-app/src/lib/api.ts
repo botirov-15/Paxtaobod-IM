@@ -104,6 +104,7 @@ export interface StudentPost{id:string;author_id:string;caption:string;image_pat
 export interface StudentPostComment{id:string;user_id:string;body:string;created_at:string;author:{id:string;name:string;nickname:string|null};mine:boolean;}
 export async function getStudentPosts(){return post<StudentPost[]>('/api/auth/social/posts',{initData:WebApp.initData});}
 export async function createStudentPost(caption:string,fileBase64:string,fileName:string,mimeType:string){return post<{success:true;id:string}>('/api/auth/social/posts/create',{initData:WebApp.initData,caption,fileBase64,fileName,mimeType});}
+export async function reportStudentPost(postId:string,reason:string,details=''){return post<{success:true;id:string}>('/api/auth/social/posts/report',{initData:WebApp.initData,postId,reason,details});}
 export async function deleteStudentPost(postId:string){return post<{success:true;id:string}>('/api/auth/social/posts/delete',{initData:WebApp.initData,postId});}
 export async function toggleStudentPostLike(postId:string){return post<{postId:string;liked:boolean;likesCount:number}>('/api/auth/social/posts/like',{initData:WebApp.initData,postId});}
 export async function getStudentPostComments(postId:string){return post<StudentPostComment[]>('/api/auth/social/posts/comments',{initData:WebApp.initData,postId});}
