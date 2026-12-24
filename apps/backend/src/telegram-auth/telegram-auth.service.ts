@@ -31,6 +31,19 @@ export class TelegramAuthService {
     return user;
   }
 
+  private async getPrimaryRole(userId:string):Promise<string> {
+    const {data:accounts,error:accountsError}=await this.supabase.client.from('admin_accounts')
+      .select('role_id').eq('user_id',userId).eq('status','active');
+    if(accountsError) throw new Error('Administrator ruxsatlarini tekshirish amalga oshmadi.');
+    const roleIds=(accounts??[]).map(account=>account.role_id);
+    if(roleIds.length===0) return 'student';
+    const {data:roles,error:rolesError}=await this.supabase.client.from('admin_roles')
+      .select('code').in('id',roleIds).eq('is_active',true);
+    if(rolesError) throw new Error('Administrator rollarini tekshirish amalga oshmadi.');
+    const priority=['super_admin','student_manager','content_manager','test_manager','game_manager','moderator'];
+    return priority.find(code=>(roles??[]).some(role=>role.code===code))??'student';
+  }
+
   async authenticate(initData:string) {
     const tg=this.verify(initData);
     // Atomic upsert prevents duplicate Telegram users when two webhook requests
@@ -46,21 +59,15 @@ export class TelegramAuthService {
     if(error||!data) throw new Error('Foydalanuvchi sessiyasini yaratish yoki yangilash amalga oshmadi.');
     const initialAdminId=process.env.INITIAL_SUPER_ADMIN_TELEGRAM_ID;
     if(initialAdminId && /^\d+$/.test(initialAdminId) && Number(initialAdminId)===tg.id) {
-      const {data:superRole}=await this.supabase.client.from('admin_roles').select('id').eq('code','super_admin').eq('is_active',true).single();
-      if(superRole?.id) {
-        const {data:existingAccount}=await this.supabase.client.from('admin_accounts').select('id').eq('user_id',data.id).maybeSingle();
-        if(existingAccount?.id) await this.supabase.client.from('admin_accounts').update({role_id:superRole.id,status:'active',approved_at:new Date().toISOString()}).eq('id',existingAccount.id);
-        else await this.supabase.client.from('admin_accounts').insert({user_id:data.id,role_id:superRole.id,status:'active',approved_at:new Date().toISOString()});
-      }
+      const {data:superRole,error:roleError}=await this.supabase.client.from('admin_roles')
+        .select('id').eq('code','super_admin').eq('is_active',true).maybeSingle();
+      if(roleError||!superRole?.id) throw new Error('Boshlang‘ich super admin roli topilmadi.');
+      const {error:grantError}=await this.supabase.client.from('admin_accounts').upsert({
+        user_id:data.id,role_id:superRole.id,status:'active',approved_at:new Date().toISOString(),
+      },{onConflict:'user_id,role_id'});
+      if(grantError) throw new Error('Super admin ruxsatini berish amalga oshmadi.');
     }
-    const {data:account}=await this.supabase.client.from('admin_accounts').select('role_id')
-      .eq('user_id',data.id).eq('status','active').maybeSingle();
-    let role='student';
-    if(account?.role_id) {
-      const {data:roleRow}=await this.supabase.client.from('admin_roles').select('code')
-        .eq('id',account.role_id).eq('is_active',true).maybeSingle();
-      if(roleRow?.code) role=roleRow.code;
-    }
+    const role=await this.getPrimaryRole(data.id);
     return {authenticated:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:Boolean(data.first_name&&data.last_name&&data.nickname&&data.class_id),role}};
   }
 
@@ -101,9 +108,7 @@ export class TelegramAuthService {
     }).eq('id',tgUser.id).select('id,first_name,last_name,nickname,class_id,registration_status').single();
     if(error?.code==='23505') throw new ConflictException('Bu nickname band. Boshqasini tanlang.');
     if(error||!data) throw new Error('Profilni saqlash amalga oshmadi.');
-    const {data:account}=await this.supabase.client.from('admin_accounts').select('role_id').eq('user_id',data.id).eq('status','active').maybeSingle();
-    let role='student';
-    if(account?.role_id){const {data:roleRow}=await this.supabase.client.from('admin_roles').select('code').eq('id',account.role_id).eq('is_active',true).maybeSingle();if(roleRow?.code)role=roleRow.code;}
+    const role=await this.getPrimaryRole(data.id);
     return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:true,role}};
   }
 }
