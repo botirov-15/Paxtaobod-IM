@@ -440,7 +440,7 @@ export class TelegramAuthService {
   async studentProfile(initData:string) {
     const user=await this.requireStudent(initData);
     const userId=user.id;
-    const [profileResult,starsResult,attemptsResult,gamesResult,levelsResult,rankingResult,followersResult,followingResult,friendsResult]=await Promise.all([
+    const [profileResult,starsResult,attemptsResult,gamesResult,levelsResult,rankingResult,followersResult,followingResult,friendsResult,bookProgressResult]=await Promise.all([
       this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,avatar_path,created_at').eq('id',userId).single(),
       this.supabase.client.from('star_transactions').select('id,amount,activity_type,reason,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(10000),
       this.supabase.client.from('test_attempts').select('id,test_id,status,score,started_at,finished_at').eq('user_id',userId).order('started_at',{ascending:false}).limit(100),
@@ -450,8 +450,9 @@ export class TelegramAuthService {
       this.supabase.client.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',userId),
       this.supabase.client.from('user_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',userId),
       this.supabase.client.from('friend_requests').select('id',{count:'exact',head:true}).eq('status','accepted').or('sender_id.eq.'+userId+',receiver_id.eq.'+userId),
+      this.supabase.client.from('book_progress').select('id',{count:'exact',head:true}).eq('user_id',userId).eq('status','completed'),
     ]);
-    if(profileResult.error||!profileResult.data||starsResult.error||attemptsResult.error||gamesResult.error||levelsResult.error||rankingResult.error||followersResult.error||followingResult.error||friendsResult.error)
+    if(profileResult.error||!profileResult.data||starsResult.error||attemptsResult.error||gamesResult.error||levelsResult.error||rankingResult.error||followersResult.error||followingResult.error||friendsResult.error||bookProgressResult.error)
       throw new Error('Profil statistikalarini yuklash amalga oshmadi.');
     const profile=profileResult.data;
     const [achievementsResult,certificatesResult]=await Promise.all([
@@ -488,7 +489,7 @@ export class TelegramAuthService {
       totalStars,schoolRank,totalStudents,
       level:{name:currentLevel.name,requiredStars:Number(currentLevel.required_stars),nextName:nextLevel?.name??null,nextStars:nextLevel?Number(nextLevel.required_stars):null,progress:levelProgress,starsRemaining:nextLevel?Math.max(0,Number(nextLevel.required_stars)-totalStars):0},
       levelPath:levels.map((level:any)=>({name:level.name,requiredStars:Number(level.required_stars),unlocked:totalStars>=Number(level.required_stars)})),
-      followers:followersResult.count??0,following:followingResult.count??0,friends:friendsResult.count??0,
+      followers:followersResult.count??0,following:followingResult.count??0,friends:friendsResult.count??0,booksRead:bookProgressResult.count??0,
       tests:{completed:Number(myRanking?.completed_tests??0),inProgress:attempts.filter((x:any)=>x.status==='in_progress'&&!x.finished_at).map((x:any)=>({id:x.id,title:testNames.get(x.test_id)??'Test',startedAt:x.started_at,score:Number(x.score||0)}))},
       games:{completed:Number(myRanking?.completed_games??0),inProgress:games.filter((x:any)=>x.status==='active'||x.status==='waiting').map((x:any)=>({id:x.id,title:gameNames.get(x.game_id)??'O‘yin',startedAt:x.started_at,score:Number(x.score||0)}))},
       starHistory:(starsResult.data??[]).slice(0,30).map((x:any)=>({id:x.id,amount:Number(x.amount),activityType:x.activity_type,reason:x.reason,createdAt:x.created_at})),
