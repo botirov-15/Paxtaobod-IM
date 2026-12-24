@@ -423,6 +423,7 @@ async saveZakovatQuestion(initData:string,input:{competitionId?:string;questionI
   const competitionId=String(input.competitionId??'');const questionText=String(input.questionText??'').trim();const correctAnswer=String(input.correctAnswer??'').trim();
   const time=Number(input.timeLimitSeconds??60);const points=Number(input.points??1);
   if(!competitionId||questionText.length<5||questionText.length>3000||correctAnswer.length<1||correctAnswer.length>500) throw new BadRequestException('Savol yoki to‘g‘ri javob noto‘g‘ri kiritilgan.');
+  if(input.removeImage&&input.imageBase64) throw new BadRequestException('Rasmni almashtirish yoki o‘chirish amallaridan bittasini tanlang.');
   if(!Number.isInteger(time)||time<10||time>900||!Number.isInteger(points)||points<1||points>100) throw new BadRequestException('Vaqt 10–900 soniya, ball 1–100 oralig‘ida bo‘lishi kerak.');
   const {data:competition,error:competitionError}=await this.supabase.client.from('zakovat_competitions').select('id,status,question_count').eq('id',competitionId).maybeSingle();
   if(competitionError||!competition) throw new NotFoundException('Musobaqa topilmadi.');
@@ -448,18 +449,19 @@ async saveZakovatQuestion(initData:string,input:{competitionId?:string;questionI
       answer_mode:input.answerMode==='exact'?'exact':'manual',
       image_path:input.removeImage?null:(imagePath??existing.image_path),updated_at:new Date().toISOString()
     }).eq('id',input.questionId).select('*').single();
-    if(error||!data) throw new Error('Savolni yangilash amalga oshmadi.');
+    if(error||!data){if(imagePath)await this.supabase.client.storage.from('zakovat-question-images').remove([imagePath]);throw new Error('Savolni yangilash amalga oshmadi.');}
+    if(existing.image_path&&(input.removeImage||imagePath)){const {error:cleanupError}=await this.supabase.client.storage.from('zakovat-question-images').remove([existing.image_path]);if(cleanupError)console.error('Old Zakovat question image cleanup failed:',cleanupError.message);}
     return data;
   }
   const {count,error:countError}=await this.supabase.client.from('zakovat_questions').select('*',{count:'exact',head:true}).eq('competition_id',competitionId);
-  if(countError) throw new Error('Savollar sonini tekshirish amalga oshmadi.');
-  if((count??0)>=Number(competition.question_count)) throw new BadRequestException('Belgilangan savollar soniga yetdingiz.');
+  if(countError){if(imagePath)await this.supabase.client.storage.from('zakovat-question-images').remove([imagePath]);throw new Error('Savollar sonini tekshirish amalga oshmadi.');}
+  if((count??0)>=Number(competition.question_count)){if(imagePath)await this.supabase.client.storage.from('zakovat-question-images').remove([imagePath]);throw new BadRequestException('Belgilangan savollar soniga yetdingiz.');}
   const {data,error}=await this.supabase.client.from('zakovat_questions').insert({
     competition_id:competitionId,sort_order:(count??0)+1,question_text:questionText,
     correct_answer:correctAnswer,answer_text:correctAnswer,time_limit_seconds:time,points,
     answer_mode:input.answerMode==='exact'?'exact':'manual',image_path:imagePath
   }).select('*').single();
-  if(error||!data) throw new Error('Savolni saqlash amalga oshmadi.');
+  if(error||!data){if(imagePath)await this.supabase.client.storage.from('zakovat-question-images').remove([imagePath]);throw new Error('Savolni saqlash amalga oshmadi.');}
   return data;
 }
 
