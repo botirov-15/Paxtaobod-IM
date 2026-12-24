@@ -1039,6 +1039,10 @@ export class TelegramAuthService {
     if(!allowed.includes(mimeType)||typeof input.fileBase64!=='string'||!input.fileBase64||input.fileBase64.length>12*1024*1024||!/^[A-Za-z0-9+/]+={0,2}$/.test(input.fileBase64))throw new BadRequestException('JPEG, PNG yoki WebP formatidagi rasm tanlang.');
     const bytes=Buffer.from(input.fileBase64,'base64');
     if(!bytes.length||bytes.length>8*1024*1024)throw new BadRequestException('Rasm hajmi 8 MB dan oshmasligi kerak.');
+    const isJpeg=bytes.length>3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff;
+    const isPng=bytes.length>8&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
+    const isWebp=bytes.length>12&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP';
+    if((mimeType==='image/jpeg'&&!isJpeg)||(mimeType==='image/png'&&!isPng)||(mimeType==='image/webp'&&!isWebp))throw new BadRequestException('Rasm faylining haqiqiy formati MIME turiga mos emas.');
     const ext=mimeType==='image/jpeg'?'jpg':mimeType==='image/png'?'png':'webp',path=user.id+'/'+randomUUID()+'.'+ext;
     const upload=await this.supabase.client.storage.from('student-posts').upload(path,bytes,{contentType:mimeType,upsert:false});
     if(upload.error)throw new Error('Post rasmini yuklash amalga oshmadi.');
