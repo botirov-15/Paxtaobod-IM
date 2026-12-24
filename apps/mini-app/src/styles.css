@@ -427,3 +427,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .admin-status.rejected{background:#F8E9E5;color:#9B3F35;border-color:#E7C7BF}
 
 .admin-registration-actions>select{min-width:160px;min-height:38px;padding:0 10px;border:1px solid #D8C69B;border-radius:9px;background:#FBFAF5;color:#174B36;font:600 11px Inter}
+
+.admin-access-screen{width:100%;max-width:460px;min-height:var(--tg-viewport-stable-height,100dvh);margin:0 auto;padding:calc(32px + var(--tg-content-safe-area-inset-top,0px)) 24px calc(28px + var(--tg-content-safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#F6F3E9;color:#263B30;text-align:center}
+.admin-access-screen>.mark{width:68px;height:68px;display:grid;place-items:center;border-radius:18px;background:#E7EBDD;color:#174B36;border:1px solid #D8C69B}
+.admin-access-screen h1{font:800 23px/1.3 Manrope;margin:0;color:#174B36}
+.admin-access-screen>p{font:400 13px/1.65 Inter;color:#657066;margin:0 0 8px}
+.admin-access-status{width:100%;display:grid;gap:8px;padding:18px;border:1px solid #D8C69B;border-radius:15px;background:#fff;text-align:left}
+.admin-access-status>b{font:700 14px Manrope;color:#174B36}
+.admin-access-status>span{font:400 12px/1.6 Inter;color:#657066}
+.admin-access-status>small{font:600 11px Inter;color:#8A6B32}
+.admin-access-screen>.primary{width:100%;min-height:48px}
+.admin-access-screen>a{margin-top:10px;color:#174B36;font:600 12px Inter;text-decoration:underline}
