@@ -1,4 +1,4 @@
-import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,UnauthorizedException} from '@nestjs/common';
+import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,TooManyRequestsException,UnauthorizedException} from '@nestjs/common';
 import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 import {SupabaseService} from '../supabase/supabase.service';
 
@@ -29,6 +29,7 @@ function transformWordGrid(grid:string[][],seed:string):string[][]{
 @Injectable()
 export class TelegramAuthService {
   constructor(private readonly supabase:SupabaseService) {}
+  private readonly adminLoginFailures=new Map<string,{count:number;windowStartedAt:number;lockedUntil:number}>();
 
   private async platformFeatureEnabled(key:string,fallback=true):Promise<boolean>{const {data,error}=await this.supabase.client.from('platform_settings').select('value').eq('key',key).maybeSingle();if(error)throw new Error('Platforma sozlamasini tekshirish amalga oshmadi.');return data?data.value===true:fallback;}
   private async requirePlatformFeature(key:string,message:string){if(!(await this.platformFeatureEnabled(key,true)))throw new ForbiddenException(message);}
@@ -40,16 +41,25 @@ export class TelegramAuthService {
   }
 
   async adminLogin(initData:string,login:string) {
+    const auth=await this.authenticate(initData);
+    if(auth.user.role==='student') throw new ForbiddenException('Administrator hisobi talab qilinadi.');
+    const now=Date.now();
+    const current=this.adminLoginFailures.get(auth.user.id);
+    if(current?.lockedUntil&&current.lockedUntil>now) throw new TooManyRequestsException('Kirish urinishlari ko‘payib ketdi. 15 daqiqadan keyin qayta urinib ko‘ring.');
     const configuredLogin=process.env.ADMIN_LOGIN;
-    const sessionSecret=this.getAdminSessionSecret();
     if(!configuredLogin) throw new Error('ADMIN_LOGIN backend muhitida sozlanmagan.');
     const supplied=Buffer.from(typeof login==='string'?login:'','utf8');
     const expected=Buffer.from(configuredLogin,'utf8');
-    if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))
+    if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected)){
+      const state=current&&now-current.windowStartedAt<15*60*1000?current:{count:0,windowStartedAt:now,lockedUntil:0};
+      state.count+=1;
+      if(state.count>=5)state.lockedUntil=now+15*60*1000;
+      this.adminLoginFailures.set(auth.user.id,state);
       throw new UnauthorizedException('Login noto‘g‘ri.');
-    const auth=await this.authenticate(initData);
-    if(auth.user.role==='student') throw new ForbiddenException('Administrator hisobi talab qilinadi.');
-    const payload=Buffer.from(JSON.stringify({sub:auth.user.id,exp:Math.floor(Date.now()/1000)+7200})).toString('base64url');
+    }
+    this.adminLoginFailures.delete(auth.user.id);
+    const sessionSecret=this.getAdminSessionSecret();
+    const payload=Buffer.from(JSON.stringify({sub:auth.user.id,exp:Math.floor(now/1000)+7200})).toString('base64url');
     const signature=createHmac('sha256',sessionSecret).update(payload).digest('base64url');
     return {success:true,token:'adm.'+payload+'.'+signature,expiresIn:7200};
   }
