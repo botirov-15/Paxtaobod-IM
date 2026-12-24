@@ -159,4 +159,15 @@
 - [!] Admin media kutubxonasi hozircha ko‘rish/inventar rejimida; fayl o‘chirish funksiyasi qo‘shilmagan.
 - [x] O‘quvchilar ro‘yxatida sinf filtri va 100 tadan oldingi/keyingi sahifalash qo‘shildi; ko‘p yozuvli real dataset bilan E2E sinovi qolgan.
 
+
+- [x] Telegram webhook uchun production TELEGRAM_WEBHOOK_SECRET Vercel’da sensitive sifatida sozlangan; handler headerni constant-time tekshiradi.
+- [x] Webhook GET handleri botni init qilib, setWebhook(secret_token) bilan Telegram konfiguratsiyasini yangilaydi; haqiqiy update POST E2E hali alohida tekshiriladi.
+- [x] Test urinishining server vaqti va davomiyligi frontendga qaytariladi; countdown server soatiga moslanadi va vaqt tugaganda javoblar avtomatik yuboriladi.
+- [x] Test yaratish va savollarni saqlash bitta DB tranzaksiyasiga o‘tkazildi.
+- [x] Zakovat jamoalarini biriktirish, musobaqani boshlash, savollar ketma-ketligi/taymeri va savol o‘chirilgandan keyingi tartibni tiklash DB tranzaksiyalarida himoyalangan.
+- [x] Ro‘yxatdan o‘tish arizasini ko‘rib chiqish, admin rol berish va audit yozuvi atomik bajariladi.
+- [x] 56 ta public jadvalning barchasida RLS yoqilgan; Supabase security/performance/health tekshiruvida ogohlantirish yo‘q.
+- [x] Vercel api/ TypeScript entrypointlari endi GitHub CI ichida alohida typecheck qilinadi.
+- [!] Telegram webhook POST, test timer, Zakovat raundlari va admin oqimlari haqiqiy Telegram akkaunt bilan E2E sinovdan o‘tishi kerak.
+
 **Tayyor deb belgilash qoidasi:** modulning Stitch ekrani, API, DB, role/security, loading/empty/error states va haqiqiy Telegram foydalanuvchi oqimi tekshirilmaguncha yakunlangan hisoblanmaydi.
