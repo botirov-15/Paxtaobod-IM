@@ -320,40 +320,16 @@ async reviewAdminAccessRequest(initData:string,requestId:string,decision:string,
   const reviewer=await this.access(initData,['super_admin']);
   if(!requestId) throw new BadRequestException('Administrator so‘rovi ID kiritilmagan.');
   if(decision!=='approve'&&decision!=='reject') throw new BadRequestException('So‘rov bo‘yicha qaror noto‘g‘ri.');
-  const {data:request,error:requestError}=await this.supabase.client.from('admin_access_requests')
-    .select('id,user_id,status').eq('id',requestId).eq('status','pending').maybeSingle();
-  if(requestError) throw new Error('Administrator so‘rovini tekshirish amalga oshmadi.');
-  if(!request) throw new NotFoundException('Kutilayotgan administrator so‘rovi topilmadi.');
-  if(decision==='approve'){
-    const allowedRoles=['student_manager','content_manager','test_manager','game_manager','moderator'];
-    if(!roleCode||!allowedRoles.includes(roleCode)) throw new BadRequestException('Beriladigan administrator roli noto‘g‘ri.');
-    const {data:role,error:roleError}=await this.supabase.client.from('admin_roles')
-      .select('id').eq('code',roleCode).eq('is_active',true).maybeSingle();
-    if(roleError||!role?.id) throw new NotFoundException('Tanlangan administrator roli topilmadi.');
-    const {error:grantError}=await this.supabase.client.from('admin_accounts').upsert({
-      user_id:request.user_id,role_id:role.id,status:'active',
-      approved_by:reviewer.id,approved_at:new Date().toISOString()
-    },{onConflict:'user_id,role_id'});
-    if(grantError) throw new Error('Administrator rolini berish amalga oshmadi.');
-  }
-  const nextStatus=decision==='approve'?'approved':'rejected';
-  const {data:updated,error:updateError}=await this.supabase.client.from('admin_access_requests')
-    .update({status:nextStatus,reviewed_by:reviewer.id,reviewed_at:new Date().toISOString()})
-    .eq('id',requestId).eq('status','pending').select('id,user_id,status,reviewed_at').maybeSingle();
-  if(updateError||!updated) {
-    if(decision==='approve') {
-      const {data:role}=await this.supabase.client.from('admin_roles').select('id').eq('code',roleCode).maybeSingle();
-      if(role?.id) await this.supabase.client.from('admin_accounts').update({status:'pending',approved_by:null,approved_at:null}).eq('user_id',request.user_id).eq('role_id',role.id);
-    }
-    throw new Error('Administrator so‘rovi holatini saqlash amalga oshmadi.');
-  }
-  const {error:auditError}=await this.supabase.client.from('admin_audit_logs').insert({
-    admin_user_id:reviewer.id,action:decision==='approve'?'admin_access_approved':'admin_access_rejected',
-    entity_type:'admin_access_request',entity_id:requestId,
-    new_values:{status:nextStatus,role:decision==='approve'?roleCode:null}
+  const allowedRoles=['student_manager','content_manager','test_manager','game_manager','moderator'];
+  if(decision==='approve'&&(!roleCode||!allowedRoles.includes(roleCode))) throw new BadRequestException('Beriladigan administrator roli noto‘g‘ri.');
+  const {data,error}=await this.supabase.client.rpc('admin_review_access_request',{
+    p_request_id:requestId,
+    p_reviewer_id:reviewer.id,
+    p_decision:decision,
+    p_role_code:decision==='approve'?roleCode:null,
   });
-  if(auditError) console.error('Admin access audit log failed:',auditError.code);
-  return {success:true,request:updated};
+  if(error) throw new BadRequestException(error.message||'Administrator so‘rovini ko‘rib chiqish amalga oshmadi.');
+  return data;
 }
 
 async zakovatDashboard(initData:string){
