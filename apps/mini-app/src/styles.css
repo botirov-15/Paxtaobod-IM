@@ -790,3 +790,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .profile-level-path-items .unlocked span{border-color:#174B36;background:#174B36;color:#F6F3E9}
 .profile-level-path-items b{color:#263B30;font-size:8px;overflow-wrap:anywhere}
 .profile-level-path-items small{color:#8B744A;font-size:7px}
+
+.profile-achievement-grid,.profile-certificate-list{display:grid;gap:7px;margin-top:9px}
+.profile-achievement-grid article,.profile-certificate-list article{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #e6decc;border-radius:13px;background:#fff}
+.profile-achievement-grid article>span,.profile-certificate-list article>span{width:34px;height:34px;display:grid;place-items:center;flex:0 0 auto;border-radius:11px;background:#F4E1B4;color:#80642c}
+.profile-certificate-list article>span{background:#E7EBDD;color:#174B36}
+.profile-achievement-grid article>div,.profile-certificate-list article>div{min-width:0;display:grid;gap:4px}
+.profile-achievement-grid b,.profile-certificate-list b{color:#263B30;font-size:10px}
+.profile-achievement-grid small,.profile-certificate-list small{color:#858B7D;font-size:8px;line-height:1.4}
