@@ -21,6 +21,7 @@ Production va kerakli Preview muhitlarida:
 - `SUPABASE_URL`: faol Supabase v2 URL.
 - `SUPABASE_SECRET_KEY` yoki mos legacy `SUPABASE_SERVICE_ROLE_KEY`: server-only secret/service-role credential. Qiymati Supabase Dashboard'dan olinadi; Sensitive qilib saqlanadi.
 - `TELEGRAM_BOT_TOKEN`: BotFather tokeni, Sensitive.
+- `TELEGRAM_WEBHOOK_SECRET`: tasodifiy URL-safe secret; Telegram webhook headerini tekshiradi va GET health so‘rovida `setWebhook(secret_token)` bilan sozlanadi, Sensitive.
 - `TELEGRAM_MINI_APP_URL`: production Mini App URL.
 - `FRONTEND_ORIGIN`: ruxsat etilgan Mini App origin.
 - `INITIAL_SUPER_ADMIN_TELEGRAM_ID`: birinchi super-admin Telegram raqami; maxfiy token emas, ammo faqat mas’ul muhitda sozlanadi.
