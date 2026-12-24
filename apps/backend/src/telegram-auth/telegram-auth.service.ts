@@ -709,8 +709,7 @@ export class TelegramAuthService {
   }
 
   async zakovatOverview(initData:string) {
-    const {user}=await this.authenticate(initData);
-    if(user.role!=='student') throw new ForbiddenException('Zakovat o‘quvchi hisobi uchun mo‘ljallangan.');
+    const user=await this.requireStudent(initData);
     const [optResult,membersResult,invitesResult,competitionsResult]=await Promise.all([
       this.supabase.client.from('zakovat_opt_ins').select('is_active').eq('user_id',user.id).maybeSingle(),
       this.supabase.client.from('zakovat_team_members').select('team_id,member_role,status,joined_at').eq('user_id',user.id).order('joined_at',{ascending:false}),
@@ -788,16 +787,14 @@ export class TelegramAuthService {
   }
 
   async setZakovatOptIn(initData:string,enabled:boolean) {
-    const {user}=await this.authenticate(initData);
-    if(user.role!=='student') throw new ForbiddenException('Bu amal faqat o‘quvchilar uchun.');
+    const user=await this.requireStudent(initData);
     const {error}=await this.supabase.client.from('zakovat_opt_ins').upsert({user_id:user.id,is_active:Boolean(enabled),updated_at:new Date().toISOString()},{onConflict:'user_id'});
     if(error) throw new Error('Zakovat qatnashish holatini saqlab bo‘lmadi.');
     return {success:true,optedIn:Boolean(enabled)};
   }
 
   async searchZakovatStudents(initData:string,search:string) {
-    const {user}=await this.authenticate(initData);
-    if(user.role!=='student') throw new ForbiddenException('Bu amal faqat o‘quvchilar uchun.');
+    const user=await this.requireStudent(initData);
     const term=String(search??'').trim().replace(/[^a-zA-Z0-9_ -]/g,' ').replace(/\\s+/g,' ').slice(0,50);
     if(term.length<2) return [];
     const [optIns,admins]=await Promise.all([
@@ -809,7 +806,7 @@ export class TelegramAuthService {
     if(!optedIds.length) return [];
     const [people,members]=await Promise.all([
       this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id').in('id',optedIds)
-        .or('first_name.ilike.%'+term+'%,last_name.ilike.%'+term+'%,nickname.ilike.%'+term+'%').limit(30),
+        .eq('registration_status','profile_completed').or('first_name.ilike.%'+term+'%,last_name.ilike.%'+term+'%,nickname.ilike.%'+term+'%').limit(30),
       this.supabase.client.from('zakovat_team_members').select('user_id').eq('status','active').in('user_id',optedIds),
     ]);
     if(people.error||members.error) throw new Error('Qidiruv natijalarini yuklash amalga oshmadi.');
@@ -822,8 +819,7 @@ export class TelegramAuthService {
   }
 
   async createZakovatTeam(initData:string,input:{name?:string;description?:string}) {
-    const {user}=await this.authenticate(initData);
-    if(user.role!=='student') throw new ForbiddenException('Bu amal faqat o‘quvchilar uchun.');
+    const user=await this.requireStudent(initData);
     const name=String(input.name??'').trim();
     const description=String(input.description??'').trim().slice(0,300);
     if(name.length<3||name.length>40) throw new BadRequestException('Jamoa nomi 3–40 belgi bo‘lishi kerak.');
@@ -843,8 +839,7 @@ export class TelegramAuthService {
   }
 
   async inviteZakovatMember(initData:string,teamId:string,invitedUserId:string) {
-    const {user}=await this.authenticate(initData);
-    if(user.role!=='student') throw new ForbiddenException('Bu amal faqat o‘quvchilar uchun.');
+    const user=await this.requireStudent(initData);
     if(!teamId||!invitedUserId||invitedUserId===user.id) throw new BadRequestException('Taklif ma’lumotlari noto‘g‘ri.');
     const {data:team,error}=await this.supabase.client.from('zakovat_teams').select('id,status,captain_user_id').eq('id',teamId).maybeSingle();
     if(error||!team) throw new NotFoundException('Jamoa topilmadi.');
@@ -865,8 +860,7 @@ export class TelegramAuthService {
   }
 
   async respondZakovatInvitation(initData:string,invitationId:string,decision:'accept'|'decline') {
-    const {user}=await this.authenticate(initData);
-    if(user.role!=='student') throw new ForbiddenException('Bu amal faqat o‘quvchilar uchun.');
+    const user=await this.requireStudent(initData);
     if(!invitationId||!['accept','decline'].includes(decision)) throw new BadRequestException('Taklif javobi noto‘g‘ri.');
     const {data:invite,error}=await this.supabase.client.from('zakovat_team_invitations').select('id,team_id,status').eq('id',invitationId).eq('invited_user_id',user.id).eq('status','pending').maybeSingle();
     if(error||!invite) throw new NotFoundException('Faol taklif topilmadi.');
@@ -875,12 +869,14 @@ export class TelegramAuthService {
       if(updateError) throw new Error('Taklifni rad etib bo‘lmadi.');
       return {success:true,status:'declined'};
     }
-    const [team,membership,members]=await Promise.all([
+    const [team,membership,members,opt]=await Promise.all([
       this.supabase.client.from('zakovat_teams').select('id,status').eq('id',invite.team_id).maybeSingle(),
       this.supabase.client.from('zakovat_team_members').select('id').eq('user_id',user.id).eq('status','active').maybeSingle(),
       this.supabase.client.from('zakovat_team_members').select('id').eq('team_id',invite.team_id).eq('status','active'),
+      this.supabase.client.from('zakovat_opt_ins').select('is_active').eq('user_id',user.id).maybeSingle(),
     ]);
-    if(team.error||membership.error||members.error) throw new Error('Jamoaga qo‘shilish holatini tekshirish amalga oshmadi.');
+    if(team.error||membership.error||members.error||opt.error) throw new Error('Jamoaga qo‘shilish holatini tekshirish amalga oshmadi.');
+    if(!opt.data?.is_active) throw new BadRequestException('Taklifni qabul qilish uchun avval Zakovatga qatnashish holatini yoqing.');
     if(!team.data||team.data.status!=='draft') throw new ConflictException('Bu jamoa takliflari yopilgan.');
     if(membership.data) throw new ConflictException('Siz allaqachon boshqa jamoaga a’zosiz.');
     if((members.data??[]).length>=6) throw new ConflictException('Jamoada bo‘sh joy qolmagan.');
@@ -893,8 +889,7 @@ export class TelegramAuthService {
   }
 
   async submitZakovatTeam(initData:string,teamId:string) {
-    const {user}=await this.authenticate(initData);
-    if(user.role!=='student') throw new ForbiddenException('Bu amal faqat o‘quvchilar uchun.');
+    const user=await this.requireStudent(initData);
     const {data:team,error}=await this.supabase.client.from('zakovat_teams').select('id,status,captain_user_id').eq('id',teamId).maybeSingle();
     if(error||!team) throw new NotFoundException('Jamoa topilmadi.');
     if(team.captain_user_id!==user.id||team.status!=='draft') throw new ForbiddenException('Faqat sardor jamoani adminga yubora oladi.');
@@ -907,8 +902,7 @@ export class TelegramAuthService {
   }
 
   async submitZakovatAnswer(initData:string,questionId:string,answerText:string) {
-    const {user}=await this.authenticate(initData);
-    if(user.role!=='student') throw new ForbiddenException('Bu amal faqat o‘quvchilar uchun.');
+    const user=await this.requireStudent(initData);
     const {data,error}=await this.supabase.client.rpc('zakovat_submit_answer',{p_user_id:user.id,p_question_id:questionId,p_answer_text:answerText});
     if(error) throw new BadRequestException(error.message||'Javob qabul qilinmadi.');
     return data;
