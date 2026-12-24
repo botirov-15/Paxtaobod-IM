@@ -45,6 +45,25 @@ async reviewRegistration(initData:string,userId:string,decision:string,reason?:s
   return {success:true,user:data};
 }
 
+
+async games(initData:string){
+  await this.access(initData,['super_admin','game_manager']);
+  const {data,error}=await this.supabase.client.from('games')
+    .select('id,code,title,description,icon_path,config,reward_config,is_enabled,updated_at')
+    .order('title',{ascending:true});
+  if(error) throw new Error('O‘yinlar ro‘yxatini yuklash amalga oshmadi.');
+  return data??[];
+}
+async toggleGame(initData:string,gameId:string,isEnabled:boolean){
+  await this.access(initData,['super_admin','game_manager']);
+  if(!gameId) throw new BadRequestException('O‘yin tanlanmagan.');
+  const {data,error}=await this.supabase.client.from('games')
+    .update({is_enabled:isEnabled,updated_at:new Date().toISOString()})
+    .eq('id',gameId).select('id,code,title,is_enabled').maybeSingle();
+  if(error) throw new Error('O‘yin holatini saqlash amalga oshmadi.');
+  if(!data) throw new NotFoundException('O‘yin topilmadi.');
+  return {success:true,game:data};
+}
 async adminAccessRequests(initData:string){
   await this.access(initData,['super_admin']);
   const {data:requests,error}=await this.supabase.client.from('admin_access_requests')
