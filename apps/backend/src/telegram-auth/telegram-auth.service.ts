@@ -146,6 +146,11 @@ export class TelegramAuthService {
     const {data:request,error:insertError}=await this.supabase.client.from('admin_access_requests')
       .insert({user_id:user.id,message:'Administrator ruxsati so‘raldi.',status:'pending'})
       .select('id,status').single();
+    if(insertError?.code==='23505') {
+      const {data:existing}=await this.supabase.client.from('admin_access_requests')
+        .select('id').eq('user_id',user.id).eq('status','pending').maybeSingle();
+      if(existing) return {success:true,status:'pending',requestId:existing.id};
+    }
     if(insertError||!request) throw new Error('Administrator ruxsati so‘rovini yuborib bo‘lmadi.');
     return {success:true,status:'pending',requestId:request.id};
   }
