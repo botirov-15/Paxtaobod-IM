@@ -13,7 +13,7 @@ const mainKeyboard = new InlineKeyboard()
   .row()
   .text('ℹ️ Qanday foydalaniladi?', 'platform_help');
 
-const adminKeyboard = new InlineKeyboard().webApp('🛡 Administrator paneli', miniAppUrl.replace(/\\/$/, '') + '/admin');
+const adminKeyboard = new InlineKeyboard().webApp('🛡 Administrator paneli', `${miniAppUrl.replace(/\/$/, '')}/admin`);
 
 const welcomeText = [
   '🌾 <b>PAXTAOBOD</b>',
