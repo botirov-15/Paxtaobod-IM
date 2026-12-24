@@ -109,6 +109,18 @@ async toggleGame(initData:string,gameId:string,isEnabled:boolean){
   if(!data) throw new NotFoundException('O‘yin topilmadi.');
   return {success:true,game:data};
 }
+async updateGameRewards(initData:string,gameId:string,baseStars?:number,minimumScore?:number){
+  await this.access(initData,['super_admin','game_manager']);
+  if(!gameId) throw new BadRequestException('O‘yin tanlanmagan.');
+  if(!Number.isInteger(baseStars)||baseStars!<0||baseStars!>20) throw new BadRequestException('Yulduzlar soni 0 dan 20 gacha butun son bo‘lishi kerak.');
+  if(!Number.isInteger(minimumScore)||minimumScore!<0||minimumScore!>100) throw new BadRequestException('Minimal natija 0 dan 100 gacha bo‘lishi kerak.');
+  const {data,error}=await this.supabase.client.from('games')
+    .update({reward_config:{base_stars:baseStars,minimum_score:minimumScore},updated_at:new Date().toISOString()})
+    .eq('id',gameId).select('id,code,title,reward_config').maybeSingle();
+  if(error) throw new Error('O‘yin mukofot sozlamalarini saqlash amalga oshmadi.');
+  if(!data) throw new NotFoundException('O‘yin topilmadi.');
+  return {success:true,game:data};
+}
 async adminAccessRequests(initData:string){
   await this.access(initData,['super_admin']);
   const {data:requests,error}=await this.supabase.client.from('admin_access_requests')
