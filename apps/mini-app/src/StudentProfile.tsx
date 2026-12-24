@@ -9,7 +9,7 @@ import type {AppUser,StudentProfileSummary,SocialOverview,SocialPerson,ChatMessa
 import {getStudentProfile,getSocialOverview,getStudentPosts,getStudentGroups,createStudentGroup,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,openSocialChat,getSocialChatMessages,sendSocialChatMessage,sendSocialChatMedia,getStudentZakovat,editSocialChatMessage,deleteSocialChatMessage,forwardSocialChatMessage,reportSocialChatMessage,blockSocialStudent} from './lib/api';
 
 type View='overview'|'activity'|'friends'|'chats'|'posts'|'support';
-export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigate:(tab:'tests'|'games')=>void}){
+export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigate:(tab:'tests'|'games'|'zakovat')=>void}){
  const [view,setView]=useState<View>('overview');
  const [profile,setProfile]=useState<StudentProfileSummary|null>(null);
  const [social,setSocial]=useState<SocialOverview|null>(null);
