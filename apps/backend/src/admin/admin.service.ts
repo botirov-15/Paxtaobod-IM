@@ -409,6 +409,15 @@ async reviewZakovatAnswer(initData:string,answerId:string,isCorrect:boolean,poin
   const admin=await this.access(initData,['super_admin','content_manager','game_manager']);
   const score=Number(points);
   if(!answerId||!Number.isInteger(score)||score<0||score>100) throw new BadRequestException('Javob yoki ball noto‘g‘ri.');
+  const {data:answer,error:answerError}=await this.supabase.client.from('zakovat_answers').select('id,question_id,competition_id').eq('id',answerId).maybeSingle();
+  if(answerError||!answer) throw new NotFoundException('Javob topilmadi.');
+  const [question,competition]=await Promise.all([
+    this.supabase.client.from('zakovat_questions').select('points').eq('id',answer.question_id).maybeSingle(),
+    this.supabase.client.from('zakovat_competitions').select('status').eq('id',answer.competition_id).maybeSingle(),
+  ]);
+  if(question.error||competition.error||!question.data) throw new Error('Javobni baholash shartlarini tekshirish amalga oshmadi.');
+  if(competition.data?.status==='completed') throw new BadRequestException('Yakunlangan musobaqa javoblarini o‘zgartirib bo‘lmaydi.');
+  if(score>Number(question.data.points)) throw new BadRequestException('Beriladigan ball savolning maksimal balidan oshmasligi kerak.');
   const {data,error}=await this.supabase.client.from('zakovat_answers').update({
     is_correct:Boolean(isCorrect),points_awarded:score,reviewed_by:admin.id,reviewed_at:new Date().toISOString()
   }).eq('id',answerId).select('id,team_id,is_correct,points_awarded,reviewed_at').single();
@@ -420,8 +429,23 @@ async finalizeZakovatCompetition(initData:string,competitionId:string,places:{te
   const admin=await this.access(initData,['super_admin','content_manager','game_manager']);
   const uniquePlaces=new Set(places.map(x=>x.place));const uniqueTeams=new Set(places.map(x=>x.teamId));
   if(!places.length||uniquePlaces.size!==places.length||uniqueTeams.size!==places.length) throw new BadRequestException('Har bir jamoaga alohida o‘rin bering.');
-  const {data:answers,error}=await this.supabase.client.from('zakovat_answers').select('team_id,points_awarded').eq('competition_id',competitionId);
+  const {data:competition,error:competitionError}=await this.supabase.client.from('zakovat_competitions').select('id,status,question_count').eq('id',competitionId).maybeSingle();
+  if(competitionError||!competition) throw new NotFoundException('Musobaqa topilmadi.');
+  if(competition.status!=='live') throw new BadRequestException('Faqat jonli musobaqani yakunlash mumkin.');
+  const [questions,rounds]=await Promise.all([
+    this.supabase.client.from('zakovat_questions').select('id').eq('competition_id',competitionId),
+    this.supabase.client.from('zakovat_question_rounds').select('id,status,deadline_at').eq('competition_id',competitionId),
+  ]);
+  if(questions.error||rounds.error) throw new Error('Raundlar holatini tekshirish amalga oshmadi.');
+  if((questions.data??[]).length!==Number(competition.question_count)||(rounds.data??[]).length!==Number(competition.question_count))
+    throw new BadRequestException('Barcha savollar navbat bilan ochilishi kerak.');
+  if((rounds.data??[]).some((r:any)=>new Date(r.deadline_at).getTime()>Date.now()))
+    throw new BadRequestException('Oxirgi savolning javob vaqti hali tugamagan.');
+  const {error:closeError}=await this.supabase.client.from('zakovat_question_rounds').update({status:'closed',closed_at:new Date().toISOString()}).eq('competition_id',competitionId).eq('status','open');
+  if(closeError) throw new Error('Oxirgi raundni yopish amalga oshmadi.');
+  const {data:answers,error}=await this.supabase.client.from('zakovat_answers').select('team_id,points_awarded,is_correct').eq('competition_id',competitionId);
   if(error) throw new Error('Javoblar ballarini yig‘ish amalga oshmadi.');
+  if((answers??[]).some((a:any)=>a.is_correct===null)) throw new BadRequestException('Avval barcha qo‘lda tekshiriladigan javoblarni baholang.');
   const totals=new Map<string,number>();
   for(const answer of answers??[]) totals.set(answer.team_id,(totals.get(answer.team_id)??0)+Number(answer.points_awarded??0));
   const payload=places.map(x=>({teamId:x.teamId,place:x.place,totalPoints:totals.get(x.teamId)??0}));
