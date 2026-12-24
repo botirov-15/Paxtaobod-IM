@@ -1118,3 +1118,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .game-friends-list>p{margin:0;padding:10px 2px;color:#858B7D;font:500 9px/1.5 Inter}
 
 .admin-live-note{display:block;margin:0 0 7px;color:#858B7D;font:500 8px/1.45 Inter}
+
+.game-tile-stitch-image{width:100%;height:100%;object-fit:cover;border-radius:11px}
