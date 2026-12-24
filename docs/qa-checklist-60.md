@@ -148,6 +148,11 @@
 - [x] Zakovatda bitta faol jamoa va jamoada ko‘pi bilan 6 faol a’zo DB darajasida cheklanadi.
 - [x] Admin login urinishlari cheklanadi; har bir sessiya so‘rovida admin roli qayta tekshiriladi.
 - [x] Admin arizasini tasdiqlash/rad etish, rol berish va audit yozuvi bitta DB RPC tranzaksiyasida bajariladi.
+- [x] O‘quvchini bloklash/qayta ochish va administrator vakolatini bekor qilish DB RPC orqali audit bilan atomik bajariladi; parallel Super Admin bekor qilishda rol qatori lock qilinadi.
+- [x] Test yaratish, Zakovat jamoalarini biriktirish va o‘quvchi arizasini ko‘rib chiqish DB RPC orqali atomik bajariladi.
+- [x] Zakovat musobaqasini boshlash va savollarni ketma-ket ochish DB darajasida tekshiriladi; savolni o‘chirish va tartibni qayta raqamlash atomik.
+- [x] Test countdown server vaqtiga sinxronlanadi; vaqt tugagan urinish abandoned holatida saqlanadi.
+- [x] Telegram webhook secret Vercel production envga qo‘shilgan; handler secret headerni tekshiradi va GET orqali webhookni secret_token bilan qayta sozlaydi. Yangi build deploy bo‘lmaguncha productionda faollashmagan.
 - [!] Supabase snapshot: 56 jadval, 108 FK, 17 trigger, 12 Storage bucket, 7 faol sinf, 6 admin roli, 8 o‘yin, 10 test/57 savol, 0 kitob, 1 published yangilik, 0 Zakovat musobaqasi.
 - [!] Testlarning 7 tasi published va sinfga biriktirilgan; 3 tasi fanli draft bo‘lib, hali sinf biriktirilmagan.
 - [!] Haqiqiy kitoblar hali yuklanmagan; kitoblar bo‘limi bo‘sh qoladi.
