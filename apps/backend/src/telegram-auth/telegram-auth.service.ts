@@ -615,9 +615,18 @@ export class TelegramAuthService {
 
   async chatMessages(initData:string,roomId:string) {
     const user=await this.requireStudent(initData);
-    const {data:membership,error:memberError}=await this.supabase.client.from('chat_members').select('room_id')
-      .eq('room_id',roomId).eq('user_id',user.id).maybeSingle();
-    if(memberError||!membership) throw new ForbiddenException('Bu chatga kirish huquqi yo‘q.');
+    const [membership,room]=await Promise.all([
+      this.supabase.client.from('chat_members').select('room_id').eq('room_id',roomId).eq('user_id',user.id).maybeSingle(),
+      this.supabase.client.from('chat_rooms').select('id,room_type,team_id').eq('id',roomId).maybeSingle(),
+    ]);
+    if(membership.error||!membership.data||room.error||!room.data) throw new ForbiddenException('Bu chatga kirish huquqi yo‘q.');
+    if(room.data.room_type==='team'){
+      const [teamMember,team]=await Promise.all([
+        this.supabase.client.from('zakovat_team_members').select('id').eq('team_id',room.data.team_id).eq('user_id',user.id).eq('status','active').maybeSingle(),
+        this.supabase.client.from('zakovat_teams').select('status').eq('id',room.data.team_id).maybeSingle(),
+      ]);
+      if(teamMember.error||!teamMember.data||team.error||team.data?.status!=='approved') throw new ForbiddenException('Faqat tasdiqlangan Zakovat jamoasi a’zolari chatni ko‘ra oladi.');
+    }
     const [messagesResult,otherMemberResult]=await Promise.all([
       this.supabase.client.from('chat_messages').select('id,sender_id,message_type,body,created_at,edited_at,deleted_at')
         .eq('room_id',roomId).order('created_at',{ascending:false}).limit(100),
