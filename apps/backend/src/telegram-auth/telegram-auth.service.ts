@@ -8,6 +8,39 @@ type TgUser={id:number;username?:string;language_code?:string};
 export class TelegramAuthService {
   constructor(private readonly supabase:SupabaseService) {}
 
+  async adminLogin(initData:string,login:string) {
+    const configuredLogin=process.env.ADMIN_LOGIN;
+    const sessionSecret=process.env.ADMIN_SESSION_SECRET;
+    if(!configuredLogin||!sessionSecret||sessionSecret.length<32)
+      throw new Error('ADMIN_LOGIN va ADMIN_SESSION_SECRET backend muhitida sozlanmagan.');
+    const supplied=Buffer.from(typeof login==='string'?login:'','utf8');
+    const expected=Buffer.from(configuredLogin,'utf8');
+    if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))
+      throw new UnauthorizedException('Login noto‘g‘ri.');
+    const auth=await this.authenticate(initData);
+    const payload=Buffer.from(JSON.stringify({sub:auth.user.id,exp:Math.floor(Date.now()/1000)+7200})).toString('base64url');
+    const signature=createHmac('sha256',sessionSecret).update(payload).digest('base64url');
+    return {success:true,token:'adm.'+payload+'.'+signature,expiresIn:7200};
+  }
+
+  async verifyAdminSession(token:string) {
+    const sessionSecret=process.env.ADMIN_SESSION_SECRET;
+    if(!sessionSecret||sessionSecret.length<32) throw new UnauthorizedException('Administrator sessiyasi sozlanmagan.');
+    const parts=typeof token==='string'?token.split('.'):[];
+    if(parts.length!==3||parts[0]!=='adm') throw new UnauthorizedException('Administrator sessiyasi noto‘g‘ri.');
+    const expected=createHmac('sha256',sessionSecret).update(parts[1]).digest();
+    const supplied=Buffer.from(parts[2],'base64url');
+    if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected)) throw new UnauthorizedException('Administrator sessiyasi tasdiqlanmadi.');
+    let payload:{sub?:string;exp?:number};
+    try { payload=JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8')) as {sub?:string;exp?:number}; }
+    catch { throw new UnauthorizedException('Administrator sessiyasi noto‘g‘ri formatda.'); }
+    if(typeof payload.sub!=='string'||!payload.sub||typeof payload.exp!=='number'||payload.exp<Math.floor(Date.now()/1000))
+      throw new UnauthorizedException('Administrator sessiyasi muddati tugagan. Qayta kiring.');
+    const {data:user,error}=await this.supabase.client.from('app_users').select('id').eq('id',payload.sub).maybeSingle();
+    if(error||!user) throw new UnauthorizedException('Administrator foydalanuvchisi topilmadi.');
+    return {id:user.id,role:'super_admin'};
+  }
+
   private verify(initData:string):TgUser {
     const token=process.env.TELEGRAM_BOT_TOKEN;
     if(!token) throw new Error('TELEGRAM_BOT_TOKEN backend muhitida sozlanmagan.');
