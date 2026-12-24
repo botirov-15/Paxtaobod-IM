@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {ArrowLeft,Brain,CheckCircle2,Clock3,LoaderCircle,Medal,Play,RefreshCw,Send} from 'lucide-react';
+import {ArrowLeft,Brain,Clock3,LoaderCircle,Medal,Play,RefreshCw,Send} from 'lucide-react';
 import {getStudentTests,startStudentTest,submitStudentTest} from './lib/api';
 import type {StudentTest,TestAttemptResult,TestAttemptStart} from './lib/api';
 
@@ -16,7 +16,6 @@ export default function StudentTests(){
  async function load(){setLoading(true);setError('');try{setTests(await getStudentTests());}catch(e){setError(e instanceof Error?e.message:'Testlarni yuklash amalga oshmadi.');}finally{setLoading(false);}}
  useEffect(()=>{void load();},[]);
  useEffect(()=>{if(!attempt||result)return;const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[attempt,result]);
- const activeTest=tests.find(t=>t.id===attempt?.questions[0]?.id)??null;
  const elapsed=startedAt?Math.max(0,Math.floor((now-startedAt)/1000)):0;
  async function begin(test:StudentTest){setBusy(true);setError('');try{const data=await startStudentTest(test.id);setAttempt(data);setAnswers({});setResult(null);setStartedAt(Date.now());}catch(e){setError(e instanceof Error?e.message:'Testni boshlash amalga oshmadi.');}finally{setBusy(false);}}
  async function finish(){if(!attempt)return;setBusy(true);setError('');try{const payload=Object.entries(answers).map(([questionId,selectedOptionIndex])=>({questionId,selectedOptionIndex}));setResult(await submitStudentTest(attempt.attemptId,payload));}catch(e){setError(e instanceof Error?e.message:'Test javoblarini yuborib bo‘lmadi.');}finally{setBusy(false);}}
