@@ -307,6 +307,11 @@ export class TelegramAuthService {
     if(!gameId) throw new BadRequestException('O‘yin tanlanmagan.');
     const {data:game,error}=await this.supabase.client.from('games').select('id,code,title,config').eq('id',gameId).eq('is_enabled',true).maybeSingle();
     if(error||!game) throw new NotFoundException('Faol o‘yin topilmadi.');
+    const {data:existingSession,error:existingError}=await this.supabase.client.from('game_sessions')
+      .select('id,result').eq('game_id',game.id).eq('created_by',auth.user.id).eq('status','active').maybeSingle();
+    if(existingError) throw new Error('Davom etayotgan o‘yin sessiyasini tekshirish amalga oshmadi.');
+    if(existingSession?.result?.challenge)
+      return {sessionId:existingSession.id,game:{id:game.id,code:game.code,title:game.title},challenge:existingSession.result.challenge};
     const config=game.config as Record<string,any>;
     const challenge:Record<string,any>={type:config.type,instructions:config.instructions??''};
     const answerKey:Record<string,any>={};
@@ -327,8 +332,6 @@ export class TelegramAuthService {
       challenge.board=config.board;challenge.prompt=config.prompt??'To‘g‘ri katakni tanlang.';answerKey.answer=config.answer;
     } else throw new BadRequestException('O‘yin turi qo‘llab-quvvatlanmaydi.');
     const startedAt=new Date().toISOString();
-    const {error:cancelError}=await this.supabase.client.from('game_sessions').update({status:'cancelled',finished_at:startedAt}).eq('game_id',game.id).eq('created_by',auth.user.id).eq('status','active');
-    if(cancelError) throw new Error('Oldingi o‘yin sessiyasini yopish amalga oshmadi.');
     const {data:session,error:sessionError}=await this.supabase.client.from('game_sessions').insert({game_id:game.id,created_by:auth.user.id,mode:'solo',status:'active',result:{challenge,answerKey},started_at:startedAt}).select('id').single();
     if(sessionError||!session) throw new Error('O‘yin sessiyasini boshlash amalga oshmadi.');
     const {error:playerError}=await this.supabase.client.from('game_session_players').insert({session_id:session.id,user_id:auth.user.id,player_role:'player',score:0});
