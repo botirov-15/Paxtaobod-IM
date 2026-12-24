@@ -139,7 +139,7 @@ export class TelegramAuthService {
       if(roleError||!superRole?.id) throw new Error('Boshlang‘ich super admin roli topilmadi.');
       const {error:grantError}=await this.supabase.client.from('admin_accounts').upsert({
         user_id:data.id,role_id:superRole.id,status:'active',approved_at:new Date().toISOString(),
-      },{onConflict:'user_id,role_id'});
+      },{onConflict:'user_id,role_id',ignoreDuplicates:true});
       if(grantError) throw new Error('Super admin ruxsatini berish amalga oshmadi.');
     }
     const role=await this.getPrimaryRole(data.id);
