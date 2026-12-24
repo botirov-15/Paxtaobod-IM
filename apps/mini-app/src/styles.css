@@ -98,3 +98,42 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .news-card small{display:block;color:#8A7955;font-size:10px;margin-bottom:6px}
 .news-card b{display:block;color:#174B36;font:800 14px Manrope;line-height:1.4}
 .news-card p{margin:7px 0 0;color:#68746A;font-size:12px;line-height:1.65;white-space:pre-wrap}
+
+
+/* Standalone desktop administrator workspace */
+.admin-standalone{min-height:100dvh;width:100%;padding:36px clamp(18px,4vw,64px) 60px;background:#F3F1E8;color:#263B30}
+.admin-standalone .admin-page{width:min(100%,1480px);margin:0 auto;padding:0}
+.admin-standalone .admin-heading{padding:22px 26px;background:#174B36;color:#F6F3E9;border-radius:22px;margin-bottom:24px;box-shadow:0 14px 34px #174b3618}
+.admin-standalone .admin-heading .eyebrow{color:#D8C69B}
+.admin-standalone .admin-heading h1{font-size:clamp(25px,3vw,34px);margin:8px 0}
+.admin-standalone .admin-heading p{color:#E4E9E0;font-size:13px}
+.admin-standalone .refresh{border-color:#ffffff40;background:#ffffff18;color:#F6F3E9;width:46px;height:46px}
+.admin-standalone .admin-stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.admin-standalone .admin-stats article{padding:20px;border-radius:18px;box-shadow:0 8px 22px #174b3608}
+.admin-standalone .admin-stats article b{font-size:27px}
+.admin-standalone .admin-stats article small{font-size:12px}
+.admin-standalone .admin-section{margin-top:24px;padding:24px;border-radius:20px;box-shadow:0 8px 22px #174b3608}
+.admin-standalone .admin-section-title h2{font-size:21px}
+.admin-standalone .admin-section-title>span{font-size:12px}
+.admin-standalone .admin-table{font-size:13px}
+.admin-standalone .admin-table th{font-size:12px;padding:14px}
+.admin-standalone .admin-table td{padding:15px 14px}
+.admin-standalone .class-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.admin-standalone .class-grid article{padding:14px;border-radius:14px}
+.admin-standalone .class-grid b{font-size:14px}
+.admin-standalone .class-grid small{font-size:11px}
+.admin-standalone .class-grid button,.admin-standalone .news-admin-list button{font-size:11px;padding:9px 12px}
+.admin-standalone .admin-search{height:48px}
+.admin-standalone .admin-search input{font-size:14px}
+.admin-standalone .admin-search button,.admin-standalone .class-create button,.admin-standalone .news-create button{font-size:12px;padding:11px 15px}
+.admin-standalone .class-create input,.admin-standalone .news-create input,.admin-standalone .news-create textarea{font-size:14px}
+.admin-access-denied{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:#F6F3E9}
+.admin-access-denied h1{font:800 25px Manrope;color:#174B36;margin:18px 0 6px}
+.admin-access-denied p{max-width:360px;color:#68746A;font-size:13px;line-height:1.6}
+.admin-access-denied a{margin-top:12px;color:#174B36;font-weight:700}
+@media(max-width:800px){
+ .admin-standalone{padding:16px 12px 30px}
+ .admin-standalone .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .admin-standalone .admin-section{padding:16px}
+ .admin-standalone .class-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
