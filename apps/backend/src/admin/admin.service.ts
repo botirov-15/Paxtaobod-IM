@@ -41,7 +41,7 @@ import {BadRequestException,ForbiddenException,Injectable,NotFoundException} fro
   let query=this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,registration_status,created_at,telegram_username').order('created_at',{ascending:false}).limit(100);
   if(adminIds.length) query=query.not('id','in','('+adminIds.join(',')+')');
   if(input.classId) query=query.eq('class_id',input.classId);
-  const term=input.search?.trim().replace(/[%,()]/g,'').slice(0,60);
+  const term=input.search?.trim().replace(/[^\\p{L}\\p{N}_ -]/gu,'').slice(0,60);
   if(term) query=query.or('first_name.ilike.%'+term+'%,last_name.ilike.%'+term+'%,nickname.ilike.%'+term+'%');
   const {data,error}=await query;
   if(error) throw new Error('O‘quvchilar ro‘yxatini yuklash amalga oshmadi.');
