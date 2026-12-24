@@ -202,4 +202,227 @@ async reviewAdminAccessRequest(initData:string,requestId:string,decision:string,
   if(auditError) console.error('Admin access audit log failed:',auditError.code);
   return {success:true,request:updated};
 }
+
+async zakovatDashboard(initData:string){
+  await this.access(initData,['super_admin','content_manager','game_manager']);
+  const [teams,competitions]=await Promise.all([
+    this.supabase.client.from('zakovat_teams').select('id,name,status,captain_user_id,created_at,admin_note').order('created_at',{ascending:false}).limit(100),
+    this.supabase.client.from('zakovat_competitions').select('id,title,status,starts_at,question_count,min_teams,max_teams,created_at').order('created_at',{ascending:false}).limit(50),
+  ]);
+  if(teams.error||competitions.error) throw new Error('Zakovat boshqaruv ma’lumotlarini yuklash amalga oshmadi.');
+  const teamIds=(teams.data??[]).map((x:any)=>x.id);
+  const [members,people]=await Promise.all([
+    teamIds.length?this.supabase.client.from('zakovat_team_members').select('team_id,user_id,member_role,status').in('team_id',teamIds).eq('status','active'):{data:[],error:null},
+    teamIds.length?this.supabase.client.from('zakovat_team_members').select('user_id').in('team_id',teamIds).eq('status','active'):{data:[],error:null},
+  ]);
+  if(members.error||people.error) throw new Error('Zakovat jamoa tarkibini yuklash amalga oshmadi.');
+  const userIds=[...new Set((people.data??[]).map((x:any)=>x.user_id))];
+  const users=userIds.length?await this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id').in('id',userIds):{data:[],error:null};
+  if(users.error) throw new Error('Zakovat a’zolari ma’lumotlarini yuklash amalga oshmadi.');
+  const userMap=new Map((users.data??[]).map((x:any)=>[x.id,x]));
+  const membersByTeam=new Map<string,any[]>();
+  for(const member of members.data??[]) membersByTeam.set(member.team_id,[...(membersByTeam.get(member.team_id)??[]),{...userMap.get(member.user_id),role:member.member_role}]);
+  return {teams:(teams.data??[]).map((team:any)=>({...team,members:membersByTeam.get(team.id)??[]})),competitions:competitions.data??[]};
+}
+
+async reviewZakovatTeam(initData:string,teamId:string,decision:'approve'|'reject',note?:string){
+  const admin=await this.access(initData,['super_admin','content_manager','game_manager']);
+  if(!teamId||!['approve','reject'].includes(decision)) throw new BadRequestException('Jamoa qarori noto‘g‘ri.');
+  const {data:team,error}=await this.supabase.client.from('zakovat_teams').select('id,name,status').eq('id',teamId).maybeSingle();
+  if(error||!team) throw new NotFoundException('Jamoa topilmadi.');
+  if(team.status!=='pending') throw new BadRequestException('Faqat ko‘rib chiqilayotgan jamoani tasdiqlash mumkin.');
+  const {data:members,error:membersError}=await this.supabase.client.from('zakovat_team_members').select('user_id').eq('team_id',teamId).eq('status','active');
+  if(membersError) throw new Error('Jamoa a’zolarini tekshirish amalga oshmadi.');
+  if(decision==='approve'&&((members??[]).length<3||(members??[]).length>6)) throw new BadRequestException('Jamoada 3–6 nafar faol a’zo bo‘lishi kerak.');
+  const {data:updated,error:updateError}=await this.supabase.client.from('zakovat_teams').update({
+    status:decision==='approve'?'approved':'rejected',admin_note:String(note??'').trim().slice(0,500)||null,
+    reviewed_by:admin.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()
+  }).eq('id',teamId).eq('status','pending').select('id,name,status,admin_note').single();
+  if(updateError||!updated) throw new Error('Jamoa qarorini saqlash amalga oshmadi.');
+  if(decision==='approve'){
+    const {data:existingRoom,error:roomLookupError}=await this.supabase.client.from('chat_rooms').select('id').eq('room_type','team').eq('team_id',teamId).maybeSingle();
+    if(roomLookupError) throw new Error('Jamoa chatini tekshirish amalga oshmadi.');
+    let roomId=existingRoom?.id;
+    if(!roomId){
+      const {data:room,error:roomError}=await this.supabase.client.from('chat_rooms').insert({room_type:'team',team_id:teamId}).select('id').single();
+      if(roomError||!room) throw new Error('Jamoa tasdiqlandi, ammo chat yaratilmadi.');
+      roomId=room.id;
+    }
+    const chatMembers=(members.data??[]).map((m:any)=>({room_id:roomId,user_id:m.user_id}));
+    if(chatMembers.length){
+      const {error:chatMemberError}=await this.supabase.client.from('chat_members').upsert(chatMembers,{onConflict:'room_id,user_id',ignoreDuplicates:true});
+      if(chatMemberError) throw new Error('Jamoa chatiga a’zolarni qo‘shish amalga oshmadi.');
+    }
+  }
+  return {success:true,team:updated};
+}
+
+async createZakovatCompetition(initData:string,input:{title?:string;description?:string;questionCount?:number;minTeams?:number;maxTeams?:number;firstPlaceStars?:number;secondPlaceStars?:number;thirdPlaceStars?:number;startsAt?:string}){
+  const admin=await this.access(initData,['super_admin','content_manager','game_manager']);
+  const title=String(input.title??'').trim();const questionCount=Number(input.questionCount);
+  const minTeams=Number(input.minTeams??3);const maxTeams=Number(input.maxTeams??5);
+  const first=Number(input.firstPlaceStars??10);const second=Number(input.secondPlaceStars??5);const third=Number(input.thirdPlaceStars??3);
+  if(title.length<3||title.length>100) throw new BadRequestException('Musobaqa nomi 3–100 belgi bo‘lishi kerak.');
+  if(!Number.isInteger(questionCount)||questionCount<1||questionCount>100) throw new BadRequestException('Savollar soni 1–100 oralig‘ida bo‘lishi kerak.');
+  if(!Number.isInteger(minTeams)||!Number.isInteger(maxTeams)||minTeams<3||maxTeams>5||minTeams>maxTeams) throw new BadRequestException('Musobaqada 3–5 ta jamoa qatnashishi mumkin.');
+  if([first,second,third].some(x=>!Number.isInteger(x)||x<0||x>100)) throw new BadRequestException('Yulduz mukofotlari 0–100 oralig‘ida butun son bo‘lishi kerak.');
+  const {data,error}=await this.supabase.client.from('zakovat_competitions').insert({
+    title,description:String(input.description??'').trim().slice(0,1000)||null,status:'draft',
+    question_count:questionCount,min_teams:minTeams,max_teams:maxTeams,
+    first_place_stars:first,second_place_stars:second,third_place_stars:third,
+    starts_at:input.startsAt||null,created_by:admin.id
+  }).select('*').single();
+  if(error||!data) throw new Error('Zakovat musobaqasini yaratish amalga oshmadi.');
+  return data;
+}
+
+async saveZakovatQuestion(initData:string,input:{competitionId?:string;questionId?:string;questionText?:string;correctAnswer?:string;timeLimitSeconds?:number;points?:number;answerMode?:'manual'|'exact';imageBase64?:string;fileName?:string;removeImage?:boolean}){
+  await this.access(initData,['super_admin','content_manager','game_manager']);
+  const competitionId=String(input.competitionId??'');const questionText=String(input.questionText??'').trim();const correctAnswer=String(input.correctAnswer??'').trim();
+  const time=Number(input.timeLimitSeconds??60);const points=Number(input.points??1);
+  if(!competitionId||questionText.length<5||questionText.length>3000||correctAnswer.length<1||correctAnswer.length>500) throw new BadRequestException('Savol yoki to‘g‘ri javob noto‘g‘ri kiritilgan.');
+  if(!Number.isInteger(time)||time<10||time>900||!Number.isInteger(points)||points<1||points>100) throw new BadRequestException('Vaqt 10–900 soniya, ball 1–100 oralig‘ida bo‘lishi kerak.');
+  const {data:competition,error:competitionError}=await this.supabase.client.from('zakovat_competitions').select('id,status,question_count').eq('id',competitionId).maybeSingle();
+  if(competitionError||!competition) throw new NotFoundException('Musobaqa topilmadi.');
+  if(!['draft','registration','ready'].includes(competition.status)) throw new BadRequestException('Boshlangan musobaqa savollarini o‘zgartirib bo‘lmaydi.');
+  let imagePath:string|null=null;
+  if(input.imageBase64){
+    const base64=String(input.imageBase64).replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/,'');
+    const buffer=Buffer.from(base64,'base64');
+    if(!buffer.length||buffer.length>5*1024*1024) throw new BadRequestException('Rasm 5 MB dan oshmasligi kerak.');
+    const fileName=String(input.fileName??'question.webp').toLowerCase();
+    const mime=fileName.endsWith('.png')?'image/png':fileName.endsWith('.jpg')||fileName.endsWith('.jpeg')?'image/jpeg':fileName.endsWith('.webp')?'image/webp':'';
+    if(!mime) throw new BadRequestException('Faqat JPG, PNG yoki WEBP rasm yuklash mumkin.');
+    imagePath=competitionId+'/'+randomUUID()+'.'+(mime==='image/png'?'png':mime==='image/jpeg'?'jpg':'webp');
+    const {error:uploadError}=await this.supabase.client.storage.from('zakovat-question-images').upload(imagePath,buffer,{contentType:mime,upsert:false});
+    if(uploadError) throw new Error('Savol rasmi yuklanmadi.');
+  }
+  const table=this.supabase.client.from('zakovat_questions');
+  if(input.questionId){
+    const {data:existing,error:existingError}=await table.select('id,sort_order,image_path').eq('id',input.questionId).eq('competition_id',competitionId).maybeSingle();
+    if(existingError||!existing) throw new NotFoundException('Savol topilmadi.');
+    const {data,error}=await this.supabase.client.from('zakovat_questions').update({
+      question_text:questionText,correct_answer:correctAnswer,time_limit_seconds:time,points,
+      answer_mode:input.answerMode==='exact'?'exact':'manual',
+      image_path:input.removeImage?null:(imagePath??existing.image_path),updated_at:new Date().toISOString()
+    }).eq('id',input.questionId).select('*').single();
+    if(error||!data) throw new Error('Savolni yangilash amalga oshmadi.');
+    return data;
+  }
+  const {count,error:countError}=await this.supabase.client.from('zakovat_questions').select('*',{count:'exact',head:true}).eq('competition_id',competitionId);
+  if(countError) throw new Error('Savollar sonini tekshirish amalga oshmadi.');
+  if((count??0)>=Number(competition.question_count)) throw new BadRequestException('Belgilangan savollar soniga yetdingiz.');
+  const {data,error}=await this.supabase.client.from('zakovat_questions').insert({
+    competition_id:competitionId,sort_order:(count??0)+1,question_text:questionText,
+    correct_answer:correctAnswer,time_limit_seconds:time,points,
+    answer_mode:input.answerMode==='exact'?'exact':'manual',image_path:imagePath
+  }).select('*').single();
+  if(error||!data) throw new Error('Savolni saqlash amalga oshmadi.');
+  return data;
+}
+
+async deleteZakovatQuestion(initData:string,questionId:string){
+  await this.access(initData,['super_admin','content_manager','game_manager']);
+  const {data:question,error}=await this.supabase.client.from('zakovat_questions').select('id,competition_id,image_path').eq('id',questionId).maybeSingle();
+  if(error||!question) throw new NotFoundException('Savol topilmadi.');
+  const {data:competition}=await this.supabase.client.from('zakovat_competitions').select('status').eq('id',question.competition_id).maybeSingle();
+  if(!competition||!['draft','registration','ready'].includes(competition.status)) throw new BadRequestException('Musobaqa boshlanganidan keyin savol o‘chirib bo‘lmaydi.');
+  const {error:deleteError}=await this.supabase.client.from('zakovat_questions').delete().eq('id',questionId);
+  if(deleteError) throw new Error('Savolni o‘chirish amalga oshmadi.');
+  if(question.image_path) await this.supabase.client.storage.from('zakovat-question-images').remove([question.image_path]);
+  const {data:remaining}=await this.supabase.client.from('zakovat_questions').select('id').eq('competition_id',question.competition_id).order('sort_order');
+  for(let i=0;i<(remaining??[]).length;i++) await this.supabase.client.from('zakovat_questions').update({sort_order:i+1}).eq('id',remaining![i].id);
+  return {success:true};
+}
+
+async assignZakovatTeams(initData:string,competitionId:string,teamIds:string[]){
+  await this.access(initData,['super_admin','content_manager','game_manager']);
+  const unique=[...new Set((teamIds??[]).filter(Boolean))];
+  const {data:competition,error:compError}=await this.supabase.client.from('zakovat_competitions').select('id,status,min_teams,max_teams').eq('id',competitionId).maybeSingle();
+  if(compError||!competition) throw new NotFoundException('Musobaqa topilmadi.');
+  if(!['draft','registration','ready'].includes(competition.status)) throw new BadRequestException('Boshlangan musobaqa tarkibini o‘zgartirib bo‘lmaydi.');
+  if(unique.length<Number(competition.min_teams)||unique.length>Number(competition.max_teams)) throw new BadRequestException('Musobaqaga 3–5 ta jamoa tanlang.');
+  const {data:teams,error:teamsError}=await this.supabase.client.from('zakovat_teams').select('id').in('id',unique).eq('status','approved');
+  if(teamsError||teams?.length!==unique.length) throw new BadRequestException('Faqat admin tasdiqlagan jamoalarni tanlash mumkin.');
+  const {error:deleteError}=await this.supabase.client.from('zakovat_competition_teams').delete().eq('competition_id',competitionId);
+  if(deleteError) throw new Error('Oldingi jamoalar ro‘yxatini tozalash amalga oshmadi.');
+  const {error:insertError}=await this.supabase.client.from('zakovat_competition_teams').insert(unique.map(teamId=>({competition_id:competitionId,team_id:teamId,status:'joined'})));
+  if(insertError) throw new Error('Musobaqa jamoalarini biriktirish amalga oshmadi.');
+  const {data,error}=await this.supabase.client.from('zakovat_competitions').update({status:'ready',updated_at:new Date().toISOString()}).eq('id',competitionId).select('id,title,status').single();
+  if(error||!data) throw new Error('Musobaqa holatini yangilash amalga oshmadi.');
+  return {success:true,competition:data,teamCount:unique.length};
+}
+
+async startZakovatCompetition(initData:string,competitionId:string){
+  await this.access(initData,['super_admin','content_manager','game_manager']);
+  const {data:competition,error}=await this.supabase.client.from('zakovat_competitions').select('id,status,min_teams,max_teams,question_count').eq('id',competitionId).maybeSingle();
+  if(error||!competition) throw new NotFoundException('Musobaqa topilmadi.');
+  if(!['ready','registration'].includes(competition.status)) throw new BadRequestException('Musobaqa tayyor holatda emas.');
+  const [teams,questions]=await Promise.all([
+    this.supabase.client.from('zakovat_competition_teams').select('team_id').eq('competition_id',competitionId).eq('status','joined'),
+    this.supabase.client.from('zakovat_questions').select('id').eq('competition_id',competitionId),
+  ]);
+  if(teams.error||questions.error) throw new Error('Musobaqa tayyorgarligini tekshirish amalga oshmadi.');
+  if((teams.data??[]).length<Number(competition.min_teams)||(teams.data??[]).length>Number(competition.max_teams)) throw new BadRequestException('Musobaqada 3–5 ta jamoa bo‘lishi kerak.');
+  if((questions.data??[]).length!==Number(competition.question_count)) throw new BadRequestException('Belgilangan savollar sonini to‘liq kiriting.');
+  const {data,error:updateError}=await this.supabase.client.from('zakovat_competitions').update({status:'live',started_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',competitionId).select('id,title,status,started_at').single();
+  if(updateError||!data) throw new Error('Zakovat musobaqasini boshlash amalga oshmadi.');
+  return data;
+}
+
+async openZakovatQuestion(initData:string,competitionId:string,questionId:string){
+  await this.access(initData,['super_admin','content_manager','game_manager']);
+  const {data,error}=await this.supabase.client.rpc('zakovat_open_question',{p_competition_id:competitionId,p_question_id:questionId});
+  if(error) throw new BadRequestException(error.message||'Savolni ochib bo‘lmadi.');
+  return data;
+}
+
+async getZakovatCompetitionAdmin(initData:string,competitionId:string){
+  await this.access(initData,['super_admin','content_manager','game_manager']);
+  const {data:competition,error}=await this.supabase.client.from('zakovat_competitions').select('*').eq('id',competitionId).maybeSingle();
+  if(error||!competition) throw new NotFoundException('Musobaqa topilmadi.');
+  const [questions,participants,answers]=await Promise.all([
+    this.supabase.client.from('zakovat_questions').select('*').eq('competition_id',competitionId).order('sort_order'),
+    this.supabase.client.from('zakovat_competition_teams').select('team_id,status').eq('competition_id',competitionId).eq('status','joined'),
+    this.supabase.client.from('zakovat_answers').select('*').eq('competition_id',competitionId).order('submitted_at'),
+  ]);
+  if(questions.error||participants.error||answers.error) throw new Error('Musobaqa tafsilotlarini yuklash amalga oshmadi.');
+  const teamIds=(participants.data??[]).map((x:any)=>x.team_id);
+  const [teams,rounds]=await Promise.all([
+    teamIds.length?this.supabase.client.from('zakovat_teams').select('id,name,captain_user_id').in('id',teamIds):{data:[],error:null},
+    this.supabase.client.from('zakovat_question_rounds').select('*').eq('competition_id',competitionId).order('opened_at',{ascending:false}),
+  ]);
+  if(teams.error||rounds.error) throw new Error('Jamoalar va raundlar ma’lumotlarini yuklash amalga oshmadi.');
+  const teamMap=new Map((teams.data??[]).map((x:any)=>[x.id,x]));
+  const imageUrl=(path:string|null)=>path?this.supabase.client.storage.from('zakovat-question-images').getPublicUrl(path).data.publicUrl:null;
+  return {competition,questions:(questions.data??[]).map((q:any)=>({...q,imageUrl:imageUrl(q.image_path)})),
+    teams:(participants.data??[]).map((p:any)=>({...teamMap.get(p.team_id),status:p.status})),
+    rounds:rounds.data??[],answers:(answers.data??[]).map((a:any)=>({...a,team:teamMap.get(a.team_id)??null}))};
+}
+
+async reviewZakovatAnswer(initData:string,answerId:string,isCorrect:boolean,points:number){
+  const admin=await this.access(initData,['super_admin','content_manager','game_manager']);
+  const score=Number(points);
+  if(!answerId||!Number.isInteger(score)||score<0||score>100) throw new BadRequestException('Javob yoki ball noto‘g‘ri.');
+  const {data,error}=await this.supabase.client.from('zakovat_answers').update({
+    is_correct:Boolean(isCorrect),points_awarded:score,reviewed_by:admin.id,reviewed_at:new Date().toISOString()
+  }).eq('id',answerId).select('id,team_id,is_correct,points_awarded,reviewed_at').single();
+  if(error||!data) throw new Error('Javob natijasini saqlash amalga oshmadi.');
+  return data;
+}
+
+async finalizeZakovatCompetition(initData:string,competitionId:string,places:{teamId:string;place:number}[]){
+  const admin=await this.access(initData,['super_admin','content_manager','game_manager']);
+  const uniquePlaces=new Set(places.map(x=>x.place));const uniqueTeams=new Set(places.map(x=>x.teamId));
+  if(!places.length||uniquePlaces.size!==places.length||uniqueTeams.size!==places.length) throw new BadRequestException('Har bir jamoaga alohida o‘rin bering.');
+  const {data:answers,error}=await this.supabase.client.from('zakovat_answers').select('team_id,points_awarded').eq('competition_id',competitionId);
+  if(error) throw new Error('Javoblar ballarini yig‘ish amalga oshmadi.');
+  const totals=new Map<string,number>();
+  for(const answer of answers??[]) totals.set(answer.team_id,(totals.get(answer.team_id)??0)+Number(answer.points_awarded??0));
+  const payload=places.map(x=>({teamId:x.teamId,place:x.place,totalPoints:totals.get(x.teamId)??0}));
+  const {data,error:awardError}=await this.supabase.client.rpc('zakovat_award_competition',{p_competition_id:competitionId,p_awarded_by:admin.id,p_results:payload});
+  if(awardError) throw new BadRequestException(awardError.message||'Zakovat natijalarini yakunlash amalga oshmadi.');
+  return award;
+}
+
 }
