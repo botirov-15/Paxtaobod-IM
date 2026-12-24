@@ -637,3 +637,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @keyframes heroImageDrift{from{transform:scale(1)}to{transform:scale(1.045)}}
 @media(max-width:430px){.news-slide{grid-template-columns:1fr}.news-slide-image,.news-slide-visual{height:128px;min-height:128px}.news-slide-visual{gap:4px}.news-slide-visual>span{width:40px;height:40px;border-radius:12px}.news-slide-copy{padding:13px}.news-slide-copy>p{-webkit-line-clamp:4}.home-data-error{align-items:flex-start;flex-direction:column}.home-data-error button{align-self:flex-end}}
 @media(prefers-reduced-motion:reduce){.stitch-hero,.stitch-stats article,.stitch-feature,.stitch-news,.news-slide{animation:none!important}.stitch-hero-image{animation:none!important}.stitch-feature,.news-slider-dots button{transition:none!important}}
+
+
+/* Game manager reward controls */
+.admin-games-list>article{grid-template-columns:40px minmax(0,1fr) auto}
+.admin-game-rewards{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;align-items:end;gap:9px;padding-top:10px;border-top:1px solid #E8E1D1}
+.admin-game-rewards label{display:grid;gap:5px;color:#657066;font:600 10px Inter}
+.admin-game-rewards input{width:100%;min-width:0;height:36px;padding:7px 9px;border:1px solid #D8C69B;border-radius:9px;background:#fff;color:#263B30;font:600 12px Inter}
+.admin-game-rewards button{min-height:36px;padding:0 11px;border:0;border-radius:9px;background:#174B36;color:#F6F3E9;font:700 10px Inter;white-space:nowrap}
+.admin-game-rewards button:disabled{opacity:.55}
+@media(max-width:420px){.admin-game-rewards{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-game-rewards button{grid-column:1/-1}}
