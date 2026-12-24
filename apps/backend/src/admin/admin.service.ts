@@ -307,7 +307,7 @@ async saveZakovatQuestion(initData:string,input:{competitionId?:string;questionI
     const {data:existing,error:existingError}=await table.select('id,sort_order,image_path').eq('id',input.questionId).eq('competition_id',competitionId).maybeSingle();
     if(existingError||!existing) throw new NotFoundException('Savol topilmadi.');
     const {data,error}=await this.supabase.client.from('zakovat_questions').update({
-      question_text:questionText,correct_answer:correctAnswer,time_limit_seconds:time,points,
+      question_text:questionText,correct_answer:correctAnswer,answer_text:correctAnswer,time_limit_seconds:time,points,
       answer_mode:input.answerMode==='exact'?'exact':'manual',
       image_path:input.removeImage?null:(imagePath??existing.image_path),updated_at:new Date().toISOString()
     }).eq('id',input.questionId).select('*').single();
@@ -319,7 +319,7 @@ async saveZakovatQuestion(initData:string,input:{competitionId?:string;questionI
   if((count??0)>=Number(competition.question_count)) throw new BadRequestException('Belgilangan savollar soniga yetdingiz.');
   const {data,error}=await this.supabase.client.from('zakovat_questions').insert({
     competition_id:competitionId,sort_order:(count??0)+1,question_text:questionText,
-    correct_answer:correctAnswer,time_limit_seconds:time,points,
+    correct_answer:correctAnswer,answer_text:correctAnswer,time_limit_seconds:time,points,
     answer_mode:input.answerMode==='exact'?'exact':'manual',image_path:imagePath
   }).select('*').single();
   if(error||!data) throw new Error('Savolni saqlash amalga oshmadi.');
