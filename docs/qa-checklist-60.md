@@ -1,28 +1,28 @@
 # Paxtaobod Mini App — 60 bosqichli tekshiruv rejasi
 
-Holat belgilari: [x] tasdiqlangan, [ ] bajarilmagan, [!] xato aniqlangan. Har bir band real tekshiruvdan keyin yangilanadi.
+Holat belgilari: [x] tekshiruvdan o'tgan, [ ] bajarilmagan, [!] xato yoki bloklovchi masala.
 
 ## 1. Supabase va ma'lumotlar bazasi
 1. [x] Eski bazadan 45 ta public jadval ro'yxati olindi.
 2. [x] 82 ta tashqi kalit bog'lanishi eksport qilindi.
-3. [x] 10 ta qo'shimcha indeks eksport qilindi.
+3. [x] 10 ta mavjud qo'shimcha indeks eksport qilindi.
 4. [x] 13 ta updated_at triggeri va set_updated_at() funksiyasi eksport qilindi.
 5. [x] 7 ta Storage bucket sozlamasi eksport qilindi.
 6. [x] 7 sinf, 6 admin roli, 5 daraja va 8 o'yin seed ma'lumoti eksport qilindi.
 7. [x] Tiklash migratsiyasi GitHub'ga saqlandi: supabase/migrations/20261224070000_restore_platform_schema.sql.
-8. [ ] Yangi Supabase ACTIVE_HEALTHY holatiga kelishi.
-9. [ ] Migratsiyani yangi bazaga qo'llash.
-10. [ ] 45 jadval, 82 FK, indekslar va triggerlarni yangi bazada solishtirish.
-11. [ ] RLS va grantlarni tekshirish.
-12. [ ] Storage bucketlar va fayl ruxsatlarini tekshirish.
+8. [x] Yangi Supabase ACTIVE_HEALTHY holatiga keldi.
+9. [x] Sxema migratsiyasi yangi bazaga muvaffaqiyatli qo'llandi.
+10. [x] Yangi bazada 45 jadval, 82 FK, 13 trigger va 7 bucket tekshirildi.
+11. [x] RLS va grantlar tekshirildi: anon/authenticated SELECT huquqiga ega emas, service_role huquqi bor.
+12. [x] Storage bucket nomlari, maxfiylik va fayl limitlari tekshirildi.
+13. [x] 64 ta indeks yetishmayotgan FK uchun indeks qo'shildi; FK indeks linter ogohlantirishi bartaraf etildi.
 
 ## 2. Vercel va backend
-13. [x] Production bosh sahifa HTTP 200 qaytarishi tekshirildi.
-14. [!] /api/auth/classes hozir HTTP 500 qaytarmoqda.
-15. [!] Backend logida publishable/anon kalit backend secret o'rnida ishlatilayotgani aniqlandi.
-16. [ ] Yangi Supabase URL'ni Vercel Production/Preview muhitlariga qo'yish.
-17. [ ] SUPABASE_SERVICE_ROLE_KEY uchun yangi loyiha sb_secret_ kalitini Vercel'ga maxfiy kiritish.
-18. [ ] Backend health va /api/auth/classes javobini qayta tekshirish.
+14. [x] Production bosh sahifa HTTP 200 qaytarishi tekshirildi.
+15. [!] /api/auth/classes hali HTTP 500: backend publishable/anon kalitni qabul qilmayapti.
+16. [x] SUPABASE_URL Vercel Production/Preview/Development uchun yangi loyiha URL'iga yangilandi.
+17. [ ] SUPABASE_SERVICE_ROLE_KEY o'rniga yangi loyiha sb_secret_ kalitini Vercel'ga maxfiy kiritish.
+18. [ ] Backend health va /api/auth/classes javobini 200 bilan qayta tekshirish.
 19. [ ] Telegram initData imzosini tekshirish.
 20. [ ] Xatoli so'rovlar uchun aniq HTTP status va xavfsiz xabarlarni tekshirish.
 
@@ -31,9 +31,9 @@ Holat belgilari: [x] tasdiqlangan, [ ] bajarilmagan, [!] xato aniqlangan. Har bi
 22. [x] Mini App'ni ochish inline tugmasi qo'shildi.
 23. [x] Foydalanish yo'riqnomasi callback'i qo'shildi.
 24. [x] /open buyrug'i qo'shildi.
-25. [x] Webhook'da qayta urinishga imkon beradigan init xatolik boshqaruvi qo'shildi.
+25. [x] Webhook'da init xatosidan keyin qayta urinish qo'shildi.
 26. [x] Telegram command menu va Mini App chat menu button sozlash kodi qo'shildi.
-27. [ ] Eng so'nggi bot kodi production deploy'da READY bo'lishi.
+27. [x] Bot interfeysi va webhook o'zgarishlari production deploy'da READY bo'ldi.
 28. [ ] Telegram orqali /start va /open amalda tekshirilishi.
 29. [ ] Telegram menyusidagi Mini App tugmasi ochilishi.
 30. [ ] Bot yordam callback'i va /help amalda tekshirilishi.
@@ -79,7 +79,7 @@ Holat belgilari: [x] tasdiqlangan, [ ] bajarilmagan, [!] xato aniqlangan. Har bi
 60. [ ] Supabase issues, Vercel runtime errors va yakuniy regressiya tekshiruvi.
 
 ## Hozirgi bloklovchi masalalar
-- Yangi Supabase loyiha hali COMING_UP holatida; migratsiya qo'llanmagan.
-- Vercel backend kaliti publishable/anon turida; server uchun sb_secret_ kerak.
-- So'nggi Telegram menyu o'zgarishlari deploy navbatida; Telegram ichida hali tasdiqlanmagan.
+- Vercel'dagi SUPABASE_SERVICE_ROLE_KEY qiymati publishable/anon kalit; backend uchun yangi loyiha sb_secret_ kaliti kerak. Kalitni chatga yubormaslik kerak — Supabase Dashboard'dan olib Vercel Environment Variables ichiga maxfiy qo'shiladi.
+- Build auditida 1 critical va 1 low npm vulnerability ko'rinmoqda. NestJS va Vite yangilandi; aniq qolgan paketlar uchun audit tafsiloti chiqarilmoqda.
 - Kitob, test, o'yin, Zakovat va yangiliklar modullari to'liq ishlab turishi hali isbotlanmagan.
+- Eski Supabase loyiha o'chirilmagan, zaxira sifatida INACTIVE holatda saqlanmoqda.
