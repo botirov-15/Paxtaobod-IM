@@ -13,3 +13,7 @@ export async function getPublishedNews(){const r=await fetch(API+'/api/auth/news
 export async function getAdminNews(){return post<SchoolNews[]>('/api/admin/news',{initData:WebApp.initData});}
 export async function createAdminNews(title:string,body:string){return post<SchoolNews>('/api/admin/news/create',{initData:WebApp.initData,title,body});}
 export async function publishAdminNews(newsId:string,published:boolean){return post<Pick<SchoolNews,'id'|'title'|'status'|'published_at'>>('/api/admin/news/publish',{initData:WebApp.initData,newsId,published});}
+
+export interface AdminRegistrationRequest{id:string;first_name:string|null;last_name:string|null;nickname:string|null;class_id:string|null;class_name:string|null;registration_status:string;telegram_username:string|null;created_at:string;}
+export async function getAdminRegistrationRequests(){return post<AdminRegistrationRequest[]>('/api/admin/registration-requests',{initData:WebApp.initData});}
+export async function reviewAdminRegistration(userId:string,decision:'approve'|'reject',reason?:string){return post<{success:true;user:AdminRegistrationRequest}>('/api/admin/registration-requests/review',{initData:WebApp.initData,userId,decision,reason});}
