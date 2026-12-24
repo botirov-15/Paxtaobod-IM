@@ -432,6 +432,15 @@ export class TelegramAuthService {
     if(profileResult.error||!profileResult.data||starsResult.error||attemptsResult.error||gamesResult.error||levelsResult.error||studentsResult.error||adminResult.error||allStarsResult.error||followersResult.error||followingResult.error||friendsResult.error)
       throw new Error('Profil statistikalarini yuklash amalga oshmadi.');
     const profile=profileResult.data;
+    const [achievementsResult,certificatesResult]=await Promise.all([
+      this.supabase.client.from('user_achievements').select('achievement_id,awarded_at').eq('user_id',userId).order('awarded_at',{ascending:false}).limit(50),
+      this.supabase.client.from('certificates').select('id,title,description,pdf_path,issued_at').eq('user_id',userId).is('revoked_at',null).order('issued_at',{ascending:false}).limit(50),
+    ]);
+    if(achievementsResult.error||certificatesResult.error) throw new Error('Yutuqlar va sertifikatlarni yuklash amalga oshmadi.');
+    const achievementIds=(achievementsResult.data??[]).map((x:any)=>x.achievement_id);
+    const achievements=achievementIds.length?await this.supabase.client.from('achievements').select('id,title,description,icon_path').in('id',achievementIds):{data:[],error:null};
+    if(achievements.error) throw new Error('Yutuqlar ma’lumotlarini yuklash amalga oshmadi.');
+    const achievementMap=new Map((achievements.data??[]).map((x:any)=>[x.id,x]));
     const [classResult,testTitlesResult,gameTitlesResult]=await Promise.all([
       profile.class_id?this.supabase.client.from('classes').select('name').eq('id',profile.class_id).maybeSingle():Promise.resolve({data:null,error:null}),
       attemptsResult.data?.length?this.supabase.client.from('tests').select('id,title').in('id',attemptsResult.data.map((x:any)=>x.test_id)):Promise.resolve({data:[],error:null}),
@@ -463,6 +472,8 @@ export class TelegramAuthService {
       tests:{completed:attempts.filter((x:any)=>x.finished_at||x.status==='completed').length,inProgress:attempts.filter((x:any)=>x.status==='in_progress'&&!x.finished_at).map((x:any)=>({id:x.id,title:testNames.get(x.test_id)??'Test',startedAt:x.started_at,score:Number(x.score||0)}))},
       games:{completed:games.filter((x:any)=>x.status==='completed').length,inProgress:games.filter((x:any)=>x.status==='active'||x.status==='waiting').map((x:any)=>({id:x.id,title:gameNames.get(x.game_id)??'O‘yin',startedAt:x.started_at,score:Number(x.score||0)}))},
       starHistory:(starsResult.data??[]).slice(0,30).map((x:any)=>({id:x.id,amount:Number(x.amount),activityType:x.activity_type,reason:x.reason,createdAt:x.created_at})),
+      achievements:(achievementsResult.data??[]).map((x:any)=>({id:x.achievement_id,awardedAt:x.awarded_at,achievement:achievementMap.get(x.achievement_id)??null})),
+      certificates:(certificatesResult.data??[]).map((x:any)=>({id:x.id,title:x.title,description:x.description,pdfPath:x.pdf_path,issuedAt:x.issued_at})),
     };
   }
 
