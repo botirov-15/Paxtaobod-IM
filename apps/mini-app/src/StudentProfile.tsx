@@ -1,11 +1,13 @@
 import {useEffect,useRef,useState} from 'react';
+import StudentPosts from './StudentPosts';
+import StudentSupport from './StudentSupport';
 import type {FormEvent} from 'react';
 import WebApp from '@twa-dev/sdk';
 import {Award,BookOpen,Check,ChevronRight,Gamepad2,MessageCircle,RefreshCw,Search,Send,ShieldCheck,Star,Trophy,UserPlus,Users,LogOut,ArrowLeft,Medal,Pin,WifiOff,ImagePlus,Mic,Square} from 'lucide-react';
 import type {AppUser,StudentProfileSummary,SocialOverview,SocialPerson,ChatMessage,ZakovatOverview,ZakovatTeam} from './lib/api';
 import {getStudentProfile,getSocialOverview,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,openSocialChat,getSocialChatMessages,sendSocialChatMessage,sendSocialChatMedia,getStudentZakovat} from './lib/api';
 
-type View='overview'|'activity'|'friends'|'chats';
+type View='overview'|'activity'|'friends'|'chats'|'posts'|'support';
 export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigate:(tab:'tests'|'games')=>void}){
  const [view,setView]=useState<View>('overview');
  const [profile,setProfile]=useState<StudentProfileSummary|null>(null);
@@ -167,8 +169,10 @@ useEffect(()=>{
     {profile.games.inProgress.map(item=><article key={item.id}><span className="profile-progress-icon"><Gamepad2 size={18}/></span><div><b>{item.title}</b><small>O‘yin · {item.startedAt?fmt(item.startedAt):'Jarayonda'}</small></div><button onClick={()=>onNavigate('games')}>Davom etish</button></article>)}
     {!profile.tests.inProgress.length&&!profile.games.inProgress.length&&<p className="profile-muted-empty">Hozircha davom etayotgan test yoki o‘yin yo‘q.</p>}
    </div>
-   <div className="profile-social-shortcuts"><button onClick={()=>setView('friends')}><Users size={18}/><span><b>Do‘stlar</b><small>{profile.friends} nafar</small></span><ChevronRight/></button><button onClick={()=>setView('chats')}><MessageCircle size={18}/><span><b>Chatlar</b><small>{social?.chats.length??0} ta suhbat</small></span><ChevronRight/></button></div>
+   <div className="profile-social-shortcuts"><button onClick={()=>setView('friends')}><Users size={18}/><span><b>Do‘stlar</b><small>{profile.friends} nafar</small></span><ChevronRight/></button><button onClick={()=>setView('chats')}><MessageCircle size={18}/><span><b>Chatlar</b><small>{social?.chats.length??0} ta suhbat</small></span><ChevronRight/></button></div><div className="profile-social-shortcuts"><button onClick={()=>setView('posts')}><ImagePlus size={18}/><span><b>Ijodiy postlarim</b><small>Rasm va yangilik ulashing</small></span><ChevronRight/></button><button onClick={()=>setView('support')}><ShieldCheck size={18}/><span><b>Administratorga yozish</b><small>Maxfiy murojaat</small></span><ChevronRight/></button></div>
   </>}
+  {view==='posts'&&<StudentPosts userId={user.id} onBack={()=>setView('overview')}/>}
+  {view==='support'&&<StudentSupport onBack={()=>setView('overview')}/>}
   {view==='activity'&&profile&&<>
    <div className="profile-section-heading"><div><small>SHAXSIY NATIJALAR</small><h2>Faollik tarixi</h2></div><button onClick={()=>void refresh()} aria-label="Yangilash"><RefreshCw size={16}/></button></div>
    <div className="profile-detail-card profile-activity-summary"><div><span>Yakunlangan testlar</span><b>{profile.tests.completed}</b></div><div><span>Yakunlangan o‘yinlar</span><b>{profile.games.completed}</b></div><div><span>O‘qilgan kitoblar</span><b>{profile.booksRead}</b></div><div><span>Jami yulduzlar</span><b>{profile.totalStars}</b></div><div><span>Maktabdagi o‘rin</span><b>#{profile.schoolRank}</b></div></div>
