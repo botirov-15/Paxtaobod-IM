@@ -5,10 +5,14 @@ async publishNews(initData:string,id:string,published:boolean){await this.access
 
 async registrationRequests(initData:string){
   await this.access(initData,['super_admin','student_manager']);
-  const {data,error}=await this.supabase.client.from('app_users')
+  const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
+  if(adminError) throw new Error('Administrator hisoblarini tekshirish amalga oshmadi.');
+  const adminIds=(adminAccounts??[]).map(account=>account.user_id).filter(Boolean);
+  let query=this.supabase.client.from('app_users')
     .select('id,first_name,last_name,nickname,class_id,registration_status,created_at,telegram_username')
-    .eq('registration_status','registration_pending')
-    .order('created_at',{ascending:true}).limit(200);
+    .eq('registration_status','registration_pending').order('created_at',{ascending:true}).limit(200);
+  if(adminIds.length) query=query.not('id','in','('+adminIds.join(',')+')');
+  const {data,error}=await query;
   if(error) throw new Error('Ro‘yxatdan o‘tish arizalarini yuklash amalga oshmadi.');
   const {data:classes,error:classError}=await this.supabase.client.from('classes').select('id,name');
   if(classError) throw new Error('Sinflar ro‘yxatini yuklash amalga oshmadi.');
