@@ -208,13 +208,37 @@ export class TelegramAuthService {
       .select('id,title,author,description,cover_path,pdf_path,published_at,subjects(name)')
       .eq('status','published').order('published_at',{ascending:false}).limit(100);
     if(error) throw new Error('Kutubxonani yuklash amalga oshmadi.');
+    const progressResult=auth.user.role==='student'?await this.supabase.client.from('book_progress').select('book_id,status,started_at,completed_at').eq('user_id',auth.user.id):{data:[],error:null};
+    if(progressResult.error)throw new Error('Kitob mutolaa holatini yuklash amalga oshmadi.');
+    const progressMap=new Map((progressResult.data??[]).map((item:any)=>[item.book_id,item]));
     const result=await Promise.all((books??[]).map(async book=>{
       const {data:signed,error:signedError}=await this.supabase.client.storage
         .from('school-books').createSignedUrl(book.pdf_path,3600);
+      const progress:any=progressMap.get(book.id);
       return {id:book.id,title:book.title,author:book.author,description:book.description,
-        coverPath:book.cover_path,subject:book.subjects,pdfUrl:signedError?null:signed?.signedUrl??null};
+        coverPath:book.cover_path,subject:book.subjects,pdfUrl:signedError?null:signed?.signedUrl??null,
+        readingRewardStars:Number((book as any).reading_reward_stars??5),readingStatus:progress?.status??null,readingStartedAt:progress?.started_at??null};
     }));
     return result;
+  }
+
+  async startBookReading(initData:string,bookId:string){
+    const user=await this.requireStudent(initData);if(!bookId)throw new BadRequestException('Kitob tanlanmagan.');
+    const {data:book,error:bookError}=await this.supabase.client.from('books').select('id,pdf_path,status').eq('id',bookId).eq('status','published').maybeSingle();
+    if(bookError||!book)throw new NotFoundException('E’lon qilingan kitob topilmadi.');
+    const {data:existing,error:progressError}=await this.supabase.client.from('book_progress').select('status,started_at').eq('user_id',user.id).eq('book_id',bookId).maybeSingle();
+    if(progressError)throw new Error('Mutolaa holatini tekshirish amalga oshmadi.');
+    if(!existing){const {error}=await this.supabase.client.from('book_progress').insert({user_id:user.id,book_id:bookId,current_page:1,status:'reading'});if(error)throw new Error('Kitob mutolaasini boshlash amalga oshmadi.');}
+    const {data:signed,error:signedError}=await this.supabase.client.storage.from('school-books').createSignedUrl(book.pdf_path,3600);
+    if(signedError||!signed?.signedUrl)throw new Error('PDF havolasini yaratish amalga oshmadi.');
+    return {bookId,pdfUrl:signed.signedUrl,startedAt:existing?.started_at??new Date().toISOString(),alreadyCompleted:existing?.status==='completed'};
+  }
+
+  async completeBookReading(initData:string,bookId:string){
+    const user=await this.requireStudent(initData);if(!bookId)throw new BadRequestException('Kitob tanlanmagan.');
+    const {data,error}=await this.supabase.client.rpc('complete_book_reading',{p_user_id:user.id,p_book_id:bookId});
+    if(error)throw new BadRequestException(error.message||'Kitob mutolaasini yakunlash amalga oshmadi.');
+    return {success:true,stars:Number(data??0),bookId};
   }
 
   async listPublishedTests(initData:string) {
