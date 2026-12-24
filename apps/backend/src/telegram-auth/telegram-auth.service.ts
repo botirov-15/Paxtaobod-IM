@@ -123,6 +123,10 @@ export class TelegramAuthService {
       return {status:'restricted',message:'Hisobingizda administrator ruxsatini so‘rash cheklangan.'};
     const role=await this.getPrimaryRole(user.id);
     if(role!=='student') return {status:'approved',role};
+    const {data:account,error:accountError}=await this.supabase.client.from('admin_accounts')
+      .select('status').eq('user_id',user.id).order('updated_at',{ascending:false}).limit(1).maybeSingle();
+    if(accountError) throw new Error('Administrator hisob holatini tekshirish amalga oshmadi.');
+    if(account?.status==='revoked') return {status:'revoked',message:'Administrator vakolatingiz bekor qilingan. Maktab bosh administratori bilan bog‘laning.'};
     const {data:request,error:requestError}=await this.supabase.client.from('admin_access_requests')
       .select('id,status,message,created_at').eq('user_id',user.id)
       .order('created_at',{ascending:false}).limit(1).maybeSingle();
@@ -139,6 +143,8 @@ export class TelegramAuthService {
       throw new ForbiddenException('Hisobingiz administrator ruxsatini so‘rash uchun cheklangan.');
     const role=await this.getPrimaryRole(user.id);
     if(role!=='student') throw new ConflictException('Hisobingizda administrator ruxsati allaqachon mavjud.');
+    const {data:revokedAccount}=await this.supabase.client.from('admin_accounts').select('status').eq('user_id',user.id).eq('status','revoked').limit(1).maybeSingle();
+    if(revokedAccount) throw new ForbiddenException('Administrator vakolatingiz bekor qilingan. Bosh administrator bilan bog‘laning.');
     const {data:pending,error:pendingError}=await this.supabase.client.from('admin_access_requests')
       .select('id,status').eq('user_id',user.id).eq('status','pending').limit(1).maybeSingle();
     if(pendingError) throw new Error('Mavjud administrator so‘rovini tekshirish amalga oshmadi.');
