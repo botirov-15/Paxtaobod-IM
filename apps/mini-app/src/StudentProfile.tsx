@@ -105,6 +105,7 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
     <article><span><BookOpen size={17}/></span><b>{profile.tests.completed}</b><small>Yakunlangan test</small></article>
     <article><span><Gamepad2 size={17}/></span><b>{profile.games.completed}</b><small>Yakunlangan o‘yin</small></article>
    </div>
+   <div className="profile-follow-stats"><article><b>{profile.followers}</b><small>Kuzatuvchilar</small></article><article><b>{profile.following}</b><small>Kuzatilmoqda</small></article><article><b>{profile.friends}</b><small>Do‘stlar</small></article></div>
    <button type="button" className="profile-stat-expand" onClick={()=>setDetails(!details)}>{details?'Statistikani yopish':'Batafsil statistikani ko‘rish'} <ChevronRight size={17} className={details?'rotate':''}/></button>
    {details&&<div className="profile-detail-card">
     <div><span>O‘quvchilar orasidagi o‘rin</span><b>#{profile.schoolRank} / {profile.totalStudents}</b></div>
