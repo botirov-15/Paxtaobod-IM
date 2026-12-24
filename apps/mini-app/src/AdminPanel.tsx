@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { AdminOverview, AdminStudent, AdminClass, AdminRegistrationRequest, AdminAccessRequest, AdminRoleOption, AdminGame, AdminBook, SchoolNews } from './lib/api';
+import type { AdminOverview, AdminStudent, AdminClass, AdminRegistrationRequest, AdminAccessRequest, AdminRoleOption, AdminGame, AdminBook, SchoolNews, AppUser } from './lib/api';
 import {
   Activity, BookOpen, Brain, ChartNoAxesCombined, CheckCircle2, ChevronRight,
   ClipboardList, FileImage, Gamepad2, GraduationCap, LayoutDashboard, LoaderCircle,
-  Newspaper, Plus, RefreshCw, Search, Settings2, ShieldCheck, Users,
+  Newspaper, Plus, RefreshCw, Search, Settings2, ShieldCheck, Users, LogOut, UserRound, Award, Star,
   XCircle
 } from 'lucide-react';
 import {
@@ -12,7 +12,7 @@ import {
   toggleAdminClass, getAdminNews, createAdminNews, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, updateAdminGameRewards, getAdminBooks, createAdminBook, publishAdminBook
 } from './lib/api';
 
-type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' | 'zakovat' | 'games' | 'moderation' | 'analytics' | 'admins' | 'media' | 'settings';
+type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' | 'zakovat' | 'games' | 'moderation' | 'analytics' | 'admins' | 'media' | 'settings' | 'profile';
 
 const navigation: { id: Section; label: string; group: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Boshqaruv paneli', group: 'ASOSIY', icon: LayoutDashboard },
@@ -27,20 +27,21 @@ const navigation: { id: Section; label: string; group: string; icon: typeof Layo
   { id: 'admins', label: 'Administratorlar', group: 'TIZIM', icon: ShieldCheck },
   { id: 'media', label: 'Fayllar va media', group: 'TIZIM', icon: FileImage },
   { id: 'settings', label: 'Tizim sozlamalari', group: 'TIZIM', icon: Settings2 },
+  { id: 'profile', label: 'Mening profilim', group: 'TIZIM', icon: UserRound },
 ];
 
 const labels: Record<Section, string> = {
   overview: 'Boshqaruv paneli', students: 'O‘quvchilar', registration: 'Ro‘yxatdan o‘tish arizalari', classes: 'Sinflar va fanlar',
   content: 'Kontent boshqaruvi', zakovat: 'Zakovat va yutuqlar', games: 'O‘yinlar boshqaruvi',
   moderation: 'Moderatsiya', analytics: 'Statistika va tahlil', admins: 'Administratorlar',
-  media: 'Fayllar va media', settings: 'Tizim sozlamalari'
+  media: 'Fayllar va media', settings: 'Tizim sozlamalari', profile: 'Administrator profili'
 };
 
 function EmptyState({ title, text }: { title: string; text: string }) {
   return <div className="admin-empty-state"><span><Activity size={22}/></span><b>{title}</b><p>{text}</p></div>;
 }
 
-export default function AdminPanel({ role }: { role: string }) {
+export default function AdminPanel({ role, currentUser, onLogout }: { role: string; currentUser: AppUser|null; onLogout:()=>void }) {
   const [section, setSection] = useState<Section>('overview');
   const [stats, setStats] = useState<AdminOverview | null>(null);
   const [students, setStudents] = useState<AdminStudent[]>([]);
@@ -236,13 +237,13 @@ export default function AdminPanel({ role }: { role: string }) {
           })}
         </div>)}
       </nav>
-      <div className="admin-sidebar-footer"><span className="admin-online-dot"/><span><b>Tizim faol</b><small>Himoyalangan boshqaruv</small></span></div>
+      <button type="button" className="admin-sidebar-footer admin-profile-shortcut" onClick={()=>setSection('profile')}><span className="admin-profile-mini"><UserRound size={17}/></span><span><b>{[currentUser?.firstName,currentUser?.lastName].filter(Boolean).join(' ')||'Administrator'}</b><small>Mening profilim</small></span><ChevronRight size={15}/></button>
     </aside>
 
     <main className="admin-main">
       <header className="admin-topbar">
         <div><small>PAXTAOBOD / ADMIN</small><b>{labels[section]}</b></div>
-        <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span><button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button><a className="admin-exit" href="/">Chiqish</a></div>
+        <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span><button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button><button className="admin-exit" type="button" onClick={onLogout}><LogOut size={14}/> Chiqish</button></div>
       </header>
 
       <div className="admin-content">
@@ -250,6 +251,17 @@ export default function AdminPanel({ role }: { role: string }) {
         {error && <div className="admin-alert error"><XCircle size={17}/>{error}</div>}
         {notice && <div className="admin-alert success"><CheckCircle2 size={17}/>{notice}</div>}
 
+        {section === 'profile' && <section className="admin-panel-card admin-own-profile">
+          <div className="admin-own-profile-hero"><span><UserRound size={30}/></span><div><small>SHAXSIY ADMINISTRATOR KABINETI</small><h2>{[currentUser?.firstName,currentUser?.lastName].filter(Boolean).join(' ')||'Administrator'}</h2><p>@{currentUser?.nickname||'telegram-admin'} · {role.replaceAll('_',' ')}</p></div><ShieldCheck size={24}/></div>
+          <div className="admin-own-profile-grid">
+            <article><small>Hisob turi</small><b>Administrator</b></article>
+            <article><small>Ruxsat darajasi</small><b>{role.replaceAll('_',' ')}</b></article>
+            <article><small>Telegram profili</small><b>{currentUser?.firstName||'Ulangan'}</b></article>
+            <article><small>Hisob holati</small><b className="profile-active">Faol</b></article>
+          </div>
+          <div className="admin-own-profile-note"><Award size={18}/><span>Administrator amallari rol va ruxsatlar asosida serverda tekshiriladi. Sessiya muddati tugaganda qayta kirish talab qilinadi.</span></div>
+          <button type="button" className="admin-own-logout" onClick={onLogout}><LogOut size={16}/> Administrator hisobidan chiqish</button>
+        </section>}
         {section === 'overview' && <>
           <div className="admin-welcome"><div><small>UMUMIY HOLAT</small><h2>Xush kelibsiz!</h2><p>Platformadagi asosiy ko‘rsatkichlar bir joyda.</p></div><div className="admin-welcome-icon"><GraduationCap size={62}/></div></div>
           <div className="admin-kpi-grid">{statCards.map(({key,label,icon:Icon}) => <article className="admin-kpi" key={key}><span><Icon size={18}/></span><b>{stats ? stats[key] : '—'}</b><small>{label}</small></article>)}</div>
@@ -258,7 +270,7 @@ export default function AdminPanel({ role }: { role: string }) {
           </div></section><section className="admin-panel-card"><div className="admin-panel-heading"><div><small>TIZIM HOLATI</small><h2>Faollik</h2></div></div><div className="admin-health"><span><CheckCircle2 size={18}/></span><div><b>Administrator paneli faol</b><small>Ma’lumotlar bazasi bilan ulanish tekshirildi.</small></div></div><div className="admin-health"><span><ShieldCheck size={18}/></span><div><b>Ruxsatlar tekshirilmoqda</b><small>Har bir amal server tomonda tasdiqlanadi.</small></div></div></section></div>
         </>}
 
-        {section === 'students' && canManage && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>O‘QUVCHI MA’LUMOTLARI</small><h2>O‘quvchilar ro‘yxati</h2></div><span className="admin-count">{students.length} ta natija</span></div><form className="admin-search" onSubmit={e=>{e.preventDefault();setQuery(search.trim());}}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Ism, familiya yoki nickname"/><button type="submit">Qidirish</button></form><div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>O‘QUVCHI</th><th>NICKNAME</th><th>SINF</th><th>RO‘YXATDAN O‘TISH</th><th>QO‘SHILGAN SANA</th></tr></thead><tbody>{students.map(s=><tr key={s.id}><td><b>{[s.first_name,s.last_name].filter(Boolean).join(' ')||'Profil to‘ldirilmagan'}</b></td><td>@{s.nickname??'—'}</td><td>{s.class_name??'—'}</td><td><span className={'admin-status '+(s.registration_status==='profile_completed'?'complete':s.registration_status==='registration_rejected'?'rejected':'waiting')}>{s.registration_status==='profile_completed'?'Tasdiqlangan':s.registration_status==='registration_rejected'?'Rad etilgan':s.registration_status==='registration_pending'?'Kutilmoqda':'Profil to‘ldirilmagan'}</span></td><td>{new Date(s.created_at).toLocaleDateString('uz-UZ')}</td></tr>)}</tbody></table>{!students.length&&<EmptyState title="O‘quvchilar topilmadi" text="Qidiruv shartini o‘zgartiring yoki yangi o‘quvchilar ro‘yxatdan o‘tishini kuting."/>}</div></section>}
+        {section === 'students' && canManage && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>O‘QUVCHI MA’LUMOTLARI</small><h2>O‘quvchilar ro‘yxati</h2></div><span className="admin-count">{students.length} ta natija</span></div><form className="admin-search" onSubmit={e=>{e.preventDefault();setQuery(search.trim());}}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Ism, familiya yoki nickname"/><button type="submit">Qidirish</button></form><div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>O‘QUVCHI</th><th>NICKNAME</th><th>SINF</th><th>YULDUZ</th><th>DARAJA</th><th>UMUMIY O‘RIN</th><th>TEST / O‘YIN</th><th>RO‘YXATDAN O‘TISH</th><th>QO‘SHILGAN SANA</th></tr></thead><tbody>{students.map(s=><tr key={s.id}><td><b>{[s.first_name,s.last_name].filter(Boolean).join(' ')||'Profil to‘ldirilmagan'}</b></td><td>@{s.nickname??'—'}</td><td>{s.class_name??'—'}</td><td><b className="admin-student-stars"><Star size={13}/>{s.stars.toLocaleString('uz-UZ')}</b></td><td>{s.level}</td><td><b>#{s.rank}</b></td><td>{s.completed_tests} / {s.completed_games}</td><td><span className={'admin-status '+(s.registration_status==='profile_completed'?'complete':s.registration_status==='registration_rejected'?'rejected':'waiting')}>{s.registration_status==='profile_completed'?'Tasdiqlangan':s.registration_status==='registration_rejected'?'Rad etilgan':s.registration_status==='registration_pending'?'Kutilmoqda':'Profil to‘ldirilmagan'}</span></td><td>{new Date(s.created_at).toLocaleDateString('uz-UZ')}</td></tr>)}</tbody></table>{!students.length&&<EmptyState title="O‘quvchilar topilmadi" text="Qidiruv shartini o‘zgartiring yoki yangi o‘quvchilar ro‘yxatdan o‘tishini kuting."/>}</div></section>}
 
         {section === 'games' && canManageGames && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>{games.length} TA O‘YIN KATALOGI</small><h2>O‘yinlarni boshqarish</h2></div><span className="admin-count">{games.filter(game=>game.is_enabled).length} ta faol</span></div><div className="admin-games-list">{games.map(game=><article key={game.id}><div className="admin-game-symbol"><Gamepad2 size={19}/></div><div><b>{game.title}</b><small>{game.description||game.code}</small><code>{game.code}</code></div><button type="button" disabled={busy} className={'admin-status-button '+(game.is_enabled?'on':'off')} onClick={()=>void changeGame(game)}>{game.is_enabled?'Faol':'Nofaol'}</button><form className="admin-game-rewards" onSubmit={e=>void saveGameRewards(game,e)}><label>Eng ko‘p yulduz<input name="baseStars" type="number" min="0" max="20" step="1" defaultValue={Number(game.reward_config?.base_stars??10)} disabled={busy}/></label><label>Minimal natija (%)<input name="minimumScore" type="number" min="0" max="100" step="1" defaultValue={Number(game.reward_config?.minimum_score??0)} disabled={busy}/></label><button type="submit" disabled={busy}>Mukofotni saqlash</button></form></article>)}</div></section>}
         {section === 'games' && !canManageGames && <EmptyState title="Ruxsat yetarli emas" text="O‘yinlarni boshqarish uchun Super Admin yoki Game Manager roli kerak."/>}
