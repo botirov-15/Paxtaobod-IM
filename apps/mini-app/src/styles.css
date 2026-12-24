@@ -497,3 +497,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .admin-books-list>article>div{display:grid;gap:5px}
 .admin-books-list b{color:#174B36;font:700 12px Manrope}
 .admin-books-list small{color:#657066;font:400 10px Inter}
+
+.student-books-list{display:grid;gap:12px}
+.student-book-card{display:grid;grid-template-columns:66px minmax(0,1fr);gap:13px;padding:14px;border:1px solid #D8C69B;border-radius:15px;background:#fff}
+.student-book-cover{width:66px;min-height:88px;display:grid;place-items:center;border-radius:10px;background:linear-gradient(145deg,#174B36,#2E6B4E);color:#F6F3E9}
+.student-book-card>div:nth-child(2){display:grid;align-content:start;gap:5px}
+.student-book-card small{color:#92733B;font:700 9px Inter;text-transform:uppercase}
+.student-book-card b{color:#174B36;font:700 14px/1.35 Manrope}
+.student-book-card span{color:#657066;font:500 10px Inter}
+.student-book-card p{margin:2px 0;color:#657066;font:400 11px/1.5 Inter}
+.student-book-card a{display:inline-flex;align-items:center;gap:6px;justify-self:start;margin-top:5px;padding:8px 11px;border-radius:9px;background:#174B36;color:#F6F3E9;text-decoration:none;font:700 10px Inter}
+.student-book-card .book-link-error{color:#9B3535;text-transform:none}
