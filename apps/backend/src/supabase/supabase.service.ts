@@ -23,19 +23,34 @@ export class SupabaseService implements OnModuleInit {
 
   onModuleInit() {
     const url = process.env.SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+    const candidates = [
+      process.env.SUPABASE_SERVICE_ROLE_KEY,
+      process.env.SUPABASE_SECRET_KEY,
+    ].filter((value): value is string => Boolean(value));
 
-    if (!url || !key) {
-      throw new Error('SUPABASE_URL va backend uchun SUPABASE_SECRET_KEY sozlanishi kerak.');
+    if (!url || candidates.length === 0) {
+      throw new Error('SUPABASE_URL va backend uchun SUPABASE_SERVICE_ROLE_KEY yoki SUPABASE_SECRET_KEY sozlanishi kerak.');
+    }
+
+    // Prefer any valid server credential instead of failing because the first
+    // configured variable contains an obsolete anon/publishable key.
+    const key = candidates.find((candidate) => {
+      const candidateType = getCredentialType(candidate);
+      return candidateType.type === 'secret-api-key' ||
+        (candidateType.type === 'legacy-jwt' && candidateType.role === 'service_role');
+    });
+
+    if (!key) {
+      if (candidates.some((candidate) => {
+        const candidateType = getCredentialType(candidate);
+        return candidateType.role === 'anon' || candidateType.type === 'publishable-api-key';
+      })) {
+        throw new Error('Supabase backend kaliti noto‘g‘ri: publishable/anon kalit berilgan. Backend uchun sb_secret_ yoki service_role kalitini kiriting.');
+      }
+      throw new Error('Supabase backend kalit turi aniqlanmadi yoki service_role emas. Vercel muhit o‘zgaruvchilarini tekshiring.');
     }
 
     const credential = getCredentialType(key);
-    if (credential.role === 'anon' || credential.type === 'publishable-api-key') {
-      throw new Error('Supabase backend kaliti noto‘g‘ri: publishable/anon kalit berilgan. Backend uchun sb_secret_ yoki service_role kalitini kiriting.');
-    }
-    if (credential.type === 'unrecognized' || (credential.type === 'legacy-jwt' && credential.role !== 'service_role')) {
-      throw new Error('Supabase backend kalit turi aniqlanmadi yoki service_role emas. Vercel muhit o‘zgaruvchisini tekshiring.');
-    }
 
     // Log only the credential class, never the key or any part of its value.
     console.info('Supabase backend credential type:', credential.type);
