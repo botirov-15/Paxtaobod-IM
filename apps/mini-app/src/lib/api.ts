@@ -18,7 +18,7 @@ export interface AdminRegistrationRequest{id:string;first_name:string|null;last_
 export async function getAdminRegistrationRequests(){return post<AdminRegistrationRequest[]>('/api/admin/registration-requests',{initData:WebApp.initData});}
 export async function reviewAdminRegistration(userId:string,decision:'approve'|'reject',reason?:string){return post<{success:true;user:AdminRegistrationRequest}>('/api/admin/registration-requests/review',{initData:WebApp.initData,userId,decision,reason});}
 
-export interface AdminAccessStatus{status:'none'|'pending'|'approved'|'rejected'|'restricted';requestId?:string|null;message?:string|null;role?:string;}
+export interface AdminAccessStatus{status:'none'|'pending'|'approved'|'rejected'|'restricted'|'revoked';requestId?:string|null;message?:string|null;role?:string;}
 export async function getAdminAccessStatus(){return post<AdminAccessStatus>('/api/auth/admin-access/status',{initData:WebApp.initData});}
 export async function requestAdminAccess(){return post<{success:true;status:'pending';requestId:string}>('/api/auth/admin-access/request',{initData:WebApp.initData});}
 export interface AdminAccessRequest{id:string;user_id:string;message:string|null;status:string;created_at:string;user:{id:string;first_name:string|null;last_name:string|null;nickname:string|null;telegram_username:string|null}|null;}
