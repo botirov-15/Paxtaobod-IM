@@ -269,8 +269,8 @@ export class TelegramAuthService {
     let query=this.supabase.client.from('tests')
       .select('id,title,description,difficulty,duration_seconds,reward_stars,subject_id,class_id,available_from,available_until,allow_retry,show_answers_after_finish,subjects(name)')
       .eq('status','published').order('created_at',{ascending:false}).limit(50);
-    if(auth.user.classId) query=query.or('class_id.is.null,class_id.eq.'+auth.user.classId);
-    else query=query.is('class_id',null);
+    if(!auth.user.classId) throw new ForbiddenException('Profilingizga sinf biriktirilmagan. Administrator bilan bog‘laning.');
+    query=query.eq('class_id',auth.user.classId);
     const {data,error}=await query;
     if(error) throw new Error('Faol testlarni yuklash amalga oshmadi.');
     const now=Date.now();
@@ -288,7 +288,7 @@ export class TelegramAuthService {
       .select('id,class_id,allow_retry,available_from,available_until,status')
       .eq('id',testId).eq('status','published').maybeSingle();
     if(testError||!test) throw new NotFoundException('Faol test topilmadi.');
-    if(test.class_id&&test.class_id!==auth.user.classId) throw new ForbiddenException('Bu test sizning sinfingiz uchun emas.');
+    if(!auth.user.classId||test.class_id!==auth.user.classId) throw new ForbiddenException('Bu test sizning sinfingiz uchun emas.');
     const now=Date.now();
     if(test.available_from&&new Date(test.available_from).getTime()>now) throw new ForbiddenException('Test hali boshlanmagan.');
     if(test.available_until&&new Date(test.available_until).getTime()<now) throw new ForbiddenException('Test muddati tugagan.');
