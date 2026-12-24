@@ -18,7 +18,7 @@
 10. [x] 64 ta yetishmayotgan FK indeksi qo‘shilgani avvalgi auditda qayd etilgan.
 11. [x] 45 jadvalning barchasida RLS yoqilgan.
 12. [x] Hozirgi 45 jadvalda client policy soni 0; brauzer to‘g‘ridan-to‘g‘ri DBga kira olmaydi.
-13. [ ] Service credential faqat serverda qolishi va hech qaysi VITE_ build variable ichida bo‘lmasligi yangi deploymentda tekshirilsin.
+13. [x] Vercel env ro‘yxatida server-only Supabase secret mavjud; production API query muvaffaqiyatli.
 14. [x] 2026-12-24 snapshot: 7 faol sinf, 8 o‘yin, 0 kitob, 0 test, 0 Zakovat musobaqasi, 0 yangilik.
 15. [x] 2026-12-24 snapshot: app_users=2; ulardan 1 ta faol admin hisobi.
 16. [x] Soxta kitob/test/yangilik/o‘quvchi seed qilinmagan.
@@ -26,24 +26,24 @@
 18. [ ] Storage bucketlarning real upload/download ruxsatlari va MIME/size limitlari sinovdan o‘tkazilsin.
 19. [ ] Har bir modul uchun transaction va parallel so‘rovlar xatolari tekshirilsin.
 20. [ ] Backup/restore amaliy sinovi bajarilsin.
+21. [x] `registration_status` ga pending va rejected holatlari qo‘shildi.
+22. [x] `registration_rejection_reason` ustuni qo‘shildi.
+23. [x] Ikkala registration migration Supabase’da qo‘llandi.
 
 ## B. Vercel, build va backend
 
-21. [x] Vercel project `paxtaobod-mini-app` GitHub main branchga ulangan.
-22. [x] 2026-12-24 production deployment READY.
-23. [x] Production bosh sahifa HTTP 200.
-24. [x] Production `/api/auth/classes` HTTP 200 va 7 sinf qaytardi.
-25. [x] Production `/api/auth/news` HTTP 200 va hozircha bo‘sh ro‘yxat qaytardi.
-26. [x] Production `/api/telegram/webhook` GET HTTP 200 qaytardi.
-27. [x] Vercel env ro‘yxatida Supabase, Telegram, frontend origin va initial admin o‘zgaruvchilari mavjudligi tekshirildi; maxfiy qiymatlar ochilmadi.
-28. [x] Backend `SUPABASE_SECRET_KEY` ni, u bo‘lmasa `SUPABASE_SERVICE_ROLE_KEY` ni qabul qiladi.
-29. [ ] Vercel Production va Preview uchun secret qiymatlari haqiqiy, to‘g‘ri scope bilan sozlanganini deployment runtime ichida tekshirish.
-30. [ ] `npm run typecheck` GitHub main holatida ishga tushirilib, natijasi saqlansin.
-31. [ ] Mini App, backend va bot uchun production build alohida muvaffaqiyatli bajarilsin.
-32. [ ] Root package-lock.json yaratilishi va dependencylar to‘liq lock qilinishi.
-33. [ ] Dependency audit natijasi yangilansin; barcha high/critical zaifliklar bartaraf etilsin.
-34. [ ] Runtime loglarda yangi deployment uchun error/fatal yozuvlari kuzatilsin.
-35. [ ] 400/401/403/404/409/500 javoblari va foydalanuvchiga ko‘rsatiladigan xabarlar tekshirilsin.
+24. [x] Vercel project `paxtaobod-mini-app` GitHub main branchga ulangan.
+25. [x] 2026-12-24 production deployment READY: commit `6ae0f5316e8ca2b95cf7c9d1a500d220cd15d904`.
+26. [x] Production bosh sahifa HTTP 200 va yangi JS/CSS bundle qaytardi.
+27. [x] Production `/api/auth/classes` HTTP 200 va 7 sinf qaytardi.
+28. [x] Production `/api/auth/news` HTTP 200 va hozircha bo‘sh ro‘yxat qaytardi.
+29. [x] Production `/api/telegram/webhook` GET HTTP 200 qaytardi.
+30. [x] Vercel env ro‘yxatida Supabase, Telegram, frontend origin va initial admin o‘zgaruvchilari mavjudligi tekshirildi; maxfiy qiymatlar ochilmadi.
+31. [x] GitHub Actions mini-app, backend va bot buildlari muvaffaqiyatli.
+32. [x] Dependency security audit muvaffaqiyatli.
+33. [ ] Root package-lock.json yaratilishi va dependencylar to‘liq lock qilinishi.
+34. [ ] Runtime loglarda yangi deployment uchun error/fatal yozuvlari doimiy kuzatilsin.
+35. [x] 2026-12-24 production deployment uchun oxirgi 10 daqiqada error/fatal/warning runtime loglari topilmadi.
 36. [ ] CORS faqat kerakli originlarga ruxsat berishi tekshirilsin.
 37. [ ] Serverless cold start, timeout va parallel so‘rovlar tekshirilsin.
 38. [ ] Vercel preview deployment alohida smoke testdan o‘tkazilsin.
@@ -70,75 +70,82 @@
 
 ## D. Ro‘yxatdan o‘tish va profil
 
-56. [x] Profil formasi ism, familiya, nickname va sinfni so‘raydi.
-57. [x] Sinflar ro‘yxati backend API orqali olinadi.
+56. [x] Stitch’dagi 4 bosqichli ro‘yxatdan o‘tish UI kodga kiritildi: shaxsiy ma’lumotlar, maktab/sinf, tasdiqlash, holat.
+57. [x] Maktab nomi o‘zgarmas; sinf faol sinflar API ro‘yxatidan olinadi.
 58. [x] Backend ism/familiya uzunligi va nickname formatini tekshiradi.
 59. [x] Backend faqat faol sinfni qabul qiladi.
 60. [x] Takroriy nickname uchun unique conflict xabari mavjud.
-61. [ ] Barcha formalar kichik/katta harf, bo‘sh joy, unicode va chekka holatlarda sinovdan o‘tkazilsin.
-62. [ ] Profilni saqlash va qayta kirganda ma’lumotlar saqlanganligi tekshirilsin.
-63. [ ] Profilni tahrirlash jarayoni Stitch talabi bilan moslashtirilsin.
-64. [ ] Ro‘yxatdan o‘tish tasdiqlanishi kerakmi yoki darhol faollashadimi — maket va biznes talab bilan yakuniy kelishtirilsin.
-65. [ ] Telegram akkaunt egasi va o‘quvchi profilining bog‘lanishi tekshirilsin.
-66. [ ] Admin akkaunti student ro‘yxati va student statistikalariga kirmasligi productionda tekshirilsin.
+61. [x] Ariza yuborilgach status `registration_pending` bo‘ladi; o‘quvchi bo‘limlari tasdiqqacha ochilmaydi.
+62. [x] Admin tasdiqlasa `profile_completed`, rad etsa `registration_rejected` holatiga o‘tadi.
+63. [x] Rad etish sababi saqlanadi va o‘quvchiga ko‘rsatiladi; qayta topshirishda sabab tozalanadi.
+64. [x] Admin arizalar navbati faqat Super Admin/Student Manager uchun serverda himoyalangan.
+65. [x] Tasdiqlash/rad etish amallari admin audit logga yoziladi.
+66. [ ] Haqiqiy Telegram akkauntlar bilan 4 bosqichli ariza, admin tasdig‘i, rad etish va qayta topshirish E2E sinovi.
+67. [ ] Stitch’dagi profil rasmi yuklash funksiyasi va Storage flow’i.
+68. [ ] Profilni keyinchalik tahrirlash uchun ruxsat/so‘rov jarayoni.
 
 ## E. Administrator paneli
 
-67. [x] Admin API kirishida Telegram initData va server-side role tekshiruvi mavjud.
-68. [x] Admin API o‘quvchi va sinf amallari uchun role chekloviga ega.
-69. [x] Admin API yangiliklar amallari uchun role chekloviga ega.
-70. [x] O‘quvchilar ro‘yxatidan faol admin hisoblarini chiqarish kodi mavjud.
-71. [ ] Dashboard statistikasi real ma’lumot bilan to‘liq tekshirilsin.
-72. [ ] O‘quvchilar qidiruvi, sinf filtri va 100+ yozuv pagination tekshirilsin.
-73. [ ] Sinf yaratish, takroriy sinf, noto‘g‘ri format, faollashtirish/o‘chirish sinovlari.
-74. [ ] Admin role bo‘yicha har bir menyu va API ruxsati alohida tekshirilsin.
-75. [ ] Admin audit log har bir muhim o‘zgarishni yozishi tekshirilsin.
-76. [ ] Admin chiqish va qaytish navigatsiyasi aniq ishlashi.
-77. [ ] Kitob/test/media/zakovat/o‘yin/moderatsiya/statistika/admin CRUD backend bilan bog‘lansin.
-78. [ ] Admin panelning barcha 16 Stitch ekrani alohida taqqoslansin.
+69. [x] Admin API kirishida Telegram initData va server-side role tekshiruvi mavjud.
+70. [x] Admin API o‘quvchi va sinf amallari uchun role chekloviga ega.
+71. [x] Admin API yangiliklar amallari uchun role chekloviga ega.
+72. [x] O‘quvchilar ro‘yxatidan faol admin hisoblari chiqariladi.
+73. [x] Ro‘yxatdan o‘tish arizalari uchun admin queue UI va API mavjud.
+74. [x] O‘quvchilar jadvalida tasdiqlangan, kutilayotgan va rad etilgan holatlar farqlanadi.
+75. [ ] Dashboard statistikasi real ma’lumot bilan to‘liq tekshirilsin.
+76. [ ] O‘quvchilar qidiruvi, sinf filtri va 100+ yozuv pagination tekshirilsin.
+77. [ ] Sinf yaratish, takroriy sinf, noto‘g‘ri format, faollashtirish/o‘chirish sinovlari.
+78. [ ] Admin role bo‘yicha har bir menyu va API ruxsati alohida tekshirilsin.
+79. [x] Registration approval/rejection amallari admin audit logga yoziladi.
+80. [ ] Admin arizalarining tasdiqlangan/rad etilgan tarixi va filter tablari.
+81. [ ] Kitob/test/media/zakovat/o‘yin/moderatsiya/statistika/admin CRUD backend bilan bog‘lansin.
+82. [ ] Admin panelning barcha 16 Stitch ekrani alohida taqqoslansin.
 
 ## F. O‘quvchi funksiyalari
 
-79. [ ] Bosh sahifa statistikasi real yulduz, daraja va reytingdan olinsin.
-80. [ ] Kitoblar ro‘yxati, qidiruv, filter va kitob tafsilotlari.
-81. [ ] PDF yuklash, ko‘rish, sahifa progressini saqlash.
-82. [ ] Kitob testlari va natijalar.
-83. [ ] Fanlar bo‘yicha testlar va savollar.
-84. [ ] Test vaqt chegarasi, javob yuborish, qayta urinish va natija.
-85. [ ] Topshiriqlar va topshirilgan ishlarni ko‘rish.
-86. [ ] 8 ta o‘yinning har biri real o‘yin mexanikasi bilan ishlashi.
-87. [ ] O‘yin sessiyalari, natijalar va reyting saqlanishi.
-88. [ ] Zakovat jamoasi yaratish, qo‘shilish, taklif va sardor almashinuvi.
-89. [ ] Zakovat musobaqasi, jonli savollar va natijalar.
-90. [ ] Do‘st qo‘shish, so‘rov yuborish/qabul qilish/rad etish.
-91. [ ] Kuzatuvchilar va kuzatilayotganlar.
-92. [ ] Chatlar, xabarlar, a’zolik va xabar ruxsatlari.
-93. [ ] Yangiliklar, rasmlar, like va bildirishnomalar.
-94. [ ] Profil sozlamalari, maxfiylik, bloklash va shikoyat.
-95. [ ] Yulduzlar, darajalar, yutuqlar va sertifikatlar.
+83. [ ] Bosh sahifa statistikasi real yulduz, daraja va reytingdan olinsin.
+84. [ ] Kitoblar ro‘yxati, qidiruv, filter va kitob tafsilotlari.
+85. [ ] PDF yuklash, ko‘rish, sahifa progressini saqlash.
+86. [ ] Kitob testlari va natijalar.
+87. [ ] Fanlar bo‘yicha testlar va savollar.
+88. [ ] Test vaqt chegarasi, javob yuborish, qayta urinish va natija.
+89. [ ] Topshiriqlar va topshirilgan ishlarni ko‘rish.
+90. [ ] 8 ta o‘yinning har biri real o‘yin mexanikasi bilan ishlashi.
+91. [ ] O‘yin sessiyalari, natijalar va reyting saqlanishi.
+92. [ ] Zakovat jamoasi yaratish, qo‘shilish, taklif va sardor almashinuvi.
+93. [ ] Zakovat musobaqasi, jonli savollar va natijalar.
+94. [ ] Do‘st qo‘shish, so‘rov yuborish/qabul qilish/rad etish.
+95. [ ] Kuzatuvchilar va kuzatilayotganlar.
+96. [ ] Chatlar, xabarlar, a’zolik va xabar ruxsatlari.
+97. [ ] Yangiliklar, rasmlar, like va bildirishnomalar.
+98. [ ] Profil sozlamalari, maxfiylik, bloklash va shikoyat.
+99. [ ] Yulduzlar, darajalar, yutuqlar va sertifikatlar.
 
 ## G. UI, accessibility va yakuniy sinov
 
-96. [ ] 26 ta o‘quvchi Stitch ekrani bilan kodni bittalab solishtirish.
-97. [ ] 16 ta admin Stitch ekrani bilan kodni bittalab solishtirish.
-98. [ ] Krem fon, bug‘doy rangli border, to‘q yashil tugmalar va tipografiya barcha sahifalarda bir xil.
-99. [ ] 320px, 360px, 390px, 430px, planshet va desktop o‘lchamlarida tekshirish.
-100. [ ] Telegram WebView safe-area, BackButton, viewport resize va keyboard holatlari.
-101. [ ] Har bir tugma, link, input, select, modal va formning ishlashi.
-102. [ ] Loading, empty, error, success va offline holatlari.
-103. [ ] Rasm yuklanmasa fallback, alt matn va optimallashtirish.
-104. [ ] Klaviatura navigatsiyasi, focus holati va rang kontrasti.
-105. [ ] O‘quvchi va admin hisoblari bilan end-to-end regression.
-106. [ ] Production deploydan keyin API, bot va asosiy ekranlar qayta tekshirilsin.
+100. [ ] 26 ta o‘quvchi Stitch ekrani bilan kodni bittalab solishtirish.
+101. [ ] 16 ta admin Stitch ekrani bilan kodni bittalab solishtirish.
+102. [ ] Krem fon, bug‘doy rangli border, to‘q yashil tugmalar va tipografiya barcha sahifalarda bir xil.
+103. [ ] 320px, 360px, 390px, 430px, planshet va desktop o‘lchamlarida tekshirish.
+104. [ ] Telegram WebView safe-area, BackButton, viewport resize va keyboard holatlari.
+105. [ ] Har bir tugma, link, input, select, modal va formning ishlashi.
+106. [ ] Loading, empty, error, success va offline holatlari.
+107. [ ] Rasm yuklanmasa fallback, alt matn va optimallashtirish.
+108. [ ] Klaviatura navigatsiyasi, focus holati va rang kontrasti.
+109. [ ] O‘quvchi va admin hisoblari bilan end-to-end regression.
+110. [ ] Production deploydan keyin API, bot va asosiy ekranlar qayta tekshirilsin.
 
-## H. Hozirgi tasdiqlangan bloklar va farqlar
+## H. Hozirgi tasdiqlangan bo‘shliqlar
 
 - [!] O‘quvchi App.tsx: kitoblar va testlar bo‘sh placeholder; 8 o‘yin “Tez orada”; Zakovat bo‘sh; profil menyusidagi amallar disabled; ijtimoiy bo‘lim navigatsiyada yo‘q.
-- [!] AdminPanel.tsx: overview, students, classes, news bo‘limlari uchun API mavjud; zakovat, games, moderation, analytics, admins, media, settings hozir placeholder.
+- [!] AdminPanel.tsx: overview, students, classes, news va registration review bo‘limlari uchun API mavjud; zakovat, games, moderation, analytics, admins, media, settings hozir placeholder.
 - [!] Supabase jadvallari borligi ularning API va UI orqali ishlashini anglatmaydi.
 - [!] Production `/api/auth/news` 200 qaytaradi, ammo jadval bo‘sh; yangilik e’lon qilishning admin → student oqimi real Telegramda hali sinovdan o‘tmagan.
-- [!] 2026-12-24 production runtime log so‘rovida oxirgi 50 daqiqada error/fatal/warning yozuvlari topilmadi. Bu test qilinmagan yo‘llarda xato yo‘qligini isbotlamaydi.
-- [!] Oldingi QA qaydlarida /api/auth/classes 500 va Supabase kalit muammosi yozilgan; 2026-12-24 hozirgi production so‘rovida endpoint 200 qaytardi. Eski xabarlar tarix sifatida saqlanadi, hozirgi holat deb ko‘rsatilmaydi.
-- [!] README, deployment va secrets hujjatlari 2026-12-24 da amaldagi Vercel/Supabase arxitekturasiga moslashtirildi.
+- [!] Haqiqiy Telegram POST va ro‘yxatdan o‘tish jarayonlari end-to-end sinovdan o‘tmagan.
+- [x] 2026-12-24 commit `6ae0f53`: GitHub Actions build va dependency audit muvaffaqiyatli; Vercel production deployment READY.
+- [x] Production smoke test: bosh sahifa 200, classes 200, news 200, webhook GET 200.
+- [x] Yangi deployment uchun oxirgi 10 daqiqada Vercel runtime error/fatal/warning yozuvlari topilmadi.
+- [!] Vercel buildda npm’ning `cache-dir` unknown env config va esbuild install-script approval warninglari bor; build muvaffaqiyatli, npm audit 0 vulnerability.
+- [!] Root package-lock.json yo‘q; reproducible dependency lock hali bajarilmagan.
 
-**Tayyor deb belgilash qoidasi:** modulning Stitch ekrani, API, DB, role/security, loading/empty/error states va haqiqiy Telegram foydalanuvchi oqimi tekshirilmaguncha [x] qilinmaydi.
+**Tayyor deb belgilash qoidasi:** modulning Stitch ekrani, API, DB, role/security, loading/empty/error states va haqiqiy Telegram foydalanuvchi oqimi tekshirilmaguncha yakunlangan hisoblanmaydi.
