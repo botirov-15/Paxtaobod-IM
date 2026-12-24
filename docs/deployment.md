@@ -42,7 +42,7 @@ Live Supabase migration history va repository migration fayllarining ayrim times
 - Har bir admin API amali Telegram initData va role orqali tekshiriladi.
 
 ## Oxirgi tekshiruv
-2026-12-25: productiondagi oxirgi tasdiqlangan deployment `b77ed1b51623b1d3bc05d28c2d2a21c51357006b` va holati READY. Asosiy funksional kod snapshoti `90e1aa631c670df64166d109209a53c9f00a085f` uchun GitHub CI, Vercel API typecheck va dependency security audit muvaffaqiyatli; undan keyingi commitlar migratsiya/deployment hujjatlarini yangiladi. Bu kod production deploymentda hali ko‘rinmadi. Production bosh sahifa/API/webhook GET smoke testlari 200 qaytargan, haqiqiy Telegram webhook POST va foydalanuvchi oqimlari E2E sinovdan o‘tmagan.
+2026-12-25: productiondagi oxirgi tasdiqlangan deployment `5e0a124797612c0d45dcee6a36a33c7fb14fd3aa` va holati READY (2026-12-24 20:07 UTC). Asosiy funksional kod snapshoti `90e1aa631c670df64166d109209a53c9f00a085f` uchun GitHub CI, Vercel API typecheck va dependency security audit muvaffaqiyatli; undan keyingi commitlar migratsiya/deployment hujjatlarini yangiladi. Bu kod production deploymentda hali ko‘rinmadi. Production bosh sahifa/API/webhook GET smoke testlari 200 qaytargan, haqiqiy Telegram webhook POST va foydalanuvchi oqimlari E2E sinovdan o‘tmagan.
 
 ## Deploy cheklovi
 2026-12-25: main commit `0cd9fefcd05ee1d6342874c809db78488077fad6` uchun production deploy so‘rovi Vercel API tomonidan HTTP 402 `api-deployments-free-per-day` limiti sabab rad etildi (100+ deployment/kun, retryAfter 86400 soniya). Runtime muhitida Vercel CLI mavjud emas; CLI fallback bajarib bo‘lmadi. Tarif/billing yoki Vercel limiti foydalanuvchi tomonidan hal qilinmaguncha deploy qayta urinilmaydi.
