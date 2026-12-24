@@ -26,11 +26,11 @@ async reviewRegistration(initData:string,userId:string,decision:string,reason?:s
   if(decision==='reject'&&(!reason?.trim()||reason.trim().length>500))
     throw new BadRequestException('Rad etish sababini 1–500 belgi oralig‘ida kiriting.');
   const patch=decision==='approve'
-    ? {registration_status:'profile_completed',profile_completed_at:new Date().toISOString()}
-    : {registration_status:'registration_rejected',profile_completed_at:null};
+    ? {registration_status:'profile_completed',registration_rejection_reason:null,profile_completed_at:new Date().toISOString()}
+    : {registration_status:'registration_rejected',registration_rejection_reason:reason!.trim(),profile_completed_at:null};
   const {data,error}=await this.supabase.client.from('app_users')
     .update(patch).eq('id',userId).eq('registration_status','registration_pending')
-    .select('id,first_name,last_name,nickname,class_id,registration_status,profile_completed_at').maybeSingle();
+    .select('id,first_name,last_name,nickname,class_id,registration_status,registration_rejection_reason,profile_completed_at').maybeSingle();
   if(error) throw new Error('Ariza holatini yangilash amalga oshmadi.');
   if(!data) throw new NotFoundException('Kutilayotgan ariza topilmadi yoki avval ko‘rib chiqilgan.');
   const {error:auditError}=await this.supabase.client.from('admin_audit_logs').insert({
@@ -38,7 +38,7 @@ async reviewRegistration(initData:string,userId:string,decision:string,reason?:s
     action:decision==='approve'?'student_registration_approved':'student_registration_rejected',
     entity_type:'app_user',
     entity_id:userId,
-    new_values:{registration_status:patch.registration_status},
+    new_values:{registration_status:patch.registration_status,registration_rejection_reason:patch.registration_rejection_reason},
     reason:decision==='reject'?reason!.trim():null
   });
   if(auditError) console.error('Registration review audit log failed:',auditError.code);
