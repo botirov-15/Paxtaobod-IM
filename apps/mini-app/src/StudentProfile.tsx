@@ -93,7 +93,7 @@ useEffect(()=>{
   if(!activeRoom||mediaBusy)return;
   const allowed=messageType==='image'?['image/jpeg','image/png','image/webp']:messageType==='voice'?['audio/webm','audio/ogg','audio/mpeg']:['application/pdf','text/plain','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/msword'];
   const maxBytes=3*1024*1024;
-  if(!allowed.includes(file.type)||file.size>maxBytes){setChatError(messageType==='image'?'Rasm JPEG, PNG yoki WebP bo‘lishi va 3 MB dan oshmasligi kerak.':messageType==='voice'?'Ovozli xabar WebM, OGG yoki MP3 bo‘lishi va 3 MB dan oshmasligi kerak.':'PDF, DOC, DOCX yoki TXT fayl 8 MB dan oshmasligi kerak.');return;}
+  if(!allowed.includes(file.type)||file.size>maxBytes){setChatError(messageType==='image'?'Rasm JPEG, PNG yoki WebP bo‘lishi va 3 MB dan oshmasligi kerak.':messageType==='voice'?'Ovozli xabar WebM, OGG yoki MP3 bo‘lishi va 3 MB dan oshmasligi kerak.':'PDF, DOC, DOCX yoki TXT fayl 3 MB dan oshmasligi kerak.');return;}
   setMediaBusy(true);setChatError('');
   try{
    const bytes=new Uint8Array(await file.arrayBuffer());let binary='';
