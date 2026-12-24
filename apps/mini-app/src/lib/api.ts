@@ -5,6 +5,9 @@ export interface AdminClass{id:string;name:string;grade:number;section:string;is
 export interface AdminPresenceStudent{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt:string;}
 export interface AdminStarMilestone{userId:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;starsAtMilestone:number;achievedAt:string;}
 export type AdminOverview=Record<'app_users'|'classes'|'books'|'tests'|'assignments'|'zakovat_teams'|'news_posts',number>&{totalStudents:number;onlineNow:number;todayActive:number;onlineStudents:AdminPresenceStudent[];first500Achievers:AdminStarMilestone[]};
+export interface AdminSettings{registrationEnabled:boolean;zakovatEnabled:boolean;newsDefaultVisibilityDelayHours:number;}
+export async function getAdminSettings(){return post<AdminSettings>('/api/admin/settings',{initData:WebApp.initData});}
+export async function updateAdminSettings(settings:AdminSettings){return post<AdminSettings>('/api/admin/settings/update',{initData:WebApp.initData,...settings});}
 export interface AdminMediaFile{bucket:string;name:string;created_at:string|null;updated_at:string|null;size:number;mime_type:string;}
 export async function getAdminMedia(){return post<AdminMediaFile[]>('/api/admin/media',{initData:WebApp.initData});}
 export async function getAdminOverview(){return post<AdminOverview>('/api/admin/overview',{initData:WebApp.initData});}
