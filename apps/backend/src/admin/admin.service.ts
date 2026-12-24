@@ -491,19 +491,9 @@ async assignZakovatTeams(initData:string,competitionId:string,teamIds:string[]){
 
 async startZakovatCompetition(initData:string,competitionId:string){
   await this.access(initData,['super_admin','content_manager','game_manager']);
-  const {data:competition,error}=await this.supabase.client.from('zakovat_competitions').select('id,status,min_teams,max_teams,question_count,starts_at').eq('id',competitionId).maybeSingle();
-  if(error||!competition) throw new NotFoundException('Musobaqa topilmadi.');
-  if(!['ready','registration'].includes(competition.status)) throw new BadRequestException('Musobaqa tayyor holatda emas.');
-  if(competition.starts_at&&new Date(competition.starts_at).getTime()>Date.now()) throw new BadRequestException('Musobaqaning belgilangan boshlanish vaqti hali kelmagan.');
-  const [teams,questions]=await Promise.all([
-    this.supabase.client.from('zakovat_competition_teams').select('team_id').eq('competition_id',competitionId).eq('status','joined'),
-    this.supabase.client.from('zakovat_questions').select('id').eq('competition_id',competitionId),
-  ]);
-  if(teams.error||questions.error) throw new Error('Musobaqa tayyorgarligini tekshirish amalga oshmadi.');
-  if((teams.data??[]).length<Number(competition.min_teams)||(teams.data??[]).length>Number(competition.max_teams)) throw new BadRequestException('Musobaqada 3–5 ta jamoa bo‘lishi kerak.');
-  if((questions.data??[]).length!==Number(competition.question_count)) throw new BadRequestException('Belgilangan savollar sonini to‘liq kiriting.');
-  const {data,error:updateError}=await this.supabase.client.from('zakovat_competitions').update({status:'live',started_at:new Date().toISOString(),updated_at:new Date().toISOString()}).eq('id',competitionId).select('id,title,status,started_at').single();
-  if(updateError||!data) throw new Error('Zakovat musobaqasini boshlash amalga oshmadi.');
+  if(!competitionId) throw new BadRequestException('Musobaqa tanlanmagan.');
+  const {data,error}=await this.supabase.client.rpc('admin_start_zakovat_competition',{p_competition_id:competitionId});
+  if(error) throw new BadRequestException(error.message||'Zakovat musobaqasini xavfsiz boshlash amalga oshmadi.');
   return data;
 }
 
