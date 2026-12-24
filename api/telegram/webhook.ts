@@ -4,7 +4,36 @@ let botInitialization: Promise<void> | undefined;
 
 async function ensureBotInitialized(): Promise<void> {
   if (!botInitialization) {
-    botInitialization = bot.init().catch((error) => {
+    botInitialization = (async () => {
+      await bot.init();
+
+      // Keep bot commands and the Telegram chat menu synchronized with the Mini App.
+      try {
+        await bot.api.setMyCommands([
+          { command: 'start', description: 'Platformani boshlash' },
+          { command: 'open', description: 'Platformani qayta ochish' },
+          { command: 'help', description: 'Foydalanish yo‘riqnomasi' },
+          { command: 'myid', description: 'Telegram ID raqamini ko‘rish' },
+        ]);
+      } catch (error) {
+        console.error('Telegram command menu setup failed:', error);
+      }
+
+      try {
+        const url = process.env.TELEGRAM_MINI_APP_URL;
+        if (url) {
+          await bot.api.setChatMenuButton({
+            menu_button: {
+              type: 'web_app',
+              text: 'Platformani ochish',
+              web_app: { url },
+            },
+          });
+        }
+      } catch (error) {
+        console.error('Telegram Mini App menu button setup failed:', error);
+      }
+    })().catch((error) => {
       // Do not keep a rejected promise cached: the next webhook request can retry.
       botInitialization = undefined;
       throw error;
