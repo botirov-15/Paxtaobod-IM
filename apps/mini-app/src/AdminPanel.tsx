@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { AdminOverview, AdminStudent, AdminClass, SchoolNews } from './lib/api';
+import type { AdminOverview, AdminStudent, AdminClass, AdminRegistrationRequest, SchoolNews } from './lib/api';
 import {
   Activity, BookOpen, Brain, ChartNoAxesCombined, CheckCircle2, ChevronRight,
   ClipboardList, FileImage, Gamepad2, GraduationCap, LayoutDashboard, LoaderCircle,
@@ -9,14 +9,15 @@ import {
 } from 'lucide-react';
 import {
   createAdminClass, getAdminClasses, getAdminOverview, getAdminStudents,
-  toggleAdminClass, getAdminNews, createAdminNews, publishAdminNews
+  toggleAdminClass, getAdminNews, createAdminNews, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration
 } from './lib/api';
 
-type Section = 'overview' | 'students' | 'classes' | 'content' | 'zakovat' | 'games' | 'moderation' | 'analytics' | 'admins' | 'media' | 'settings';
+type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' | 'zakovat' | 'games' | 'moderation' | 'analytics' | 'admins' | 'media' | 'settings';
 
 const navigation: { id: Section; label: string; group: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Boshqaruv paneli', group: 'ASOSIY', icon: LayoutDashboard },
   { id: 'students', label: 'O‘quvchilar', group: 'ASOSIY', icon: Users },
+  { id: 'registration', label: 'Ro‘yxatdan o‘tish arizalari', group: 'ASOSIY', icon: ClipboardList },
   { id: 'classes', label: 'Sinflar va fanlar', group: 'ASOSIY', icon: GraduationCap },
   { id: 'content', label: 'Kitoblar, testlar va yangiliklar', group: 'TA’LIM', icon: BookOpen },
   { id: 'zakovat', label: 'Zakovat va yutuqlar', group: 'TA’LIM', icon: Brain },
@@ -29,7 +30,7 @@ const navigation: { id: Section; label: string; group: string; icon: typeof Layo
 ];
 
 const labels: Record<Section, string> = {
-  overview: 'Boshqaruv paneli', students: 'O‘quvchilar', classes: 'Sinflar va fanlar',
+  overview: 'Boshqaruv paneli', students: 'O‘quvchilar', registration: 'Ro‘yxatdan o‘tish arizalari', classes: 'Sinflar va fanlar',
   content: 'Kontent boshqaruvi', zakovat: 'Zakovat va yutuqlar', games: 'O‘yinlar boshqaruvi',
   moderation: 'Moderatsiya', analytics: 'Statistika va tahlil', admins: 'Administratorlar',
   media: 'Fayllar va media', settings: 'Tizim sozlamalari'
@@ -43,6 +44,8 @@ export default function AdminPanel({ role }: { role: string }) {
   const [section, setSection] = useState<Section>('overview');
   const [stats, setStats] = useState<AdminOverview | null>(null);
   const [students, setStudents] = useState<AdminStudent[]>([]);
+  const [registrationRequests, setRegistrationRequests] = useState<AdminRegistrationRequest[]>([]);
+  const [rejectReason, setRejectReason] = useState('');
   const [classes, setClasses] = useState<AdminClass[]>([]);
   const [news, setNews] = useState<SchoolNews[]>([]);
   const [search, setSearch] = useState('');
@@ -66,8 +69,8 @@ export default function AdminPanel({ role }: { role: string }) {
       setStats(overview);
       const jobs: Promise<unknown>[] = [];
       if (canManage) {
-        jobs.push(Promise.all([getAdminClasses(), getAdminStudents(query)]).then(([c, s]) => {
-          setClasses(c); setStudents(s);
+        jobs.push(Promise.all([getAdminClasses(), getAdminStudents(query), getAdminRegistrationRequests()]).then(([c, s, requests]) => {
+          setClasses(c); setStudents(s); setRegistrationRequests(requests);
         }));
       }
       if (canManageNews) jobs.push(getAdminNews().then(setNews));
@@ -80,6 +83,24 @@ export default function AdminPanel({ role }: { role: string }) {
   }, [canManage, canManageNews, query]);
 
   useEffect(() => { void load(); }, [load]);
+
+  async function reviewRegistration(request: AdminRegistrationRequest, decision: 'approve' | 'reject') {
+    if (decision === 'reject' && !rejectReason.trim()) {
+      setError('Rad etish sababini kiriting.');
+      return;
+    }
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await reviewAdminRegistration(request.id, decision, decision === 'reject' ? rejectReason.trim() : undefined);
+      setRejectReason('');
+      await load();
+      setNotice(decision === 'approve' ? 'O‘quvchi arizasi tasdiqlandi.' : 'Ariza rad etildi.');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Ariza holatini o‘zgartirib bo‘lmadi.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function addClass(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError(''); setNotice('');
@@ -163,6 +184,9 @@ export default function AdminPanel({ role }: { role: string }) {
         </>}
 
         {section === 'students' && canManage && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>O‘QUVCHI MA’LUMOTLARI</small><h2>O‘quvchilar ro‘yxati</h2></div><span className="admin-count">{students.length} ta natija</span></div><form className="admin-search" onSubmit={e=>{e.preventDefault();setQuery(search.trim());}}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Ism, familiya yoki nickname"/><button type="submit">Qidirish</button></form><div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>O‘QUVCHI</th><th>NICKNAME</th><th>SINF</th><th>RO‘YXATDAN O‘TISH</th><th>QO‘SHILGAN SANA</th></tr></thead><tbody>{students.map(s=><tr key={s.id}><td><b>{[s.first_name,s.last_name].filter(Boolean).join(' ')||'Profil to‘ldirilmagan'}</b></td><td>@{s.nickname??'—'}</td><td>{s.class_name??'—'}</td><td><span className={'admin-status '+(s.registration_status==='profile_completed'?'complete':'waiting')}>{s.registration_status==='profile_completed'?'Faol':'Kutilmoqda'}</span></td><td>{new Date(s.created_at).toLocaleDateString('uz-UZ')}</td></tr>)}</tbody></table>{!students.length&&<EmptyState title="O‘quvchilar topilmadi" text="Qidiruv shartini o‘zgartiring yoki yangi o‘quvchilar ro‘yxatdan o‘tishini kuting."/>}</div></section>}
+
+        {section === 'registration' && canManage && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>YANGI O‘QUVCHILAR</small><h2>Ro‘yxatdan o‘tish arizalari</h2></div><span className="admin-count">{registrationRequests.length} ta kutilmoqda</span></div><div className="admin-registration-list">{registrationRequests.map(request=><article className="admin-registration-card" key={request.id}><div className="admin-registration-details"><b>{[request.first_name,request.last_name].filter(Boolean).join(' ')||'Ismsiz ariza'}</b><span>@{request.nickname||'—'} · {request.class_name||'Sinf tanlanmagan'}</span><small>{new Date(request.created_at).toLocaleString('uz-UZ')}</small></div><div className="admin-registration-actions"><button type="button" disabled={busy} onClick={()=>void reviewRegistration(request,'approve')}>Tasdiqlash</button><div><input aria-label="Rad etish sababi" value={rejectReason} onChange={e=>setRejectReason(e.target.value)} placeholder="Rad etish sababi"/><button type="button" className="reject" disabled={busy||!rejectReason.trim()} onClick={()=>void reviewRegistration(request,'reject')}>Rad etish</button></div></div></article>)}{!registrationRequests.length&&<EmptyState title="Kutilayotgan arizalar yo‘q" text="Yangi o‘quvchilar ro‘yxatdan o‘tish arizasini yuborganda shu yerda ko‘rinadi."/>}</div></section>}
+        {section === 'registration' && !canManage && <EmptyState title="Ruxsat yetarli emas" text="Arizalarni ko‘rib chiqish uchun Super Admin yoki Student Manager roli kerak."/>}
 
         {section === 'classes' && canManage && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>MAKTAB TUZILMASI</small><h2>Sinflarni boshqarish</h2></div><span className="admin-count">{classes.length} ta sinf</span></div><form className="admin-create-class" onSubmit={addClass}><input value={className} onChange={e=>setClassName(e.target.value.toUpperCase())} placeholder="Masalan: 8-B" pattern="(5|6|7|8|9|10|11)-[A-Z]" required/><button disabled={busy}><Plus size={16}/> Sinf qo‘shish</button></form><div className="admin-class-grid">{classes.map(c=><article key={c.id}><div className="admin-class-icon"><GraduationCap size={20}/></div><div className="admin-class-info"><b>{c.name}</b><small>{c.grade}-sinf · {c.section} guruhi</small></div><button disabled={busy} type="button" className={'admin-status-button '+(c.is_active?'on':'off')} onClick={()=>void changeClass(c)}>{c.is_active?'Faol':'Nofaol'}</button></article>)}</div></section>}
 
