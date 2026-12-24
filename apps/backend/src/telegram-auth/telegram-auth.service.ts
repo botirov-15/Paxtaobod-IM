@@ -730,7 +730,12 @@ export class TelegramAuthService {
     if(!allowed.includes(mimeType))throw new BadRequestException('Bu fayl turi qo‘llab-quvvatlanmaydi.');
     if(typeof fileBase64!=='string'||!fileBase64||fileBase64.length>12*1024*1024||!/^[A-Za-z0-9+/]+={0,2}$/.test(fileBase64))throw new BadRequestException('Fayl hajmi yoki formati noto‘g‘ri.');
     const bytes=Buffer.from(fileBase64,'base64'),maxBytes=messageType==='image'?5*1024*1024:8*1024*1024;
-    if(!bytes.length||bytes.length>maxBytes)throw new BadRequestException('Rasm 5 MB, ovozli xabar 8 MB dan oshmasligi kerak.');
+    if(!bytes.length||bytes.length>maxBytes)throw new BadRequestException('Rasm 5 MB, ovozli xabar yoki fayl 8 MB dan oshmasligi kerak.');
+    const isJpeg=bytes.length>3&&bytes[0]===0xff&&bytes[1]===0xd8&&bytes[2]===0xff,isPng=bytes.length>8&&bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),isWebp=bytes.length>12&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.toString('ascii',8,12)==='WEBP';
+    if(mimeType==='image/jpeg'&&!isJpeg||mimeType==='image/png'&&!isPng||mimeType==='image/webp'&&!isWebp)throw new BadRequestException('Rasm fayli haqiqiy formatga mos emas.');
+    if(mimeType==='application/pdf'&&bytes.toString('ascii',0,5)!=='%PDF-')throw new BadRequestException('PDF fayl formati noto‘g‘ri.');
+    if(mimeType==='audio/ogg'&&bytes.toString('ascii',0,4)!=='OggS')throw new BadRequestException('OGG audio formati noto‘g‘ri.');
+    if(mimeType==='audio/webm'&&!(bytes[0]===0x1a&&bytes[1]===0x45&&bytes[2]===0xdf&&bytes[3]===0xa3))throw new BadRequestException('WebM audio formati noto‘g‘ri.');
     const [membership,room]=await Promise.all([
       this.supabase.client.from('chat_members').select('room_id').eq('room_id',roomId).eq('user_id',user.id).maybeSingle(),
       this.supabase.client.from('chat_rooms').select('id,room_type,team_id').eq('id',roomId).maybeSingle(),
