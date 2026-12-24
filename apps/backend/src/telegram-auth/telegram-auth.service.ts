@@ -416,20 +416,18 @@ export class TelegramAuthService {
   async studentProfile(initData:string) {
     const user=await this.requireStudent(initData);
     const userId=user.id;
-    const [profileResult,starsResult,attemptsResult,gamesResult,levelsResult,studentsResult,adminResult,allStarsResult,followersResult,followingResult,friendsResult]=await Promise.all([
+    const [profileResult,starsResult,attemptsResult,gamesResult,levelsResult,rankingResult,followersResult,followingResult,friendsResult]=await Promise.all([
       this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,avatar_path,created_at').eq('id',userId).single(),
       this.supabase.client.from('star_transactions').select('id,amount,activity_type,reason,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(10000),
       this.supabase.client.from('test_attempts').select('id,test_id,status,score,started_at,finished_at').eq('user_id',userId).order('started_at',{ascending:false}).limit(100),
       this.supabase.client.from('game_sessions').select('id,game_id,status,score,started_at,finished_at').eq('created_by',userId).order('started_at',{ascending:false}).limit(100),
       this.supabase.client.from('levels').select('name,required_stars,sort_order').eq('is_active',true).order('sort_order'),
-      this.supabase.client.from('app_users').select('id').eq('registration_status','profile_completed').limit(10000),
-      this.supabase.client.from('admin_accounts').select('user_id').eq('status','active').limit(1000),
-      this.supabase.client.from('star_transactions').select('user_id,amount').limit(50000),
+      this.supabase.client.rpc('get_student_rankings'),
       this.supabase.client.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',userId),
       this.supabase.client.from('user_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',userId),
       this.supabase.client.from('friend_requests').select('id',{count:'exact',head:true}).eq('status','accepted').or('sender_id.eq.'+userId+',receiver_id.eq.'+userId),
     ]);
-    if(profileResult.error||!profileResult.data||starsResult.error||attemptsResult.error||gamesResult.error||levelsResult.error||studentsResult.error||adminResult.error||allStarsResult.error||followersResult.error||followingResult.error||friendsResult.error)
+    if(profileResult.error||!profileResult.data||starsResult.error||attemptsResult.error||gamesResult.error||levelsResult.error||rankingResult.error||followersResult.error||followingResult.error||friendsResult.error)
       throw new Error('Profil statistikalarini yuklash amalga oshmadi.');
     const profile=profileResult.data;
     const [achievementsResult,certificatesResult]=await Promise.all([
@@ -447,13 +445,11 @@ export class TelegramAuthService {
       gamesResult.data?.length?this.supabase.client.from('games').select('id,title').in('id',gamesResult.data.map((x:any)=>x.game_id)):Promise.resolve({data:[],error:null}),
     ]);
     if(classResult.error||testTitlesResult.error||gameTitlesResult.error) throw new Error('Profil bo‘limlari nomlarini yuklash amalga oshmadi.');
-    const adminIds=new Set((adminResult.data??[]).map((x:any)=>x.user_id));
-    const studentIds=new Set((studentsResult.data??[]).map((x:any)=>x.id).filter((id:string)=>!adminIds.has(id)));
-    studentIds.add(userId);
-    const totals=new Map<string,number>();
-    for(const row of allStarsResult.data??[]) if(studentIds.has(row.user_id)) totals.set(row.user_id,(totals.get(row.user_id)??0)+Number(row.amount||0));
-    const totalStars=totals.get(userId)??0;
-    const schoolRank=1+[...totals.entries()].filter(([id,score])=>id!==userId&&score>totalStars).length;
+    const ranking=rankingResult.data??[];
+    const myRanking=ranking.find((row:any)=>row.user_id===userId);
+    const totalStars=Number(myRanking?.total_stars??0);
+    const schoolRank=Number(myRanking?.school_rank??(ranking.length+1));
+    const totalStudents=ranking.length;
     const levels=levelsResult.data??[];
     const currentLevel=[...levels].reverse().find((level:any)=>totalStars>=Number(level.required_stars))??levels[0]??{name:'Boshlovchi',required_stars:0};
     const nextLevel=levels.find((level:any)=>Number(level.required_stars)>totalStars)??null;
@@ -465,7 +461,7 @@ export class TelegramAuthService {
     const attempts=attemptsResult.data??[],games=gamesResult.data??[];
     return {
       profile:{id:profile.id,firstName:profile.first_name,lastName:profile.last_name,nickname:profile.nickname,className:classResult.data?.name??null,avatarPath:profile.avatar_path,joinedAt:profile.created_at},
-      totalStars,schoolRank,totalStudents:studentIds.size,
+      totalStars,schoolRank,totalStudents,
       level:{name:currentLevel.name,requiredStars:Number(currentLevel.required_stars),nextName:nextLevel?.name??null,nextStars:nextLevel?Number(nextLevel.required_stars):null,progress:levelProgress,starsRemaining:nextLevel?Math.max(0,Number(nextLevel.required_stars)-totalStars):0},
       levelPath:levels.map((level:any)=>({name:level.name,requiredStars:Number(level.required_stars),unlocked:totalStars>=Number(level.required_stars)})),
       followers:followersResult.count??0,following:followingResult.count??0,friends:friendsResult.count??0,
