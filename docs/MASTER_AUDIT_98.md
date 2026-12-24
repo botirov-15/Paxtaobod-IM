@@ -35,10 +35,10 @@ Tekshiruvda 44 ta public jadval aniqlandi. Muhim jadvallardagi taxminiy qatorlar
 | admin_accounts | 1 | Faol admin hisobi bor |
 | admin_roles | 6 | 6 ta rol mavjud |
 | classes | 7 | Sinflar mavjud |
-| books | 0 | **QIZIL — kitoblar hali yuklanmagan** |
+| books | 0 | **QIZIL — PDF fayllar hali yuklanmagan; admin upload va student signed-PDF oqimi kodga qo‘shildi** |
 | tests | 3 | [x] 3 ta namuna test, 15 ta original savol qo‘shildi |
 | test_questions | 15 | [x] 3 fan × 5 savol |
-| games | 8 | 8 o'yin katalogi bazada bor |
+| games | 8 | [x] 8 o‘yin katalogi bazada bor; admin yoqish/o‘chirish UI/API qo‘shildi; gameplay mexanikasi hali yo‘q |
 | game_sessions | 0 | O'yin sessiyalari ishlashi tekshirilmagan |
 | news_posts | 1 | [x] platformadagi testlar haqida 1 ta yangilik e’lon qilindi |
 | chat_rooms | 0 | **QIZIL — chat xonalari yo'q** |
@@ -123,10 +123,10 @@ Eslatma: app_users ichidagi ikkita yozuvning biri faol admin. Ikkinchi profile_c
 | Telegram auth signature, stale auth_date, invalid payload testlari | [ ] |
 | Role matrix: 6 rol × 12 admin bo'lim | [ ] |
 | RLS: har bir jadval uchun SELECT/INSERT/UPDATE/DELETE policy | [ ] |
-| Books list/create/update/publish/archive + Storage PDF upload | [ ] |
+| Books list/create/update/publish/archive + Storage PDF upload | [x] | Private bucket, PDF validation/upload, admin publish/archive, student signed URL; hali 0 PDF fayl |
 | Tests create/questions/publish/start/submit/result | [ ] |
 | Score calculation server-side, tamper-resistant va idempotent | [x] | SQL RPC transaction, unique idempotency, duration va option validation qo‘shildi |
-| Games catalog/admin toggle/session/score/reward | [ ] |
+| Games catalog/admin toggle/session/score/reward | [ ] | [x] admin catalog list/toggle qo‘shildi; session, score, reward va gameplay yo‘q |
 | News create/edit/publish/archive + image upload | [ ] |
 | Chat room/member/message read/write, block/report/moderation | [ ] |
 | Admin contact/support inbox va javoblar | [ ] |
@@ -152,7 +152,7 @@ Eslatma: app_users ichidagi ikkita yozuvning biri faol admin. Ikkinchi profile_c
 
 ## 8. Test ma'lumotlari va ballarni tekshirish
 
-- [ ] **QIZIL:** kamida 3 ta haqiqiy PDF/elektron kitobni maktab ruxsati bilan yuklash.
+- [ ] **QIZIL:** kamida 3 ta haqiqiy PDF/elektron kitobni maktab ruxsati bilan yuklash. Admin panelda 3 MB gacha PDF yuklash, private storage va student signed-link oqimi qo‘shildi; real PDF fayllar hali yo‘q.
 - [x] 3 ta namuna test qo‘shildi: Matematika, Geografiya, Tabiiy fanlar; har birida 5 ta original savol (jami 15). 10+ savol/test mezoni hali bajarilmagan.
 - [x] Hisoblash tranzaksiyasi ichida sinov: 100% → 10 yulduz; 0% → 0 yulduz; 40% → 4 yulduz. Sinov transaction rollback qilindi, test user/progress yozuvlari saqlanmadi.
 - [x] Foiz, correct_count, total_questions va reward_stars 100/0/40% bilan tekshirildi. [ ] Qayta urinish va vaqt tugashi real API orqali qo‘lda tekshirilishi kerak.
@@ -198,4 +198,4 @@ Loyiha 98% deb belgilanmaydi, toki:
 3. testlar stagingda o'tmasa;
 4. production deploy READY va smoke test o'tmagan bo'lsa.
 
-**Yangilangan xulosa (2026-12-24):** testlar uchun server-side start/submit va ball hisoblash qo‘shildi; 3 ta namuna test (15 savol), 3 fan va 1 ta haqiqiy platforma yangiligi bazaga kiritildi. 100%, 0%, 40% natijalar va 10/0/4 yulduz hisoblari tranzaksiya ichida sinovdan o‘tkazildi va rollback qilindi. Mini App, backend va bot buildlari CI’da muvaffaqiyatli. Oxirgi Vercel production deploy hozircha avvalgi commitda READY; yangi kodni alohida deploy qilish va smoke test qilish kerak. Kitoblar, barcha o‘yin mexanikasi, chat, Zakovat, admin CRUD va Stitch ekranlarining ko‘pi hali tugallanmagan. Shu sabab loyiha hali 98% tayyor emas.
+**Yangilangan xulosa (2026-12-24):** testlar uchun server-side start/submit va ball hisoblash qo‘shildi; 3 ta namuna test (15 savol), 3 fan va 1 ta haqiqiy platforma yangiligi bazaga kiritildi. 100%, 0%, 40% natijalar va 10/0/4 yulduz hisoblari tranzaksiya ichida sinovdan o‘tkazildi va rollback qilindi. Mini App, backend va bot buildlari CI’da muvaffaqiyatli. Oxirgi Vercel production deploy hozircha avvalgi commitda READY. Yangi commitlar uchun Vercel deployment API kunlik 100 deploy limitiga (402 payment_required, 24 soat kutish) urildi; production yangilanishi va smoke test hozircha bloklangan. Kitoblar, barcha o‘yin mexanikasi, chat, Zakovat, admin CRUD va Stitch ekranlarining ko‘pi hali tugallanmagan. Shu sabab loyiha hali 98% tayyor emas.
