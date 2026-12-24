@@ -5,7 +5,7 @@ import {addStudentPostComment,createStudentPost,deleteStudentPost,getStudentPost
 import type {StudentPost,StudentPostComment} from './lib/api';
 
 export default function StudentPosts({userId,onBack}:{userId:string;onBack:()=>void}){
- const [posts,setPosts]=useState<StudentPost[]>([]),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[error,setError]=useState(''),[caption,setCaption]=useState(''),[file,setFile]=useState<File|null>(null),[commentsPost,setCommentsPost]=useState(''),[comments,setComments]=useState<StudentPostComment[]>([]),[comment,setComment]=useState('');
+ const [posts,setPosts]=useState<StudentPost[]>([]),[showMine,setShowMine]=useState(false),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[error,setError]=useState(''),[caption,setCaption]=useState(''),[file,setFile]=useState<File|null>(null),[commentsPost,setCommentsPost]=useState(''),[comments,setComments]=useState<StudentPostComment[]>([]),[comment,setComment]=useState('');
  const inputRef=useRef<HTMLInputElement|null>(null);
  async function refresh(){setLoading(true);setError('');try{setPosts(await getStudentPosts());}catch(e){setError(e instanceof Error?e.message:'Postlar yuklanmadi.');}finally{setLoading(false);}}
  useEffect(()=>{void refresh();},[userId]);
