@@ -161,6 +161,76 @@ export class TelegramAuthService {
     return {success:true,status:'pending',requestId:request.id};
   }
 
+
+  async listPublishedTests(initData:string) {
+    const auth=await this.authenticate(initData);
+    if(auth.user.role==='student'&&!auth.user.profileComplete) throw new ForbiddenException('Avval o‘quvchi arizangiz tasdiqlanishi kerak.');
+    let query=this.supabase.client.from('tests')
+      .select('id,title,description,difficulty,duration_seconds,reward_stars,subject_id,class_id,available_from,available_until,allow_retry,show_answers_after_finish,subjects(name)')
+      .eq('status','published').order('created_at',{ascending:false}).limit(50);
+    if(auth.user.classId) query=query.or('class_id.is.null,class_id.eq.'+auth.user.classId);
+    else query=query.is('class_id',null);
+    const {data,error}=await query;
+    if(error) throw new Error('Faol testlarni yuklash amalga oshmadi.');
+    const now=Date.now();
+    return (data??[]).filter(test=>
+      (!test.available_from||new Date(test.available_from).getTime()<=now)&&
+      (!test.available_until||new Date(test.available_until).getTime()>=now)
+    );
+  }
+
+  async startTest(initData:string,testId:string) {
+    const auth=await this.authenticate(initData);
+    if(auth.user.role!=='student'||!auth.user.profileComplete) throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
+    if(!testId) throw new BadRequestException('Test tanlanmagan.');
+    const {data:test,error:testError}=await this.supabase.client.from('tests')
+      .select('id,class_id,allow_retry,available_from,available_until,status')
+      .eq('id',testId).eq('status','published').maybeSingle();
+    if(testError||!test) throw new NotFoundException('Faol test topilmadi.');
+    if(test.class_id&&test.class_id!==auth.user.classId) throw new ForbiddenException('Bu test sizning sinfingiz uchun emas.');
+    const now=Date.now();
+    if(test.available_from&&new Date(test.available_from).getTime()>now) throw new ForbiddenException('Test hali boshlanmagan.');
+    if(test.available_until&&new Date(test.available_until).getTime()<now) throw new ForbiddenException('Test muddati tugagan.');
+    const {data:existing,error:existingError}=await this.supabase.client.from('test_attempts')
+      .select('id,attempt_number,status').eq('test_id',testId).eq('user_id',auth.user.id)
+      .order('attempt_number',{ascending:false}).limit(1).maybeSingle();
+    if(existingError) throw new Error('Test urinishlarini tekshirish amalga oshmadi.');
+    if(existing?.status==='in_progress') return {attemptId:existing.id,attemptNumber:existing.attempt_number};
+    if(existing&& !test.allow_retry) throw new ConflictException('Bu testni avval topshirgansiz. Qayta ishlashga ruxsat berilmagan.');
+    const attemptNumber=(existing?.attempt_number??0)+1;
+    const {data:attempt,error:insertError}=await this.supabase.client.from('test_attempts')
+      .insert({test_id:testId,user_id:auth.user.id,attempt_number:attemptNumber,status:'in_progress'})
+      .select('id,attempt_number').single();
+    if(insertError||!attempt) throw new Error('Test urinishini boshlash amalga oshmadi.');
+    const {data:questions,error:questionsError}=await this.supabase.client.from('test_questions')
+      .select('id,question_text,image_path,options,explanation,sort_order')
+      .eq('test_id',testId).order('sort_order',{ascending:true});
+    if(questionsError||!questions?.length) {
+      await this.supabase.client.from('test_attempts').update({status:'abandoned'}).eq('id',attempt.id);
+      throw new Error('Test savollarini yuklash amalga oshmadi yoki testda savol yo‘q.');
+    }
+    return {attemptId:attempt.id,attemptNumber:attempt.attempt_number,questions};
+  }
+
+  async submitTest(initData:string,attemptId:string,answers:unknown) {
+    const auth=await this.authenticate(initData);
+    if(auth.user.role!=='student'||!auth.user.profileComplete) throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
+    if(!attemptId||!Array.isArray(answers)) throw new BadRequestException('Test javoblari noto‘g‘ri formatda.');
+    if(answers.length>200) throw new BadRequestException('Javoblar soni ruxsat etilgan chegaradan oshdi.');
+    const clean=answers.map((item:any)=>{
+      const questionId=typeof item?.questionId==='string'?item.questionId:'';
+      const selectedOptionIndex=Number(item?.selectedOptionIndex);
+      if(!questionId||!Number.isInteger(selectedOptionIndex)||selectedOptionIndex<0||selectedOptionIndex>20)
+        throw new BadRequestException('Test javoblaridan biri noto‘g‘ri.');
+      return {questionId,selectedOptionIndex};
+    });
+    const {data,error}=await this.supabase.client.rpc('finish_test_attempt',{
+      p_attempt_id:attemptId,p_user_id:auth.user.id,p_answers:clean
+    });
+    if(error) throw new BadRequestException(error.message||'Test natijasini hisoblash amalga oshmadi.');
+    return data;
+  }
+
   async listPublishedNews() {
     const {data,error}=await this.supabase.client.from('news_posts')
       .select('id,title,body,image_paths,published_at')
