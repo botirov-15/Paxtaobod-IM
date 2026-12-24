@@ -41,6 +41,7 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
  const [replyTarget,setReplyTarget]=useState<ChatMessage|null>(null);
  const [forwardMessageId,setForwardMessageId]=useState('');
  const [emojiOpen,setEmojiOpen]=useState(false);
+ const [networkOnline,setNetworkOnline]=useState(true);
  const bottomRef=useRef<HTMLDivElement|null>(null);
 
  async function refresh(){
@@ -50,6 +51,7 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
   finally{setLoading(false);}
  }
  useEffect(()=>{void refresh();},[user.id]);
+ useEffect(()=>{const online=()=>setNetworkOnline(true),offline=()=>setNetworkOnline(false);setNetworkOnline(navigator.onLine);window.addEventListener('online',online);window.addEventListener('offline',offline);return()=>{window.removeEventListener('online',online);window.removeEventListener('offline',offline);};},[]);
  useEffect(()=>{
   if(view!=='friends'||search.trim().length<2){setResults([]);return;}
   let live=true;setSearching(true);
@@ -235,7 +237,7 @@ useEffect(()=>{
     {chatViewMode==='states'&&<div className="chat-stitch-states">
      <article><MessageCircle size={20}/><div><b>Bo‘sh chat</b><small>Hali xabarlar yo‘q. Birinchi bo‘lib salom yozing!</small></div></article>
      <article className="online-state"><span className="chat-online-dot"/><div><b>Onlayn do‘stlar</b><small>{social.friends.filter(isOnline).length} nafar do‘st hozir faol</small></div></article>
-     <article className="offline-state"><WifiOff size={20}/><div><b>Oflayn holat</b><small>Do‘stlar ilovaga qaytganda onlayn belgisi yangilanadi.</small></div></article>
+     <article className={networkOnline?"online-state":"offline-state"}>{networkOnline?<Check size={20}/>:<WifiOff size={20}/>}<div><b>{networkOnline?"Internet aloqasi faol":"Internet aloqasi yo‘q"}</b><small>{networkOnline?"Chatlar yangi xabarlarni tekshirib turibdi.":"Aloqa tiklanganda chatlar avtomatik yangilanadi."}</small></div></article>
      <div className="profile-social-group"><h3>Hozir onlayn</h3>{social.friends.filter(isOnline).map(person=><article key={person.id}><span className="chat-stitch-avatar"><span>{(person.firstName??'O')[0]}</span><i/></span><div><b>{[person.firstName,person.lastName].filter(Boolean).join(' ')}</b><small>@{person.nickname??'o‘quvchi'}</small></div><button type="button" onClick={()=>void startChat(person)}>Xabar</button></article>)}{!social.friends.some(isOnline)&&<p className="profile-muted-empty">Hozircha onlayn do‘st yo‘q.</p>}</div>
     </div>}
    </section>
