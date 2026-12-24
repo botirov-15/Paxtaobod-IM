@@ -37,3 +37,10 @@ export async function submitStudentTest(attemptId:string,answers:{questionId:str
 export interface AdminGame{id:string;code:string;title:string;description:string|null;icon_path:string|null;config:Record<string,unknown>;reward_config:Record<string,unknown>;is_enabled:boolean;updated_at:string;}
 export async function getAdminGames(){return post<AdminGame[]>('/api/admin/games',{initData:WebApp.initData});}
 export async function toggleAdminGame(gameId:string,isEnabled:boolean){return post<{success:true;game:AdminGame}>('/api/admin/games/toggle',{initData:WebApp.initData,gameId,isEnabled});}
+
+export interface StudentBook{id:string;title:string;author:string|null;description:string|null;coverPath:string|null;subject:{name:string}|null;pdfUrl:string|null;}
+export interface AdminBook{id:string;title:string;author:string|null;description:string|null;cover_path:string|null;subject_id:string|null;status:string;created_at:string;}
+export async function getStudentBooks(){return post<StudentBook[]>('/api/auth/books',{initData:WebApp.initData});}
+export async function getAdminBooks(){return post<AdminBook[]>('/api/admin/books',{initData:WebApp.initData});}
+export async function createAdminBook(input:{title:string;author:string;description:string;pdfBase64:string;fileName:string}){return post<{success:true;book:AdminBook}>('/api/admin/books/create',{initData:WebApp.initData,...input});}
+export async function publishAdminBook(bookId:string,published:boolean){return post<{success:true;book:AdminBook}>('/api/admin/books/publish',{initData:WebApp.initData,bookId,published});}
