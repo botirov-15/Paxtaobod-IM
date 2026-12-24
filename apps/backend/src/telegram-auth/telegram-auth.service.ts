@@ -556,7 +556,7 @@ export class TelegramAuthService {
     const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
     if(adminError) throw new Error('Foydalanuvchi qidiruvi amalga oshmadi.');
     const adminIds=(adminAccounts??[]).map((x:any)=>x.user_id);
-    let query=this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id')
+    let query=this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at')
       .eq('registration_status','profile_completed').neq('id',user.id)
       .or('first_name.ilike.%'+term+'%,last_name.ilike.%'+term+'%,nickname.ilike.%'+term+'%')
       .order('first_name').limit(25);
@@ -579,7 +579,7 @@ export class TelegramAuthService {
       if((outgoingResult.data??[]).some((x:any)=>x.receiver_id===id)) return 'sent';
       return 'none';
     };
-    return (data??[]).map((x:any)=>({id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null,relationship:statusFor(x.id)}));
+    return (data??[]).map((x:any)=>({id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null,lastSeenAt:x.last_seen_at,relationship:statusFor(x.id)}));
   }
 
   async sendFriendRequest(initData:string,receiverId:string) {
