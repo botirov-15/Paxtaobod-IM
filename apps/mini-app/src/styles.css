@@ -39,3 +39,9 @@ body{width:100%;min-height:var(--tg-viewport-stable-height,100dvh);overflow-x:hi
 @media(min-width:700px){
  .shell{padding-bottom:110px}.top{padding-inline:28px}.shell main{padding:14px 28px 35px}.nav{bottom:calc(14px + var(--tg-content-safe-area-inset-bottom,0px))}
 }
+
+/* Clear disabled states and keyboard focus in Telegram WebView */
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #B99B58;outline-offset:2px}
+.menu button:disabled{opacity:.68;cursor:not-allowed;background:#FCFBF7}
+.menu button>small{margin-left:auto;color:#8B907F;font-size:10px;font-weight:600;white-space:nowrap}
+@media(max-width:360px){.menu button{gap:8px;font-size:11px}.menu button>small{font-size:9px}}
