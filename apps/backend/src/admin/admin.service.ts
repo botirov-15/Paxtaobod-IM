@@ -239,6 +239,11 @@ async reviewZakovatTeam(initData:string,teamId:string,decision:'approve'|'reject
     reviewed_by:admin.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()
   }).eq('id',teamId).eq('status','pending').select('id,name,status,admin_note').single();
   if(updateError||!updated) throw new Error('Jamoa qarorini saqlash amalga oshmadi.');
+  if(decision==='reject'){
+    const {error:memberReleaseError}=await this.supabase.client.from('zakovat_team_members').update({status:'removed',left_at:new Date().toISOString()}).eq('team_id',teamId).eq('status','active');
+    const {error:inviteCancelError}=await this.supabase.client.from('zakovat_team_invitations').update({status:'cancelled',responded_at:new Date().toISOString()}).eq('team_id',teamId).eq('status','pending');
+    if(memberReleaseError||inviteCancelError) throw new Error('Rad etilgan jamoa a’zolarini bo‘shatish amalga oshmadi.');
+  }
   if(decision==='approve'){
     const {data:existingRoom,error:roomLookupError}=await this.supabase.client.from('chat_rooms').select('id').eq('room_type','team').eq('team_id',teamId).maybeSingle();
     if(roomLookupError) throw new Error('Jamoa chatini tekshirish amalga oshmadi.');
@@ -267,7 +272,7 @@ async createZakovatCompetition(initData:string,input:{title?:string;description?
   if(!Number.isInteger(minTeams)||!Number.isInteger(maxTeams)||minTeams<3||maxTeams>5||minTeams>maxTeams) throw new BadRequestException('Musobaqada 3–5 ta jamoa qatnashishi mumkin.');
   if([first,second,third].some(x=>!Number.isInteger(x)||x<0||x>100)) throw new BadRequestException('Yulduz mukofotlari 0–100 oralig‘ida butun son bo‘lishi kerak.');
   const {data,error}=await this.supabase.client.from('zakovat_competitions').insert({
-    title,description:String(input.description??'').trim().slice(0,1000)||null,status:'draft',
+    title,description:String(input.description??'').trim().slice(0,1000)||null,status:'registration',
     question_count:questionCount,min_teams:minTeams,max_teams:maxTeams,
     first_place_stars:first,second_place_stars:second,third_place_stars:third,
     starts_at:input.startsAt||null,created_by:admin.id
