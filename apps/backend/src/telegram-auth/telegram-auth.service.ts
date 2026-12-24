@@ -113,6 +113,43 @@ export class TelegramAuthService {
     const role=await this.getPrimaryRole(data.id);
     return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:false,role}};
   }
+
+  async adminAccessStatus(initData:string) {
+    const tg=this.verify(initData);
+    const {data:user,error}=await this.supabase.client.from('app_users')
+      .select('id,registration_status').eq('telegram_id',tg.id).maybeSingle();
+    if(error||!user) throw new UnauthorizedException('Avval Telegram orqali tizimga kiring.');
+    if(user.registration_status==='blocked'||user.registration_status==='restricted')
+      return {status:'restricted',message:'Hisobingizda administrator ruxsatini so‘rash cheklangan.'};
+    const role=await this.getPrimaryRole(user.id);
+    if(role!=='student') return {status:'approved',role};
+    const {data:request,error:requestError}=await this.supabase.client.from('admin_access_requests')
+      .select('id,status,message,created_at').eq('user_id',user.id)
+      .order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if(requestError) throw new Error('Administrator so‘rovi holatini tekshirish amalga oshmadi.');
+    return {status:request?.status??'none',requestId:request?.id??null,message:request?.message??null};
+  }
+
+  async requestAdminAccess(initData:string) {
+    const tg=this.verify(initData);
+    const {data:user,error}=await this.supabase.client.from('app_users')
+      .select('id,registration_status').eq('telegram_id',tg.id).maybeSingle();
+    if(error||!user) throw new UnauthorizedException('Avval Telegram orqali tizimga kiring.');
+    if(user.registration_status==='blocked'||user.registration_status==='restricted')
+      throw new ForbiddenException('Hisobingiz administrator ruxsatini so‘rash uchun cheklangan.');
+    const role=await this.getPrimaryRole(user.id);
+    if(role!=='student') throw new ConflictException('Hisobingizda administrator ruxsati allaqachon mavjud.');
+    const {data:pending,error:pendingError}=await this.supabase.client.from('admin_access_requests')
+      .select('id,status').eq('user_id',user.id).eq('status','pending').limit(1).maybeSingle();
+    if(pendingError) throw new Error('Mavjud administrator so‘rovini tekshirish amalga oshmadi.');
+    if(pending) return {success:true,status:'pending',requestId:pending.id};
+    const {data:request,error:insertError}=await this.supabase.client.from('admin_access_requests')
+      .insert({user_id:user.id,message:'Administrator ruxsati so‘raldi.',status:'pending'})
+      .select('id,status').single();
+    if(insertError||!request) throw new Error('Administrator ruxsati so‘rovini yuborib bo‘lmadi.');
+    return {success:true,status:'pending',requestId:request.id};
+  }
+
   async listPublishedNews() {
     const {data,error}=await this.supabase.client.from('news_posts')
       .select('id,title,body,image_paths,published_at')
