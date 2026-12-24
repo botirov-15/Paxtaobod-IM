@@ -90,6 +90,9 @@ export async function getSocialOverview(){return post<SocialOverview>('/api/auth
 export async function searchSocialStudents(search:string){return post<SocialPerson[]>('/api/auth/social/search',{initData:WebApp.initData,search});}
 export async function sendSocialFriendRequest(receiverId:string){return post<{success:true;status:'pending'|'accepted'}>('/api/auth/social/friends/request',{initData:WebApp.initData,receiverId});}
 export async function respondSocialFriendRequest(requestId:string,decision:'accept'|'decline'){return post<{success:true;status:string}>('/api/auth/social/friends/respond',{initData:WebApp.initData,requestId,decision});}
+export interface StudentGroupChat{id:string;name:string;createdBy:string|null;createdAt:string;memberCount:number;members:{id:string;firstName:string|null;lastName:string|null;nickname:string|null}[];lastMessage:{body:string|null;messageType:string;createdAt:string;senderId:string}|null;unread:number;}
+export async function getStudentGroups(){return post<StudentGroupChat[]>('/api/auth/social/groups',{initData:WebApp.initData});}
+export async function createStudentGroup(name:string,memberIds:string[]){return post<{success:true;groupId:string;roomId:string}>('/api/auth/social/groups/create',{initData:WebApp.initData,name,memberIds});}
 export async function openSocialChat(friendId:string){return post<{roomId:string}>('/api/auth/social/chat/open',{initData:WebApp.initData,friendId});}
 export async function getSocialChatMessages(roomId:string){return post<ChatMessage[]>('/api/auth/social/chat/messages',{initData:WebApp.initData,roomId});}
 export async function sendSocialChatMessage(roomId:string,body:string,replyToId?:string){return post<{id:string;sender_id:string;message_type:string;body:string;created_at:string}>('/api/auth/social/chat/send',{initData:WebApp.initData,roomId,body,replyToId});}
