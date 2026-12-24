@@ -48,6 +48,7 @@ export default function StudentZakovat({userId}:{userId:string}){
  return <section className="sub zakovat-page">
   <div className="page-hero zakovat-hero"><span className="page-hero-icon"><Trophy size={28}/></span><small className="eyebrow">JAMOA BILAN BILIM</small><h1>Zakovat maydoni</h1><p>Jamoangizni tuzing, bilimdonlar bilan bellashing va maktab reytingida o‘z o‘rningizni toping.</p><div className="page-hero-meta"><span><Users size={14}/> 3–5 ta jamoa</span><span><Clock3 size={14}/> Vaqtli savollar</span></div></div>
   {error&&<div className="zakovat-alert error">{error}<button onClick={()=>setError('')}><X size={15}/></button></div>}
+  {data?.enabled===false&&<div className="zakovat-alert error">Zakovat qatnashuvi administrator tomonidan vaqtincha to‘xtatilgan. Jamoa tuzish va javob yuborish hozircha yopiq.</div>}
   {notice&&<div className="zakovat-alert success">{notice}<button onClick={()=>setNotice('')}><X size={15}/></button></div>}
   <div className="zakovat-view-tabs"><button className={view==='main'?'active':''} onClick={()=>setView('main')}><Trophy size={16}/> Musobaqa</button><button className={view==='chat'?'active':''} disabled={team?.status!=='approved'||!team?.chatRoomId} onClick={()=>setView('chat')}><MessageCircle size={16}/> Jamoa chati</button><button className={view==='history'?'active':''} onClick={()=>setView('history')}><Award size={16}/> Tarix</button></div>
   {view==='main'&&<>
