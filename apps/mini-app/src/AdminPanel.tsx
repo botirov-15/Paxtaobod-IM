@@ -145,7 +145,7 @@ export default function AdminPanel({ role }: { role: string }) {
 
     <main className="admin-main">
       <header className="admin-topbar">
-        <div><small>PA XTAOBOD / ADMIN</small><b>{labels[section]}</b></div>
+        <div><small>PAXTAOBOD / ADMIN</small><b>{labels[section]}</b></div>
         <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span><button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button><a className="admin-exit" href="/">Chiqish</a></div>
       </header>
 
