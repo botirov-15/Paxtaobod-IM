@@ -12,16 +12,17 @@ export default function StudentTests(){
  const [result,setResult]=useState<TestAttemptResult|null>(null);
  const [busy,setBusy]=useState(false);
  const [startedAt,setStartedAt]=useState<number|null>(null);
+ const [serverTimeOffset,setServerTimeOffset]=useState(0);
  const [now,setNow]=useState(Date.now());
  const autoSubmitStarted=useRef(false);
  async function load(){setLoading(true);setError('');try{setTests(await getStudentTests());}catch(e){setError(e instanceof Error?e.message:'Testlarni yuklash amalga oshmadi.');}finally{setLoading(false);}}
  useEffect(()=>{void load();},[]);
  useEffect(()=>{if(!attempt||result)return;const timer=window.setInterval(()=>setNow(Date.now()),1000);return()=>window.clearInterval(timer);},[attempt,result]);
- const elapsed=startedAt?Math.max(0,Math.floor((now-startedAt)/1000)):0;
+ const elapsed=startedAt?Math.max(0,Math.floor((now+serverTimeOffset-startedAt)/1000)):0;
  const remainingSeconds=attempt?.durationSeconds&&attempt.durationSeconds>0?Math.max(0,attempt.durationSeconds-elapsed):null;
  const timerValue=remainingSeconds??elapsed;
  const timerLabel=remainingSeconds===null?'O‘tgan vaqt':'Qolgan vaqt';
- async function begin(test:StudentTest){setBusy(true);setError('');try{const data=await startStudentTest(test.id);autoSubmitStarted.current=false;setAttempt(data);setAnswers({});setResult(null);setStartedAt(Date.parse(data.startedAt)||Date.now());}catch(e){setError(e instanceof Error?e.message:'Testni boshlash amalga oshmadi.');}finally{setBusy(false);}}
+ async function begin(test:StudentTest){setBusy(true);setError('');try{const data=await startStudentTest(test.id);autoSubmitStarted.current=false;setAttempt(data);setAnswers({});setResult(null);setStartedAt(Date.parse(data.startedAt)||Date.now());setServerTimeOffset(Date.parse(data.serverNow)-Date.now());}catch(e){setError(e instanceof Error?e.message:'Testni boshlash amalga oshmadi.');}finally{setBusy(false);}}
  async function finish(){if(!attempt||busy)return;setBusy(true);setError('');try{const payload=Object.entries(answers).map(([questionId,selectedOptionIndex])=>({questionId,selectedOptionIndex}));const submitted=await submitStudentTest(attempt.attemptId,payload);if('expired' in submitted){setAttempt(null);setStartedAt(null);await load();setError(submitted.message||'Ajratilgan vaqt tugadi. Urinish yopildi.');return;}else{setResult(submitted);}}catch(e){setError(e instanceof Error?e.message:'Test javoblarini yuborib bo‘lmadi.');}finally{setBusy(false);}}
  useEffect(()=>{if(!attempt||result||busy||remainingSeconds!==0||autoSubmitStarted.current)return;autoSubmitStarted.current=true;void finish();},[attempt,result,busy,remainingSeconds]);
  function reset(){setAttempt(null);setResult(null);setAnswers({});setStartedAt(null);autoSubmitStarted.current=false;void load();}
