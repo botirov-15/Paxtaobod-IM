@@ -1,27 +1,44 @@
 # Paxtaobod Ixtisoslashgan Maktabi — Telegram Mini App
 
-Stitch dizayn arxivi repository rootida saqlanadi. Ilova kodi `apps/` va `packages/` ichida.
+Paxtaobod ixtisoslashgan maktabi uchun Telegram ichida ishlaydigan ta’lim va ijtimoiy platforma. Telegram bot — kirish nuqtasi; asosiy mahsulot Mini App.
 
 ## Arxitektura
-- `apps/mini-app`: React + TypeScript + Vite + Telegram Web Apps SDK.
-- `apps/backend`: NestJS API; Telegram initData serverda HMAC orqali tekshiriladi.
-- `apps/bot`: grammY bot.
+- `apps/mini-app`: React 19 + TypeScript + Vite + Telegram Web Apps SDK.
+- `apps/backend`: NestJS API; Telegram `initData` serverda HMAC orqali tekshiriladi.
+- `apps/bot`: grammY Telegram bot.
+- `api/`: Vercel serverless entrypointlari; backend va webhook shu production loyihada ishlaydi.
 - `packages/shared`: umumiy TypeScript turlari.
-- `supabase/types/database.types.ts`: mavjud Supabase sxemasidan yaratilgan turlar.
+- `supabase/migrations/`: ma’lumotlar bazasi sxemasi va seedlar.
+- `supabase/types/database.types.ts`: Supabase turlari.
+- Repository rootidagi `talaba_*/` va `admin_*/` papkalar: Stitch dizayn manbalari.
 
-## Mavjud xizmatlar
-- Supabase: `paxtaobod-school`, ref `zmmsrpsbwcepxeztrlfm`.
-- Stitch dizaynlar: https://github.com/botirov-15/Paxtaobod-IM
-- Vercel frontend project: `paxtaobod-mini-app`.
+## Production xizmatlari
+- Mini App: https://paxtaobod-mini-app.vercel.app
+- Telegram bot: https://t.me/ixtisoslashgan_paxtaobod_bot
+- Supabase project ref: `vlbgaajomjvzudlpvkqk`
+- Vercel project: `paxtaobod-mini-app`, GitHub branch: `main`.
 
 ## Local run
 1. Node.js 22+ o‘rnating.
-2. `.env.example` dan lokal `.env` nusxa yarating; maxfiy qiymatlarni faqat lokal/hosting environmentga kiriting.
-3. `npm install`.
-4. API: `npm run dev:api`; Mini App: `npm run dev:app`; bot: `npm run dev:bot`.
+2. `.env.example` dan lokal `.env` nusxa yarating.
+3. Maxfiy qiymatlarni faqat lokal environment yoki hosting secrets ichiga kiriting.
+4. `npm install`.
+5. API: `npm run dev:api`; Mini App: `npm run dev:app`; bot: `npm run dev:bot`.
+6. Tekshiruv: `npm run typecheck`; build: `npm run build:workspaces`.
 
 ## Security
-Bot tokeni va Supabase service-role key faqat backend/bot hosting secrets sifatida saqlanadi. Ularni GitHub, frontend yoki chatga joylamang. Telegram initData serverda tekshiriladi. Yangi bot foydalanuvchisi bazada `telegram_seen` sifatida qayd etiladi; rasmiy ism/familiya Telegram profilidan avtomatik olinmaydi. Birinchi ro‘yxatdan o‘tishda o‘quvchi ism, familiya, nickname va sinfni o‘zi kiritadi.
+- Bot tokeni va Supabase backend secret faqat server muhitida saqlanadi; hech qachon `VITE_` prefiksi bilan berilmaydi.
+- Telegram `initData` imzosi va muddati backendda tekshiriladi.
+- Admin rollari browser yuborgan qiymatga qarab belgilanmaydi.
+- Public schema jadvallarida RLS yoqilgan; hozirgi dizaynda client uchun policy yo‘q, backend service credential orqali va server-side ruxsat tekshiruvlari bilan ishlaydi.
+- Yangi foydalanuvchi Telegram ID orqali `app_users` jadvaliga yoziladi; o‘quvchi profili ism, familiya, nickname va sinf bilan to‘ldiriladi.
+- Soxta o‘quvchi yoki kontent yozuvlari seed qilinmaydi.
 
-## Implementation status
-Hozir monorepo, student Mini App UI, Telegram auth verification, ilk profil yaratish endpointi, Supabase typegen, grammY bot entrypointi, NestJS API va deployment configs mavjud. Kitob/test/assignment/game/Zakovat/chat/admin CRUD, permission enforcement, storage rules, realtime, integration tests, bot notifications and production secrets/deployment are still in progress. No fake student accounts were seeded.
+## Hozirgi tasdiqlangan holat (2026-12-24)
+- Production deploy READY; oxirgi tasdiqlangan commit `96b867ba4d7aaeeaaf586fab60c336e5f78cf6f3`.
+- Production smoke test: bosh sahifa HTTP 200, `/api/auth/classes` HTTP 200 (7 faol sinf), `/api/auth/news` HTTP 200 (hozir bo‘sh), webhook GET HTTP 200.
+- Supabase: 7 faol sinf, 8 o‘yin, 0 kitob, 0 test, 0 Zakovat musobaqasi, 0 yangilik. `app_users` ichida 2 hisob mavjud; ulardan 1 tasi faol admin.
+- Kitob, test, o‘yin, Zakovat, ijtimoiy tarmoq va admin modullarining katta qismi hali to‘liq end-to-end tayyor emas. Ekran maketi yoki jadval mavjudligi funksiyaning ishlashini anglatmaydi.
+- Haqiqiy Telegram /start, /open, webhook POST, login/registration va barcha asosiy foydalanuvchi oqimlari alohida yakuniy sinovdan o‘tkazilishi kerak.
+
+Batafsil ish holati va tekshiruvlar: [docs/qa-checklist-60.md](docs/qa-checklist-60.md).
