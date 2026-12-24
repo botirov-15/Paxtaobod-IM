@@ -33,3 +33,7 @@ export interface TestAttemptResult{attemptId:string;score:number;correctCount:nu
 export async function getStudentTests(){return post<StudentTest[]>('/api/auth/tests',{initData:WebApp.initData});}
 export async function startStudentTest(testId:string){return post<TestAttemptStart>('/api/auth/tests/start',{initData:WebApp.initData,testId});}
 export async function submitStudentTest(attemptId:string,answers:{questionId:string;selectedOptionIndex:number}[]){return post<TestAttemptResult>('/api/auth/tests/submit',{initData:WebApp.initData,attemptId,answers});}
+
+export interface AdminGame{id:string;code:string;title:string;description:string|null;icon_path:string|null;config:Record<string,unknown>;reward_config:Record<string,unknown>;is_enabled:boolean;updated_at:string;}
+export async function getAdminGames(){return post<AdminGame[]>('/api/admin/games',{initData:WebApp.initData});}
+export async function toggleAdminGame(gameId:string,isEnabled:boolean){return post<{success:true;game:AdminGame}>('/api/admin/games/toggle',{initData:WebApp.initData,gameId,isEnabled});}
