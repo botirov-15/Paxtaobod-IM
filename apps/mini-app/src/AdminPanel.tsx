@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { AdminOverview, AdminStudent, AdminClass, AdminRegistrationRequest, AdminAccessRequest, AdminRoleOption, AdminGame, SchoolNews } from './lib/api';
+import type { AdminOverview, AdminStudent, AdminClass, AdminRegistrationRequest, AdminAccessRequest, AdminRoleOption, AdminGame, AdminBook, SchoolNews } from './lib/api';
 import {
   Activity, BookOpen, Brain, ChartNoAxesCombined, CheckCircle2, ChevronRight,
   ClipboardList, FileImage, Gamepad2, GraduationCap, LayoutDashboard, LoaderCircle,
@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import {
   createAdminClass, getAdminClasses, getAdminOverview, getAdminStudents,
-  toggleAdminClass, getAdminNews, createAdminNews, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame
+  toggleAdminClass, getAdminNews, createAdminNews, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, getAdminBooks, createAdminBook, publishAdminBook
 } from './lib/api';
 
 type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' | 'zakovat' | 'games' | 'moderation' | 'analytics' | 'admins' | 'media' | 'settings';
@@ -52,6 +52,11 @@ export default function AdminPanel({ role }: { role: string }) {
   const [classes, setClasses] = useState<AdminClass[]>([]);
   const [news, setNews] = useState<SchoolNews[]>([]);
   const [games, setGames] = useState<AdminGame[]>([]);
+  const [books, setBooks] = useState<AdminBook[]>([]);
+  const [bookTitle, setBookTitle] = useState('');
+  const [bookAuthor, setBookAuthor] = useState('');
+  const [bookDescription, setBookDescription] = useState('');
+  const [bookFile, setBookFile] = useState<File|null>(null);
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [className, setClassName] = useState('');
@@ -78,7 +83,7 @@ export default function AdminPanel({ role }: { role: string }) {
           setClasses(c); setStudents(s); setRegistrationRequests(requests);
         }));
       }
-      if (canManageNews) jobs.push(getAdminNews().then(setNews));
+      if (canManageNews) jobs.push(Promise.all([getAdminNews(),getAdminBooks()]).then(([n,b])=>{setNews(n);setBooks(b);}));
       if (canManageGames) jobs.push(getAdminGames().then(setGames));
       if (role === 'super_admin') jobs.push(getAdminAccessRequests().then(result => {
         setAdminAccessRequests(result.requests); setAdminRoles(result.roles);
@@ -136,6 +141,27 @@ export default function AdminPanel({ role }: { role: string }) {
     setBusy(true); setError(''); setNotice('');
     try { await toggleAdminClass(c.id, !c.is_active); await load(); setNotice(c.is_active ? 'Sinf faolligi o‘chirildi.' : 'Sinf faollashtirildi.'); }
     catch (e) { setError(e instanceof Error ? e.message : 'Sinf holati o‘zgarmadi.'); }
+    finally { setBusy(false); }
+  }
+
+  async function addBook(e: FormEvent) {
+    e.preventDefault();
+    if (!bookFile) { setError('PDF faylni tanlang.'); return; }
+    if (bookFile.type !== 'application/pdf' || bookFile.size > 4*1024*1024) { setError('Faqat 4 MB gacha bo‘lgan PDF fayl qabul qilinadi.'); return; }
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const base64 = await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>{const value=String(reader.result||'');resolve(value.split(',')[1]||'');};reader.onerror=()=>reject(new Error('PDF faylni o‘qib bo‘lmadi.'));reader.readAsDataURL(bookFile);});
+      await createAdminBook({title:bookTitle,author:bookAuthor,description:bookDescription,pdfBase64:base64,fileName:bookFile.name});
+      setBookTitle('');setBookAuthor('');setBookDescription('');setBookFile(null);
+      const fileInput=document.getElementById('admin-book-pdf') as HTMLInputElement|null;if(fileInput)fileInput.value='';
+      await load();setNotice('PDF kitob yuklandi va kutubxonada e’lon qilindi.');
+    } catch(e) { setError(e instanceof Error?e.message:'Kitobni yuklash amalga oshmadi.'); }
+    finally { setBusy(false); }
+  }
+  async function changeBook(book:AdminBook) {
+    setBusy(true);setError('');setNotice('');
+    try { await publishAdminBook(book.id,book.status!=='published');await load();setNotice(book.status==='published'?'Kitob arxivlandi.':'Kitob qayta e’lon qilindi.'); }
+    catch(e) { setError(e instanceof Error?e.message:'Kitob holatini o‘zgartirib bo‘lmadi.'); }
     finally { setBusy(false); }
   }
 
@@ -224,6 +250,7 @@ export default function AdminPanel({ role }: { role: string }) {
 
         {section === 'classes' && canManage && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>MAKTAB TUZILMASI</small><h2>Sinflarni boshqarish</h2></div><span className="admin-count">{classes.length} ta sinf</span></div><form className="admin-create-class" onSubmit={addClass}><input value={className} onChange={e=>setClassName(e.target.value.toUpperCase())} placeholder="Masalan: 8-B" pattern="(5|6|7|8|9|10|11)-[A-Z]" required/><button disabled={busy}><Plus size={16}/> Sinf qo‘shish</button></form><div className="admin-class-grid">{classes.map(c=><article key={c.id}><div className="admin-class-icon"><GraduationCap size={20}/></div><div className="admin-class-info"><b>{c.name}</b><small>{c.grade}-sinf · {c.section} guruhi</small></div><button disabled={busy} type="button" className={'admin-status-button '+(c.is_active?'on':'off')} onClick={()=>void changeClass(c)}>{c.is_active?'Faol':'Nofaol'}</button></article>)}</div></section>}
 
+        {section === 'content' && canManageNews && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>ELEKTRON KUTUBXONA</small><h2>PDF kitob yuklash</h2></div><span className="admin-count">{books.filter(book=>book.status==='published').length} ta e’lon qilingan</span></div><form className="admin-book-form" onSubmit={addBook}><label>Kitob nomi<input value={bookTitle} onChange={e=>setBookTitle(e.target.value)} maxLength={180} required placeholder="Kitob nomi"/></label><label>Muallif<input value={bookAuthor} onChange={e=>setBookAuthor(e.target.value)} maxLength={120} placeholder="Muallif (ixtiyoriy)"/></label><label>Qisqacha tavsif<textarea value={bookDescription} onChange={e=>setBookDescription(e.target.value)} maxLength={1500} placeholder="Kitob haqida qisqacha"/></label><label>PDF fayl (4 MB gacha)<input id="admin-book-pdf" type="file" accept="application/pdf,.pdf" required onChange={e=>setBookFile(e.target.files?.[0]??null)}/></label><button disabled={busy||!bookTitle.trim()||!bookFile}><Plus size={16}/> PDF kitobni yuklash</button><small>Fayllar private Supabase Storage’da saqlanadi; o‘quvchiga 1 soatlik himoyalangan havola beriladi.</small></form><div className="admin-books-list">{books.map(book=><article key={book.id}><div><b>{book.title}</b><small>{book.author||'Muallif ko‘rsatilmagan'} · {new Date(book.created_at).toLocaleDateString('uz-UZ')}</small></div><button type="button" disabled={busy} className={'admin-status-button '+(book.status==='published'?'on':'off')} onClick={()=>void changeBook(book)}>{book.status==='published'?'E’lon qilingan':'Arxivlangan'}</button></article>)}{!books.length&&<EmptyState title="Kutubxona hozircha bo‘sh" text="Maktab tasdiqlagan PDF fayllarni yuqoridan yuklang."/>}</div></section>}
         {section === 'content' && canManageNews && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>MAKTAB HAYOTI</small><h2>Yangiliklarni boshqarish</h2></div><span className="admin-count">{news.length} ta</span></div><form className="admin-news-form" onSubmit={addNews}><label>Sarlavha<input value={newsTitle} onChange={e=>setNewsTitle(e.target.value)} maxLength={120} required placeholder="Yangilik sarlavhasi"/></label><label>Yangilik matni<textarea value={newsBody} onChange={e=>setNewsBody(e.target.value)} minLength={10} maxLength={5000} required placeholder="Maktab yangiligi haqida batafsil yozing…"/></label><button disabled={busy}><Plus size={16}/> Qoralama saqlash</button></form><div className="admin-news-list">{news.map(n=><article key={n.id}><div><span className={'admin-status '+(n.status==='published'?'complete':'waiting')}>{n.status==='published'?'E’lon qilingan':'Qoralama'}</span><b>{n.title}</b><p>{n.body}</p></div><button disabled={busy} type="button" className={'admin-status-button '+(n.status==='published'?'off':'on')} onClick={()=>void changeNews(n)}>{n.status==='published'?'Yashirish':'E’lon qilish'}</button></article>)}{!news.length&&<EmptyState title="Yangiliklar hali yo‘q" text="Birinchi yangilik qoralamasini yuqoridagi forma orqali yarating."/>}</div></section>}
 
         {['zakovat','moderation','analytics','media','settings'].includes(section) && <section className="admin-panel-card"><EmptyState title={labels[section]+' bo‘limi'} text="Ushbu modul uchun server API amallari hali ulanmagan. Hozircha bu sahifada soxta ma’lumot yoki ishlamaydigan boshqaruv tugmalari ko‘rsatilmaydi."/><div className="admin-module-note"><ShieldCheck size={17}/> Ma’lumotlar faqat server orqali, tegishli administrator ruxsati bilan boshqariladi.</div></section>}
