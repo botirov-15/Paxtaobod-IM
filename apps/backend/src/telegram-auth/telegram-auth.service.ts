@@ -1215,6 +1215,7 @@ export class TelegramAuthService {
 
   async zakovatOverview(initData:string) {
     const user=await this.requireStudent(initData);
+    const enabled=await this.platformFeatureEnabled('zakovat_enabled',true);
     const [optResult,membersResult,invitesResult,competitionsResult]=await Promise.all([
       this.supabase.client.from('zakovat_opt_ins').select('is_active').eq('user_id',user.id).maybeSingle(),
       this.supabase.client.from('zakovat_team_members').select('team_id,member_role,status,joined_at').eq('user_id',user.id).order('joined_at',{ascending:false}),
@@ -1287,7 +1288,7 @@ export class TelegramAuthService {
         } else live={competition:liveCompetition,teamId:participant.team_id,round:null,question:null,myAnswer:null,isCaptain:myTeams.some((t:any)=>t.id===participant.team_id&&t.myRole==='captain')};
       }
     }
-    return {optedIn:Boolean(optResult.data?.is_active),teams:myTeams,pendingInvitations,
+    return {enabled,optedIn:Boolean(optResult.data?.is_active),teams:myTeams,pendingInvitations,
       competitions:competitionsResult.data??[],liveCompetition:live,history};
   }
 
