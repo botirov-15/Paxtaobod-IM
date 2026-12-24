@@ -91,7 +91,7 @@ useEffect(()=>{
   finally{setBusy('');}
  }
  async function openExistingChat(roomId:string,person:SocialPerson|null){
-  setActiveRoom(roomId);setActivePerson(person);setActiveTeamId('');setChatViewMode('private');setMessages([]);setChatError('');
+  setActiveRoom(roomId);setActivePerson(person);setActiveTeamId('');setChatViewMode('private');setMessages([]);setReplyTarget(null);setForwardMessageId('');setChatError('');
   try{setSocial(await getSocialOverview());}catch(e){setChatError(e instanceof Error?e.message:'Chatlar ro‘yxatini yangilab bo‘lmadi.');}
  }
  async function sendMediaFile(file:File,messageType:'image'|'voice'|'file'){
@@ -136,7 +136,7 @@ useEffect(()=>{
  async function blockActivePerson(){if(!activePerson||!window.confirm('Ushbu foydalanuvchini bloklaysizmi? U sizga xabar yubora olmaydi.'))return;try{await blockSocialStudent(activePerson.id);setActiveRoom('');setActivePerson(null);setMessages([]);setChatError('Foydalanuvchi bloklandi.');await refresh();}catch(e){setChatError(e instanceof Error?e.message:'Foydalanuvchi bloklanmadi.');}}
  const messageActions={onReply:(item:ChatMessage)=>setReplyTarget(item),onForward:(item:ChatMessage)=>setForwardMessageId(item.id),onReport:(item:ChatMessage)=>void reportMessage(item),onEdit:(item:ChatMessage)=>void editMessage(item),onDelete:(item:ChatMessage)=>void removeMessage(item)};
  const isOnline=(person:SocialPerson|null|undefined)=>Boolean(person?.lastSeenAt&&Date.now()-new Date(person.lastSeenAt).getTime()<120000);
- async function openTeamChat(team:ZakovatTeam){if(!team.chatRoomId)return;setActiveRoom(team.chatRoomId);setActivePerson(null);setActiveTeamId(team.id);setChatViewMode('team');setMessages([]);setChatError('');}
+ async function openTeamChat(team:ZakovatTeam){if(!team.chatRoomId)return;setActiveRoom(team.chatRoomId);setActivePerson(null);setActiveTeamId(team.id);setChatViewMode('team');setMessages([]);setReplyTarget(null);setForwardMessageId('');setChatError('');}
  async function openStudentGroupChat(group:StudentGroupChat){setActiveRoom(group.id);setActivePerson(null);setActiveTeamId('');setActiveGroupId(group.id);setChatViewMode('groups');setMessages([]);setChatError('');}
  async function createGroupChat(){if(groupCreating||!groupName.trim()||groupMemberIds.length===0)return;setGroupCreating(true);setChatError('');try{const result=await createStudentGroup(groupName.trim(),groupMemberIds);const groups=await getStudentGroups();setGroupChats(groups);const created=groups.find(group=>group.id===result.roomId);setGroupName('');setGroupMemberIds([]);if(created)await openStudentGroupChat(created);else{setActiveRoom(result.roomId);setActiveGroupId(result.roomId);setChatViewMode('groups');setMessages([]);}}catch(e){setChatError(e instanceof Error?e.message:'Guruh yaratilmadi.');}finally{setGroupCreating(false);}}
 
