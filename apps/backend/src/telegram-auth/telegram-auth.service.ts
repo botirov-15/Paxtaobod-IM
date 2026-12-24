@@ -1097,6 +1097,11 @@ export class TelegramAuthService {
     const user=await this.requireStudent(initData);
     const {data:post,error:postError}=await this.supabase.client.from('student_posts').select('id').eq('id',postId).eq('status','published').maybeSingle();
     if(postError||!post)throw new NotFoundException('Post topilmadi.');
+    const blocked=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+postId+'),and(blocked_id.eq.'+user.id+',blocker_id.eq.'+postId+')').maybeSingle();
+    const postOwner=await this.supabase.client.from('student_posts').select('author_id').eq('id',postId).maybeSingle();
+    if(blocked.error||postOwner.error||!postOwner.data)throw new Error('Post ruxsatlarini tekshirish amalga oshmadi.');
+    const relationship=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+postOwner.data.author_id+'),and(blocker_id.eq.'+postOwner.data.author_id+',blocked_id.eq.'+user.id+')').maybeSingle();
+    if(relationship.error||relationship.data)throw new ForbiddenException('Bu post izohlarini ko‘rish cheklangan.');
     const {data,error}=await this.supabase.client.from('student_post_comments').select('id,user_id,body,created_at').eq('post_id',postId).is('deleted_at',null).order('created_at',{ascending:true}).limit(100);
     if(error)throw new Error('Izohlarni yuklash amalga oshmadi.');
     const ids=[...new Set((data??[]).map((x:any)=>x.user_id))];
