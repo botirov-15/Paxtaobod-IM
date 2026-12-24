@@ -253,7 +253,7 @@ async reviewZakovatTeam(initData:string,teamId:string,decision:'approve'|'reject
       if(roomError||!room) throw new Error('Jamoa tasdiqlandi, ammo chat yaratilmadi.');
       roomId=room.id;
     }
-    const chatMembers=(members.data??[]).map((m:any)=>({room_id:roomId,user_id:m.user_id}));
+    const chatMembers=(members??[]).map((m:any)=>({room_id:roomId,user_id:m.user_id}));
     if(chatMembers.length){
       const {error:chatMemberError}=await this.supabase.client.from('chat_members').upsert(chatMembers,{onConflict:'room_id,user_id',ignoreDuplicates:true});
       if(chatMemberError) throw new Error('Jamoa chatiga a’zolarni qo‘shish amalga oshmadi.');
@@ -451,7 +451,7 @@ async finalizeZakovatCompetition(initData:string,competitionId:string,places:{te
   const payload=places.map(x=>({teamId:x.teamId,place:x.place,totalPoints:totals.get(x.teamId)??0}));
   const {data,error:awardError}=await this.supabase.client.rpc('zakovat_award_competition',{p_competition_id:competitionId,p_awarded_by:admin.id,p_results:payload});
   if(awardError) throw new BadRequestException(awardError.message||'Zakovat natijalarini yakunlash amalga oshmadi.');
-  return award;
+  return data;
 }
 
 }
