@@ -98,6 +98,7 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
     <div className="profile-level-track"><span style={{width:profile.level.progress+'%'}}/></div>
     <div className="profile-level-foot"><span>{profile.level.name}</span><span>{profile.level.nextName?profile.level.starsRemaining+' yulduz qoldi · '+profile.level.nextName:'Eng yuqori daraja'}</span></div>
    </article>
+   <div className="profile-level-path"><div className="profile-level-path-heading"><small>DARAJA YO‘LI</small><b>Keyingi marralar</b></div><div className="profile-level-path-items">{profile.levelPath.map((level,index)=><div key={level.name} className={level.unlocked?'unlocked':''}><span>{level.unlocked?<Check size={14}/>:index+1}</span><b>{level.name}</b><small>{level.requiredStars.toLocaleString('uz-UZ')} ★</small></div>)}</div></div>
    <div className="profile-quick-stats">
     <article><span className="gold"><Star size={17}/></span><b>{profile.totalStars.toLocaleString('uz-UZ')}</b><small>Yulduzlar</small></article>
     <article><span><Trophy size={17}/></span><b>#{profile.schoolRank}</b><small>Umumiy o‘rin</small></article>
