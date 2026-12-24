@@ -1018,6 +1018,8 @@ export class TelegramAuthService {
       const teamIds=[sourceRoom.data.team_id,target.data.team_id].filter(Boolean);
       const teams=await this.supabase.client.from('zakovat_team_members').select('team_id').eq('user_id',user.id).eq('status','active').in('team_id',teamIds);
       if(teams.error||new Set((teams.data??[]).map((x:any)=>x.team_id)).size!==2)throw new ForbiddenException('Xabarni faqat o‘zingiz a’zo bo‘lgan Zakovat jamoasiga yo‘naltira olasiz.');
+    }else if(sourceRoom.data.room_type==='group'){
+      if(sourceRoomId===targetRoomId)throw new BadRequestException('Xabarni shu guruhning o‘ziga yo‘naltirib bo‘lmaydi.');
     }else throw new ForbiddenException('Ushbu chatga xabar yo‘naltirish mumkin emas.');
     let forwardedPath:string|null=source.data.file_path??null;
     if(forwardedPath){const extension=forwardedPath.split('.').pop()??'bin',copyPath=user.id+'/'+targetRoomId+'/'+randomUUID()+'.'+extension;const copied=await this.supabase.client.storage.from('chat-media').copy(forwardedPath,copyPath);if(copied.error)throw new Error('Media faylini yo‘naltirish amalga oshmadi.');forwardedPath=copyPath;}
