@@ -1306,3 +1306,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .admin-setting-row>span b{font-weight:700;color:var(--ink,#24372d)}
 .admin-setting-row>span small{font-size:12px;line-height:1.5;color:var(--muted,#78847b)}
 .admin-setting-row input[type=checkbox]{width:20px;height:20px;flex:0 0 auto;accent-color:var(--green,#315c45);cursor:pointer}
+
+.admin-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 2px;color:var(--muted,#78847b);font-size:12px}
+.admin-pagination>div{display:flex;gap:8px}
+.admin-pagination button{border:1px solid rgba(130,116,84,.24);border-radius:10px;padding:8px 12px;background:rgba(255,255,255,.55);color:var(--ink,#24372d);font-weight:600}
+.admin-pagination button:disabled{opacity:.45;cursor:not-allowed}
+.admin-search select{min-width:112px;max-width:160px;border:1px solid rgba(130,116,84,.24);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.6);color:var(--ink,#24372d)}
+@media(max-width:560px){.admin-pagination{align-items:flex-start;flex-direction:column}.admin-pagination>div{width:100%}.admin-pagination button{flex:1}}
