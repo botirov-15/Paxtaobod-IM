@@ -17,3 +17,11 @@ export async function publishAdminNews(newsId:string,published:boolean){return p
 export interface AdminRegistrationRequest{id:string;first_name:string|null;last_name:string|null;nickname:string|null;class_id:string|null;class_name:string|null;registration_status:string;telegram_username:string|null;created_at:string;}
 export async function getAdminRegistrationRequests(){return post<AdminRegistrationRequest[]>('/api/admin/registration-requests',{initData:WebApp.initData});}
 export async function reviewAdminRegistration(userId:string,decision:'approve'|'reject',reason?:string){return post<{success:true;user:AdminRegistrationRequest}>('/api/admin/registration-requests/review',{initData:WebApp.initData,userId,decision,reason});}
+
+export interface AdminAccessStatus{status:'none'|'pending'|'approved'|'rejected'|'restricted';requestId?:string|null;message?:string|null;role?:string;}
+export async function getAdminAccessStatus(){return post<AdminAccessStatus>('/api/auth/admin-access/status',{initData:WebApp.initData});}
+export async function requestAdminAccess(){return post<{success:true;status:'pending';requestId:string}>('/api/auth/admin-access/request',{initData:WebApp.initData});}
+export interface AdminAccessRequest{id:string;user_id:string;message:string|null;status:string;created_at:string;user:{id:string;first_name:string|null;last_name:string|null;nickname:string|null;telegram_username:string|null}|null;}
+export interface AdminRoleOption{code:string;title:string;description:string|null;}
+export async function getAdminAccessRequests(){return post<{requests:AdminAccessRequest[];roles:AdminRoleOption[]}>('/api/admin/admin-access-requests',{initData:WebApp.initData});}
+export async function reviewAdminAccessRequest(requestId:string,decision:'approve'|'reject',roleCode?:string){return post<{success:true;request:AdminAccessRequest}>('/api/admin/admin-access-requests/review',{initData:WebApp.initData,requestId,decision,roleCode});}
