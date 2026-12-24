@@ -329,7 +329,7 @@ export class TelegramAuthService {
     if(auth.user.role!=='student'||!auth.user.profileComplete) throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
     const {data,error}=await this.supabase.client.from('games').select('id,code,title,description,icon_path,reward_config').eq('is_enabled',true).order('title',{ascending:true});
     if(error) throw new Error('O‘yinlar ro‘yxatini yuklash amalga oshmadi.');
-    return (data??[]).map(game=>({id:game.id,code:game.code,title:game.title,description:game.description,iconPath:game.icon_path,rewardStars:15}));
+    return (data??[]).map(game=>{const base=Math.max(0,Math.min(20,Number((game.reward_config as any)?.base_stars??10)));return{id:game.id,code:game.code,title:game.title,description:game.description,iconPath:game.icon_path,rewardStars:Math.round(base*1.5),difficultyRewards:{easy:Math.round(base*.5),medium:base,hard:Math.round(base*1.5)}};});
   }
   async startGame(initData:string,gameId:string,difficulty='medium') {
     const auth=await this.authenticate(initData);
@@ -342,8 +342,10 @@ export class TelegramAuthService {
       .select('id,result').eq('game_id',game.id).eq('created_by',auth.user.id).eq('status','active').maybeSingle();
     if(existingError) throw new Error('Davom etayotgan o‘yin sessiyasini tekshirish amalga oshmadi.');
     if(existingSession?.result?.challenge)
-      return {sessionId:existingSession.id,game:{id:game.id,code:game.code,title:game.title},difficulty:existingSession.result.difficulty??'medium',challenge:existingSession.result.challenge};
+      return {sessionId:existingSession.id,game:{id:game.id,code:game.code,title:game.title},difficulty:existingSession.result.difficulty??'medium',rewardStars:Number(existingSession.result.rewardStars??10),challenge:existingSession.result.challenge};
     const config=game.config as Record<string,any>;
+    const configuredBase=Math.max(0,Math.min(20,Number((game as any).reward_config?.base_stars??10)));
+    const rewardStars=level==='hard'?Math.round(configuredBase*1.5):level==='easy'?Math.round(configuredBase*.5):configuredBase;
     const dayKey=new Date(Date.now()+5*60*60*1000).toISOString().slice(0,10);
     const seed=auth.user.id+':'+game.code+':'+dayKey+':'+level;
     const challenge:Record<string,any>={type:config.type,instructions:config.instructions??''};
@@ -375,11 +377,11 @@ export class TelegramAuthService {
       answerKey.answer=config.answer;
     } else throw new BadRequestException('O‘yin turi qo‘llab-quvvatlanmaydi.');
     const startedAt=new Date().toISOString();
-    const {data:session,error:sessionError}=await this.supabase.client.from('game_sessions').insert({game_id:game.id,created_by:auth.user.id,mode:'solo',status:'active',result:{challenge,answerKey,difficulty:level,dailyKey:dayKey},started_at:startedAt}).select('id').single();
+    const {data:session,error:sessionError}=await this.supabase.client.from('game_sessions').insert({game_id:game.id,created_by:auth.user.id,mode:'solo',status:'active',result:{challenge,answerKey,difficulty:level,dailyKey:dayKey,rewardStars},started_at:startedAt}).select('id').single();
     if(sessionError||!session) throw new Error('O‘yin sessiyasini boshlash amalga oshmadi.');
     const {error:playerError}=await this.supabase.client.from('game_session_players').insert({session_id:session.id,user_id:auth.user.id,player_role:'player',score:0});
     if(playerError){await this.supabase.client.from('game_sessions').delete().eq('id',session.id);throw new Error('O‘yin ishtirokchisini ro‘yxatga olish amalga oshmadi.');}
-    return {sessionId:session.id,game:{id:game.id,code:game.code,title:game.title},difficulty:level,challenge};
+    return {sessionId:session.id,game:{id:game.id,code:game.code,title:game.title},difficulty:level,rewardStars,challenge};
   }
   async finishGame(initData:string,sessionId:string,submission:any) {
     const auth=await this.authenticate(initData);
@@ -441,7 +443,7 @@ export class TelegramAuthService {
       if(!/^[a-h][1-8]$/.test(chosen))throw new BadRequestException('Doskadagi katak noto‘g‘ri.');
       correct=chosen===key.answer?1:0;total=1;review.correctSquare=key.answer;review.selectedSquare=chosen;
     } else throw new BadRequestException('O‘yin natijasi turi noto‘g‘ri.');
-    const difficulty=['easy','medium','hard'].includes(String(stored.difficulty))?String(stored.difficulty):'medium',score=Math.round(correct/total*100),baseStars=difficulty==='hard'?15:difficulty==='easy'?5:10,minimumScore=difficulty==='hard'?40:difficulty==='easy'?50:60,reward=score>=minimumScore?Math.floor(baseStars*correct/total):0;
+    const difficulty=['easy','medium','hard'].includes(String(stored.difficulty))?String(stored.difficulty):'medium',score=Math.round(correct/total*100),configuredBase=Math.max(0,Math.min(20,Number((game.reward_config as any)?.base_stars??10))),baseStars=Number(stored.rewardStars??(difficulty==='hard'?Math.round(configuredBase*1.5):difficulty==='easy'?Math.round(configuredBase*.5):configuredBase)),configuredMinimum=Math.max(0,Math.min(100,Number((game.reward_config as any)?.minimum_score??60))),minimumScore=difficulty==='hard'?Math.max(30,configuredMinimum-20):difficulty==='easy'?Math.min(100,configuredMinimum-10):configuredMinimum,reward=score>=minimumScore?Math.floor(baseStars*correct/total):0;
     const summary={score,correctCount:correct,totalCount:total,review};
     const {data:result,error}=await this.supabase.client.rpc('finish_game_session',{p_session_id:sessionId,p_user_id:auth.user.id,p_score:score,p_correct_count:correct,p_total_count:total,p_reward:reward,p_summary:summary});
     if(error)throw new BadRequestException(error.message||'O‘yin natijasini saqlash amalga oshmadi.');
