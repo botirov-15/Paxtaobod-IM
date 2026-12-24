@@ -5,7 +5,7 @@ import {getStudentSupportMessages,openStudentSupport,sendStudentSupportMessage} 
 import type {ChatMessage} from './lib/api';
 
 export default function StudentSupport({onBack}:{onBack:()=>void}){
- const [conversation,setConversation]=useState<{id:string;room_id:string;status:'open'|'closed';subject:string}|null>(null),[messages,setMessages]=useState<ChatMessage[]>([]),[text,setText]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState('');
+ const [conversation,setConversation]=useState<{id:string;student_id:string;room_id:string;status:'open'|'closed';subject:string}|null>(null),[messages,setMessages]=useState<ChatMessage[]>([]),[text,setText]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const bottom=useRef<HTMLDivElement|null>(null);
  async function refresh(){try{const data=await getStudentSupportMessages();if(data.conversation){setConversation(data.conversation);setMessages(data.messages);}else{const created=await openStudentSupport();setConversation(created);const next=await getStudentSupportMessages();setMessages(next.messages);}}catch(e){setError(e instanceof Error?e.message:'Administrator bilan suhbat ochilmadi.');}finally{setLoading(false);}}
  useEffect(()=>{void refresh();const timer=window.setInterval(()=>void refresh(),5000);return()=>window.clearInterval(timer);},[]);
