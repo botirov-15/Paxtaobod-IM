@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {FormEvent} from 'react';
 import WebApp from '@twa-dev/sdk';
-import {Award,BookOpen,Check,ChevronRight,Clock,Gamepad2,MessageCircle,RefreshCw,Search,Send,ShieldCheck,Star,Trophy,UserPlus,Users,LogOut,ArrowLeft,Medal} from 'lucide-react';
+import {BookOpen,Check,ChevronRight,Clock,Gamepad2,MessageCircle,RefreshCw,Search,Send,ShieldCheck,Star,Trophy,UserPlus,Users,LogOut,ArrowLeft,Medal} from 'lucide-react';
 import type {AppUser,StudentProfileSummary,SocialOverview,SocialPerson,ChatMessage} from './lib/api';
 import {getStudentProfile,getSocialOverview,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,openSocialChat,getSocialChatMessages,sendSocialChatMessage} from './lib/api';
 
