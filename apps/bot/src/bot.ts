@@ -13,23 +13,22 @@ const mainKeyboard = new InlineKeyboard()
   .row()
   .text('ℹ️ Qanday foydalaniladi?', 'platform_help');
 
-bot.command('start', async (ctx) => {
-  await ctx.reply(
-    [
-      '🌾 <b>PAXTAOBOD</b>',
-      '<i>Ixtisoslashgan maktab platformasi</i>',
-      '',
-      'Assalomu alaykum!',
-      'Bilim olish, kitob mutolaa qilish, testlarda qatnashish va maktab yangiliklarini kuzatish uchun platformaga xush kelibsiz.',
-      '',
-      '👇 Boshlash uchun quyidagi tugmani bosing:',
-    ].join('\n'),
-    {
-      parse_mode: 'HTML',
-      reply_markup: mainKeyboard,
-      link_preview_options: { is_disabled: true },
-    },
-  );
+const welcomeText = [
+  '🌾 <b>PAXTAOBOD</b>',
+  '<i>Ixtisoslashgan maktab platformasi</i>',
+  '',
+  'Assalomu alaykum!',
+  'Bilim olish, kitob mutolaa qilish, testlarda qatnashish va maktab yangiliklarini kuzatish uchun platformaga xush kelibsiz.',
+  '',
+  '👇 Boshlash uchun quyidagi tugmani bosing:',
+].join('\n');
+
+bot.command(['start', 'open'], async (ctx) => {
+  await ctx.reply(welcomeText, {
+    parse_mode: 'HTML',
+    reply_markup: mainKeyboard,
+    link_preview_options: { is_disabled: true },
+  });
 });
 
 bot.callbackQuery('platform_help', async (ctx) => {
@@ -51,7 +50,8 @@ bot.callbackQuery('platform_help', async (ctx) => {
 
 bot.command('help', async (ctx) => {
   await ctx.reply(
-    'Platformani ochish uchun /start buyrug‘ini yuboring. Qo‘llanma: /help. Telegram ID: /myid.',
+    'Platformani ochish: /start yoki /open. Qo‘llanma: /help. Telegram ID: /myid.',
+    { reply_markup: mainKeyboard },
   );
 });
 
