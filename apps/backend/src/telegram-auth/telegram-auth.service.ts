@@ -455,6 +455,7 @@ export class TelegramAuthService {
       profile:{id:profile.id,firstName:profile.first_name,lastName:profile.last_name,nickname:profile.nickname,className:classResult.data?.name??null,avatarPath:profile.avatar_path,joinedAt:profile.created_at},
       totalStars,schoolRank,totalStudents:studentIds.size,
       level:{name:currentLevel.name,requiredStars:Number(currentLevel.required_stars),nextName:nextLevel?.name??null,nextStars:nextLevel?Number(nextLevel.required_stars):null,progress:levelProgress,starsRemaining:nextLevel?Math.max(0,Number(nextLevel.required_stars)-totalStars):0},
+      levelPath:levels.map((level:any)=>({name:level.name,requiredStars:Number(level.required_stars),unlocked:totalStars>=Number(level.required_stars)})),
       followers:followersResult.count??0,following:followingResult.count??0,friends:friendsResult.count??0,
       tests:{completed:attempts.filter((x:any)=>x.finished_at||x.status==='completed').length,inProgress:attempts.filter((x:any)=>x.status==='in_progress'&&!x.finished_at).map((x:any)=>({id:x.id,title:testNames.get(x.test_id)??'Test',startedAt:x.started_at,score:Number(x.score||0)}))},
       games:{completed:games.filter((x:any)=>x.status==='completed').length,inProgress:games.filter((x:any)=>x.status==='active'||x.status==='waiting').map((x:any)=>({id:x.id,title:gameNames.get(x.game_id)??'O‘yin',startedAt:x.started_at,score:Number(x.score||0)}))},
