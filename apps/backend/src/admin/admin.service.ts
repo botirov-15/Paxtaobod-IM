@@ -2,4 +2,41 @@ import {BadRequestException,ForbiddenException,Injectable,NotFoundException} fro
 async news(initData:string){await this.access(initData,['super_admin','content_manager']);const {data,error}=await this.supabase.client.from('news_posts').select('id,title,body,status,published_at,created_at').order('created_at',{ascending:false}).limit(50);if(error)throw new Error('Yangiliklarni yuklash amalga oshmadi.');return data??[];}
 async createNews(initData:string,input:{title?:string;body?:string}){const user=await this.access(initData,['super_admin','content_manager']);const title=input.title?.trim();const body=input.body?.trim();if(!title||title.length>120||!body||body.length<10||body.length>5000)throw new BadRequestException('Sarlavha 1–120 belgi, matn esa 10–5000 belgi bo‘lishi kerak.');const {data,error}=await this.supabase.client.from('news_posts').insert({title,body,status:'draft',created_by:user.id}).select('id,title,body,status,published_at,created_at').single();if(error||!data)throw new Error('Yangilik qoralama sifatida saqlanmadi.');return data;}
 async publishNews(initData:string,id:string,published:boolean){await this.access(initData,['super_admin','content_manager']);if(!id)throw new BadRequestException('Yangilik ID kiritilmagan.');const {data,error}=await this.supabase.client.from('news_posts').update({status:published?'published':'draft',published_at:published?new Date().toISOString():null}).eq('id',id).select('id,title,status,published_at').single();if(error?.code==='PGRST116')throw new NotFoundException('Yangilik topilmadi.');if(error||!data)throw new Error('Yangilik holatini o‘zgartirib bo‘lmadi.');return data;}
+
+async registrationRequests(initData:string){
+  await this.access(initData,['super_admin','student_manager']);
+  const {data,error}=await this.supabase.client.from('app_users')
+    .select('id,first_name,last_name,nickname,class_id,registration_status,created_at,telegram_username')
+    .eq('registration_status','registration_pending')
+    .order('created_at',{ascending:true}).limit(200);
+  if(error) throw new Error('Ro‘yxatdan o‘tish arizalarini yuklash amalga oshmadi.');
+  const {data:classes,classError}=await this.supabase.client.from('classes').select('id,name');
+  if(classError) throw new Error('Sinflar ro‘yxatini yuklash amalga oshmadi.');
+  const classMap=new Map((classes??[]).map(item=>[item.id,item.name]));
+  return (data??[]).map(item=>({...item,class_name:item.class_id?classMap.get(item.class_id)??null:null}));
+}
+async reviewRegistration(initData:string,userId:string,decision:string,reason?:string){
+  const reviewer=await this.access(initData,['super_admin','student_manager']);
+  if(!userId) throw new BadRequestException('Ariza foydalanuvchisi ko‘rsatilmagan.');
+  if(decision!=='approve'&&decision!=='reject') throw new BadRequestException('Ariza bo‘yicha qaror noto‘g‘ri.');
+  if(decision==='reject'&&(!reason?.trim()||reason.trim().length>500))
+    throw new BadRequestException('Rad etish sababini 1–500 belgi oralig‘ida kiriting.');
+  const patch=decision==='approve'
+    ? {registration_status:'profile_completed',profile_completed_at:new Date().toISOString()}
+    : {registration_status:'registration_rejected',profile_completed_at:null};
+  const {data,error}=await this.supabase.client.from('app_users')
+    .update(patch).eq('id',userId).eq('registration_status','registration_pending')
+    .select('id,first_name,last_name,nickname,class_id,registration_status,profile_completed_at').maybeSingle();
+  if(error) throw new Error('Ariza holatini yangilash amalga oshmadi.');
+  if(!data) throw new NotFoundException('Kutilayotgan ariza topilmadi yoki avval ko‘rib chiqilgan.');
+  const {error:auditError}=await this.supabase.client.from('admin_audit_logs').insert({
+    actor_user_id:reviewer.id,
+    action:decision==='approve'?'student_registration_approved':'student_registration_rejected',
+    target_type:'app_user',
+    target_id:userId,
+    details:decision==='reject'?{reason:reason!.trim()}:{}
+  });
+  if(auditError) console.error('Registration review audit log failed:',auditError.code);
+  return {success:true,user:data};
+}
 }
