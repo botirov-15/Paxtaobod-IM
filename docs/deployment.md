@@ -39,3 +39,6 @@ Productionda webhook rejimi ishlatiladi: Telegram webhook URL `https://paxtaobod
 
 ## Oxirgi tekshiruv
 2026-12-25: productiondagi oxirgi tasdiqlangan deployment `b77ed1b51623b1d3bc05d28c2d2a21c51357006b` va holati READY. Asosiy funksional kod snapshoti `26e75f77fc1e11e644d3dcf4c679a2225c27388d` uchun GitHub CI va dependency security audit muvaffaqiyatli; undan keyingi commitlar hujjatlarni yangiladi. Bu kod production deploymentda hali ko‘rinmadi. Production bosh sahifa/API/webhook GET smoke testlari 200 qaytargan, haqiqiy Telegram webhook POST va foydalanuvchi oqimlari E2E sinovdan o‘tmagan.
+
+## Deploy cheklovi
+2026-12-25: main commit `0cd9fefcd05ee1d6342874c809db78488077fad6` uchun production deploy so‘rovi Vercel API tomonidan HTTP 402 `api-deployments-free-per-day` limiti sabab rad etildi (100+ deployment/kun, retryAfter 86400 soniya). Runtime muhitida Vercel CLI mavjud emas; CLI fallback bajarib bo‘lmadi. Tarif/billing yoki Vercel limiti foydalanuvchi tomonidan hal qilinmaguncha deploy qayta urinilmaydi.
