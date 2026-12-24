@@ -1067,6 +1067,17 @@ export class TelegramAuthService {
     return {postId,liked,likesCount:count.count??0};
   }
 
+  async reportStudentPost(initData:string,postId:string,reason:string,details=''){
+    const user=await this.requireStudent(initData);
+    if(!postId||!reason.trim())throw new BadRequestException('Shikoyat sababini kiriting.');
+    const {data:post,error}=await this.supabase.client.from('student_posts').select('id,author_id').eq('id',postId).eq('status','published').maybeSingle();
+    if(error||!post)throw new NotFoundException('Post topilmadi.');
+    if(post.author_id===user.id)throw new BadRequestException('O‘z postingiz ustidan shikoyat yuborib bo‘lmaydi.');
+    const {data,error:insertError}=await this.supabase.client.from('reports').insert({reporter_id:user.id,reported_user_id:post.author_id,post_id:post.id,reason:reason.trim().slice(0,120),details:String(details).trim().slice(0,1000)||null}).select('id').single();
+    if(insertError||!data)throw new Error('Post ustidan shikoyat yuborilmadi.');
+    return {success:true,id:data.id};
+  }
+
   async studentPostComments(initData:string,postId:string){
     const user=await this.requireStudent(initData);
     const {data:post,error:postError}=await this.supabase.client.from('student_posts').select('id').eq('id',postId).eq('status','published').maybeSingle();
