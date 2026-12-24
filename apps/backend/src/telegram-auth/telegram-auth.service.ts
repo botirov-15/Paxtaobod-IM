@@ -1,4 +1,4 @@
-import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,TooManyRequestsException,UnauthorizedException} from '@nestjs/common';
+import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,HttpException,HttpStatus,UnauthorizedException} from '@nestjs/common';
 import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 import {SupabaseService} from '../supabase/supabase.service';
 
@@ -45,7 +45,7 @@ export class TelegramAuthService {
     if(auth.user.role==='student') throw new ForbiddenException('Administrator hisobi talab qilinadi.');
     const now=Date.now();
     const current=this.adminLoginFailures.get(auth.user.id);
-    if(current?.lockedUntil&&current.lockedUntil>now) throw new TooManyRequestsException('Kirish urinishlari ko‘payib ketdi. 15 daqiqadan keyin qayta urinib ko‘ring.');
+    if(current?.lockedUntil&&current.lockedUntil>now) throw new HttpException('Kirish urinishlari ko‘payib ketdi. 15 daqiqadan keyin qayta urinib ko‘ring.',HttpStatus.TOO_MANY_REQUESTS);
     const configuredLogin=process.env.ADMIN_LOGIN;
     if(!configuredLogin) throw new Error('ADMIN_LOGIN backend muhitida sozlanmagan.');
     const supplied=Buffer.from(typeof login==='string'?login:'','utf8');
