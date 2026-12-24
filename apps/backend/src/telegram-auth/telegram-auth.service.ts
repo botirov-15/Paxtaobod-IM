@@ -65,7 +65,9 @@ export class TelegramAuthService {
       throw new UnauthorizedException('Administrator sessiyasi muddati tugagan. Qayta kiring.');
     const {data:user,error}=await this.supabase.client.from('app_users').select('id').eq('id',payload.sub).maybeSingle();
     if(error||!user) throw new UnauthorizedException('Administrator foydalanuvchisi topilmadi.');
-    return {id:user.id,role:'super_admin'};
+    const role=await this.getPrimaryRole(user.id);
+    if(role==='student') throw new UnauthorizedException('Administrator vakolati bekor qilingan. Qayta kiring.');
+    return {id:user.id,role};
   }
 
   private verify(initData:string):TgUser {
