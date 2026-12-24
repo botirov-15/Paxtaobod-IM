@@ -119,7 +119,7 @@ export async function sendAdminSupportReply(conversationId:string,body:string){r
 export async function setAdminSupportStatus(conversationId:string,status:'open'|'closed'){return post<{id:string;status:'open'|'closed'}>('/api/admin/support/status',{initData:WebApp.initData,conversationId,status});}
 
 
-export interface ZakovatPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;name?:string;}
+export interface ZakovatPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;name?:string;}
 export interface ZakovatTeam{id:string;name:string;description:string|null;logo_path:string|null;captain_user_id:string;status:string;admin_note:string|null;created_at:string;myRole?:string;memberCount:number;members:(ZakovatPerson&{role:string})[];chatRoomId:string|null;}
 export interface ZakovatCompetition{id:string;title:string;description:string|null;status:string;starts_at:string|null;question_count:number;min_teams:number;max_teams:number;created_at:string;}
 export interface ZakovatOverview{optedIn:boolean;teams:ZakovatTeam[];pendingInvitations:{id:string;createdAt:string;team:{id:string;name:string;description:string|null;captain_user_id:string;status:string}|null}[];competitions:ZakovatCompetition[];liveCompetition:any;history:{competition_id:string;team_id:string;place:number;total_points:number;stars_per_member:number;awarded_at:string|null;competition_title:string;team_name:string}[];}
