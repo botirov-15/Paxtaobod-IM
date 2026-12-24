@@ -11,6 +11,7 @@ as $function$
 declare
   request_row public.admin_access_requests%rowtype;
   role_row public.admin_roles%rowtype;
+  user_row public.app_users%rowtype;
   next_status text;
   reviewed_at_value timestamptz := now();
 begin
@@ -23,6 +24,10 @@ begin
   if not found then raise exception 'Kutilayotgan administrator so‘rovi topilmadi'; end if;
 
   if p_decision='approve' then
+    select * into user_row from public.app_users where id=request_row.user_id for update;
+    if not found or user_row.registration_status<>'profile_completed' then
+      raise exception 'Faqat faol va tasdiqlangan foydalanuvchiga administrator vakolati beriladi';
+    end if;
     if p_role_code is null or p_role_code not in ('student_manager','content_manager','test_manager','game_manager','moderator') then
       raise exception 'Beriladigan administrator roli noto‘g‘ri';
     end if;
