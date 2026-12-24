@@ -349,3 +349,25 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .profile-menu button>span b{font:700 11px Manrope;color:#263B30}
 .profile-menu button>span small{font-size:9px;color:#858B7D}
 .profile-menu .menu-soon{font-size:9px;color:#927343;background:#F4E1B4;border-radius:20px;padding:5px 7px;white-space:nowrap}
+
+
+/* Subtle motion: gentle entrance, hover lift and press feedback */
+@keyframes softRiseIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes softFadeIn{from{opacity:0}to{opacity:1}}
+.page-hero,.profile-banner{animation:softRiseIn .55s cubic-bezier(.2,.75,.25,1) both}
+.page-section-title{animation:softFadeIn .55s ease both}
+.empty-state-card,.profile-info-card,.zakovat-feature{animation:softRiseIn .6s cubic-bezier(.2,.75,.25,1) both;animation-delay:.07s}
+.game-tile{animation:softRiseIn .48s cubic-bezier(.2,.75,.25,1) both;animation-delay:calc(var(--tile-index,0)*45ms)}
+.game-tile:nth-child(1){--tile-index:1}.game-tile:nth-child(2){--tile-index:2}.game-tile:nth-child(3){--tile-index:3}.game-tile:nth-child(4){--tile-index:4}.game-tile:nth-child(5){--tile-index:5}.game-tile:nth-child(6){--tile-index:6}.game-tile:nth-child(7){--tile-index:7}.game-tile:nth-child(8){--tile-index:8}
+.page-hero-icon,.game-tile-icon,.empty-illustration{transition:transform .28s ease,background-color .28s ease}
+.game-tile{transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.profile-menu button,.menu button{transition:background-color .22s ease,transform .22s ease}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .game-tile:hover{transform:translateY(-3px);border-color:#BCA875;box-shadow:0 10px 22px #174b3612}
+ .game-tile:hover .game-tile-icon,.page-hero:hover .page-hero-icon{transform:translateY(-2px) scale(1.04)}
+ .profile-menu button:hover,.menu button:hover:not(:disabled){transform:translateX(2px);background:#F8F6EF}
+}
+.game-tile:active,.profile-menu button:active{transform:scale(.985)}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
