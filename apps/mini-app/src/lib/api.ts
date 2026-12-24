@@ -81,8 +81,8 @@ export async function openSocialChat(friendId:string){return post<{roomId:string
 export async function getSocialChatMessages(roomId:string){return post<ChatMessage[]>('/api/auth/social/chat/messages',{initData:WebApp.initData,roomId});}
 export async function sendSocialChatMessage(roomId:string,body:string){return post<{id:string;sender_id:string;message_type:string;body:string;created_at:string}>('/api/auth/social/chat/send',{initData:WebApp.initData,roomId,body});}
 
-export interface ZakovatPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;}
-export interface ZakovatTeam{id:string;name:string;description:string|null;logo_path:string|null;captain_user_id:string;status:string;admin_note:string|null;created_at:string;myRole?:string;memberCount:number;members:{id:string;role:string}[];chatRoomId:string|null;}
+export interface ZakovatPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;name?:string;}
+export interface ZakovatTeam{id:string;name:string;description:string|null;logo_path:string|null;captain_user_id:string;status:string;admin_note:string|null;created_at:string;myRole?:string;memberCount:number;members:(ZakovatPerson&{role:string})[];chatRoomId:string|null;}
 export interface ZakovatCompetition{id:string;title:string;description:string|null;status:string;starts_at:string|null;question_count:number;min_teams:number;max_teams:number;created_at:string;}
 export interface ZakovatOverview{optedIn:boolean;teams:ZakovatTeam[];pendingInvitations:{id:string;createdAt:string;team:{id:string;name:string;description:string|null;captain_user_id:string;status:string}|null}[];competitions:ZakovatCompetition[];liveCompetition:any;history:{competition_id:string;team_id:string;place:number;total_points:number;stars_per_member:number;awarded_at:string|null}[];}
 export async function getStudentZakovat(){return post<ZakovatOverview>('/api/auth/zakovat/overview',{initData:WebApp.initData});}
@@ -93,7 +93,7 @@ export async function inviteZakovatMember(teamId:string,invitedUserId:string){re
 export async function respondZakovatInvitation(invitationId:string,decision:'accept'|'decline'){return post('/api/auth/zakovat/invitations/respond',{initData:WebApp.initData,invitationId,decision});}
 export async function submitZakovatTeam(teamId:string){return post('/api/auth/zakovat/teams/submit',{initData:WebApp.initData,teamId});}
 export async function submitZakovatAnswer(questionId:string,answerText:string){return post('/api/auth/zakovat/answers/submit',{initData:WebApp.initData,questionId,answerText});}
-export interface AdminZakovatDashboard{teams:(ZakovatTeam&{members:ZakovatPerson[]})[];competitions:ZakovatCompetition[];}
+export interface AdminZakovatDashboard{teams:{id:string;name:string;status:string;captain_user_id:string;created_at:string;members:ZakovatPerson[]}[];competitions:ZakovatCompetition[];}
 export interface AdminZakovatQuestion{id:string;competition_id:string;sort_order:number;question_text:string;correct_answer:string;image_path:string|null;imageUrl:string|null;time_limit_seconds:number;points:number;answer_mode:'manual'|'exact';}
 export interface AdminZakovatDetail{competition:any;questions:AdminZakovatQuestion[];teams:{id:string;name:string;captain_user_id:string;status:string}[];rounds:any[];answers:any[];}
 export async function getAdminZakovat(){return post<AdminZakovatDashboard>('/api/admin/zakovat',{initData:WebApp.initData});}
