@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import {
   createAdminClass, getAdminClasses, getAdminOverview, getAdminStudents,
-  toggleAdminClass, getAdminNews, createAdminNews, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, getAdminBooks, createAdminBook, publishAdminBook
+  toggleAdminClass, getAdminNews, createAdminNews, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, updateAdminGameRewards, getAdminBooks, createAdminBook, publishAdminBook
 } from './lib/api';
 
 type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' | 'zakovat' | 'games' | 'moderation' | 'analytics' | 'admins' | 'media' | 'settings';
@@ -177,6 +177,20 @@ export default function AdminPanel({ role }: { role: string }) {
     finally { setBusy(false); }
   }
 
+  async function saveGameRewards(game:AdminGame,e:FormEvent<HTMLFormElement>){
+    e.preventDefault();
+    const data=new FormData(e.currentTarget);
+    const baseStars=Number(data.get('baseStars'));
+    const minimumScore=Number(data.get('minimumScore'));
+    if(!Number.isInteger(baseStars)||baseStars<0||baseStars>20||!Number.isInteger(minimumScore)||minimumScore<0||minimumScore>100){
+      setError('Yulduzlar 0–20, minimal natija 0–100 oralig‘ida butun son bo‘lishi kerak.');return;
+    }
+    setBusy(true);setError('');setNotice('');
+    try{await updateAdminGameRewards(game.id,baseStars,minimumScore);await load();setNotice(game.title+' mukofot sozlamalari saqlandi.');}
+    catch(e){setError(e instanceof Error?e.message:'Mukofot sozlamalarini saqlash amalga oshmadi.');}
+    finally{setBusy(false);}
+  }
+
   async function addNews(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError(''); setNotice('');
     try { await createAdminNews(newsTitle, newsBody); setNewsTitle(''); setNewsBody(''); await load(); setNotice('Yangilik qoralama sifatida saqlandi.'); }
@@ -246,7 +260,7 @@ export default function AdminPanel({ role }: { role: string }) {
 
         {section === 'students' && canManage && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>O‘QUVCHI MA’LUMOTLARI</small><h2>O‘quvchilar ro‘yxati</h2></div><span className="admin-count">{students.length} ta natija</span></div><form className="admin-search" onSubmit={e=>{e.preventDefault();setQuery(search.trim());}}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Ism, familiya yoki nickname"/><button type="submit">Qidirish</button></form><div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>O‘QUVCHI</th><th>NICKNAME</th><th>SINF</th><th>RO‘YXATDAN O‘TISH</th><th>QO‘SHILGAN SANA</th></tr></thead><tbody>{students.map(s=><tr key={s.id}><td><b>{[s.first_name,s.last_name].filter(Boolean).join(' ')||'Profil to‘ldirilmagan'}</b></td><td>@{s.nickname??'—'}</td><td>{s.class_name??'—'}</td><td><span className={'admin-status '+(s.registration_status==='profile_completed'?'complete':s.registration_status==='registration_rejected'?'rejected':'waiting')}>{s.registration_status==='profile_completed'?'Tasdiqlangan':s.registration_status==='registration_rejected'?'Rad etilgan':s.registration_status==='registration_pending'?'Kutilmoqda':'Profil to‘ldirilmagan'}</span></td><td>{new Date(s.created_at).toLocaleDateString('uz-UZ')}</td></tr>)}</tbody></table>{!students.length&&<EmptyState title="O‘quvchilar topilmadi" text="Qidiruv shartini o‘zgartiring yoki yangi o‘quvchilar ro‘yxatdan o‘tishini kuting."/>}</div></section>}
 
-        {section === 'games' && canManageGames && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>8 TA O‘YIN KATALOGI</small><h2>O‘yinlarni boshqarish</h2></div><span className="admin-count">{games.filter(game=>game.is_enabled).length} ta faol</span></div><div className="admin-games-list">{games.map(game=><article key={game.id}><div className="admin-game-symbol"><Gamepad2 size={19}/></div><div><b>{game.title}</b><small>{game.description||game.code}</small><code>{game.code}</code></div><button type="button" disabled={busy} className={'admin-status-button '+(game.is_enabled?'on':'off')} onClick={()=>void changeGame(game)}>{game.is_enabled?'Faol':'Nofaol'}</button></article>)}</div></section>}
+        {section === 'games' && canManageGames && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>{games.length} TA O‘YIN KATALOGI</small><h2>O‘yinlarni boshqarish</h2></div><span className="admin-count">{games.filter(game=>game.is_enabled).length} ta faol</span></div><div className="admin-games-list">{games.map(game=><article key={game.id}><div className="admin-game-symbol"><Gamepad2 size={19}/></div><div><b>{game.title}</b><small>{game.description||game.code}</small><code>{game.code}</code></div><button type="button" disabled={busy} className={'admin-status-button '+(game.is_enabled?'on':'off')} onClick={()=>void changeGame(game)}>{game.is_enabled?'Faol':'Nofaol'}</button><form className="admin-game-rewards" onSubmit={e=>void saveGameRewards(game,e)}><label>Eng ko‘p yulduz<input name="baseStars" type="number" min="0" max="20" step="1" defaultValue={Number(game.reward_config?.base_stars??10)} disabled={busy}/></label><label>Minimal natija (%)<input name="minimumScore" type="number" min="0" max="100" step="1" defaultValue={Number(game.reward_config?.minimum_score??0)} disabled={busy}/></label><button type="submit" disabled={busy}>Mukofotni saqlash</button></form></article>)}</div></section>}
         {section === 'games' && !canManageGames && <EmptyState title="Ruxsat yetarli emas" text="O‘yinlarni boshqarish uchun Super Admin yoki Game Manager roli kerak."/>}
         {section === 'admins' && role === 'super_admin' && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>RUXSATLAR</small><h2>Administrator so‘rovlari</h2></div><span className="admin-count">{adminAccessRequests.length} ta kutilmoqda</span></div><div className="admin-registration-list">{adminAccessRequests.map(request=><article className="admin-registration-card" key={request.id}><div className="admin-registration-details"><b>{[request.user?.first_name,request.user?.last_name].filter(Boolean).join(' ')||'Foydalanuvchi'}</b><span>@{request.user?.nickname||request.user?.telegram_username||'—'}</span><small>{request.message||'Administrator ruxsati so‘ralgan'} · {new Date(request.created_at).toLocaleString('uz-UZ')}</small></div><div className="admin-registration-actions"><select aria-label="Beriladigan administrator roli" value={adminRoleChoice} onChange={e=>setAdminRoleChoice(e.target.value)}>{adminRoles.map(item=><option key={item.code} value={item.code}>{item.title}</option>)}</select><button type="button" disabled={busy||!adminRoleChoice} onClick={()=>void reviewAccessRequest(request,'approve')}>Tasdiqlash</button><button type="button" className="reject" disabled={busy} onClick={()=>void reviewAccessRequest(request,'reject')}>Rad etish</button></div></article>)}{!adminAccessRequests.length&&<EmptyState title="Yangi administrator so‘rovlari yo‘q" text="Foydalanuvchilar administrator ruxsatini so‘raganda arizalar shu yerda ko‘rinadi."/>}</div></section>}
         {section === 'admins' && role !== 'super_admin' && <EmptyState title="Ruxsat yetarli emas" text="Administratorlar va ruxsat so‘rovlarini faqat Super Admin boshqaradi."/>}
