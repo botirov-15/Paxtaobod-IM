@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {MessageCircle,RefreshCw,Send,ShieldCheck,UserRound,CheckCircle2,Lock,Unlock,LoaderCircle} from 'lucide-react';
+import {MessageCircle,RefreshCw,Send,UserRound,Lock,Unlock,LoaderCircle} from 'lucide-react';
 import {getAdminSupportConversations,getAdminSupportMessages,sendAdminSupportReply,setAdminSupportStatus} from './lib/api';
 import type {SupportConversation,SupportThread} from './lib/api';
 
