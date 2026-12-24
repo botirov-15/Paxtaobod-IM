@@ -93,7 +93,7 @@
 73. [x] Ro‘yxatdan o‘tish arizalari uchun admin queue UI va API mavjud.
 74. [x] O‘quvchilar jadvalida tasdiqlangan, kutilayotgan va rad etilgan holatlar farqlanadi.
 75. [x] Dashboard statistika endpointi real online, bugungi faollik va 500 yulduz natijalarini DBdan oladi; Telegram E2E tekshiruvi alohida qoladi.
-76. [ ] O‘quvchilar qidiruvi, sinf filtri va 100+ yozuv pagination tekshirilsin.
+76. [x] O‘quvchilar qidiruvi, sinf filtri va 100 tadan sahifalash backend/UIga ulangan; haqiqiy ko‘p yozuvli dataset bilan E2E sinovi qolgan.
 77. [ ] Sinf yaratish, takroriy sinf, noto‘g‘ri format, faollashtirish/o‘chirish sinovlari.
 78. [ ] Admin role bo‘yicha har bir menyu va API ruxsati alohida tekshirilsin.
 79. [x] Registration approval/rejection amallari admin audit logga yoziladi.
@@ -157,6 +157,6 @@
 - [!] 2026-12-25 deploy so‘rovi Vercel tomonidan 402 bilan rad etildi: bepul tarifdagi api-deployments-free-per-day limiti (100+) tugagan; qayta urinish taxminan 24 soatdan keyin. Limitni chetlab o‘tish amalga oshirilmadi.
 - [!] O‘quvchi/admin barcha Stitch ekranlarini vizual taqqoslash, turli ekran o‘lchamlari va Telegram WebView keyboard/safe-area sinovi qolgan.
 - [!] Admin media kutubxonasi hozircha ko‘rish/inventar rejimida; fayl o‘chirish funksiyasi qo‘shilmagan.
-- [!] O‘quvchilar ro‘yxatida 100 ta yozuv limiti bor; to‘liq pagination va sinf filtri UI hali qo‘shilmagan.
+- [x] O‘quvchilar ro‘yxatida sinf filtri va 100 tadan oldingi/keyingi sahifalash qo‘shildi; ko‘p yozuvli real dataset bilan E2E sinovi qolgan.
 
 **Tayyor deb belgilash qoidasi:** modulning Stitch ekrani, API, DB, role/security, loading/empty/error states va haqiqiy Telegram foydalanuvchi oqimi tekshirilmaguncha yakunlangan hisoblanmaydi.
