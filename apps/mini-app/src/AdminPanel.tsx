@@ -111,6 +111,7 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
   }, [canManage, canManageNews, canManageTests, canManageGames, query, role]);
 
   useEffect(() => { void load(); }, [load]);
+  useEffect(()=>{if(section!=='overview')return;const timer=window.setInterval(()=>{getAdminOverview().then(setStats).catch(()=>{});},30000);return()=>window.clearInterval(timer);},[section]);
 
   async function reviewAccessRequest(request: AdminAccessRequest, decision: 'approve' | 'reject') {
     setBusy(true); setError(''); setNotice('');
@@ -307,6 +308,18 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
         {section === 'overview' && <>
           <div className="admin-welcome"><div><small>UMUMIY HOLAT</small><h2>Xush kelibsiz!</h2><p>Platformadagi asosiy ko‘rsatkichlar bir joyda.</p></div><div className="admin-welcome-icon"><GraduationCap size={62}/></div></div>
           <div className="admin-kpi-grid">{statCards.map(({key,label,icon:Icon}) => <article className="admin-kpi" key={key}><span><Icon size={18}/></span><b>{stats ? stats[key] : '—'}</b><small>{label}</small></article>)}</div>
+          <div className="admin-live-grid">
+            <section className="admin-panel-card admin-live-card">
+              <div className="admin-panel-heading"><div><small>TELEGRAM FAOLLIGI</small><h2>Hozir botda faol</h2></div><span className="admin-online-count"><i/>{stats?.onlineNow??0} online</span></div>
+              <div className="admin-live-kpis"><article><b>{stats?.totalStudents??'—'}</b><small>Jami o‘quvchilar</small></article><article><b>{stats?.todayActive??'—'}</b><small>Bugun kirganlar</small></article></div>
+              <div className="admin-online-list">{(stats?.onlineStudents??[]).map(student=><article key={student.id}><span className="admin-online-dot"/><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{student.nickname??'nickname yo‘q'} · {student.className??'Sinf yo‘q'}</small></div><time>{new Date(student.lastSeenAt).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}</time></article>)}{!stats?.onlineStudents?.length&&<p className="admin-live-empty">Hozir faol o‘quvchi ko‘rinmayapti.</p>}</div>
+            </section>
+            <section className="admin-panel-card admin-milestone-card">
+              <div className="admin-panel-heading"><div><small>500 YULDUZ MARRASI</small><h2>Birinchi bo‘lib 500 yulduz</h2></div><Star size={19}/></div>
+              {(stats?.first500Achievers??[]).slice(0,10).map((student,index)=><article className={index===0?'first':''} key={student.userId}><span className="admin-milestone-rank">{index+1}</span><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{student.nickname??'nickname yo‘q'} · {student.className??'Sinf yo‘q'}</small><small>{new Date(student.achievedAt).toLocaleString('uz-UZ')}</small></div><strong>{student.starsAtMilestone} ★</strong></article>)}
+              {!stats?.first500Achievers?.length&&<p className="admin-live-empty">Hali 500 yulduz marrasiga yetgan o‘quvchi yo‘q. Birinchi natija shu yerda ko‘rinadi.</p>}
+            </section>
+          </div>
           <div className="admin-overview-grid"><section className="admin-panel-card"><div className="admin-panel-heading"><div><small>TEZKOR BOSHQARUV</small><h2>Asosiy bo‘limlar</h2></div></div><div className="admin-quick-grid">
             {navigation.filter(n => ['students','classes','content','zakovat','games','analytics'].includes(n.id)).map(n => { const Icon=n.icon; return <button type="button" key={n.id} onClick={()=>setSection(n.id)}><Icon size={19}/><span>{n.label}</span><ChevronRight size={15}/></button>; })}
           </div></section><section className="admin-panel-card"><div className="admin-panel-heading"><div><small>TIZIM HOLATI</small><h2>Faollik</h2></div></div><div className="admin-health"><span><CheckCircle2 size={18}/></span><div><b>Administrator paneli faol</b><small>Ma’lumotlar bazasi bilan ulanish tekshirildi.</small></div></div><div className="admin-health"><span><ShieldCheck size={18}/></span><div><b>Ruxsatlar tekshirilmoqda</b><small>Har bir amal server tomonda tasdiqlanadi.</small></div></div></section></div>
