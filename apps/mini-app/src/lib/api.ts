@@ -40,6 +40,7 @@ export async function submitStudentTest(attemptId:string,answers:{questionId:str
 export interface AdminGame{id:string;code:string;title:string;description:string|null;icon_path:string|null;config:Record<string,unknown>;reward_config:Record<string,unknown>;is_enabled:boolean;updated_at:string;}
 export async function getAdminGames(){return post<AdminGame[]>('/api/admin/games',{initData:WebApp.initData});}
 export async function toggleAdminGame(gameId:string,isEnabled:boolean){return post<{success:true;game:AdminGame}>('/api/admin/games/toggle',{initData:WebApp.initData,gameId,isEnabled});}
+export async function updateAdminGameRewards(gameId:string,baseStars:number,minimumScore:number){return post<{success:true;game:AdminGame}>('/api/admin/games/rewards',{initData:WebApp.initData,gameId,baseStars,minimumScore});}
 
 export interface StudentBook{id:string;title:string;author:string|null;description:string|null;coverPath:string|null;subject:{name:string}|null;pdfUrl:string|null;}
 export interface AdminBook{id:string;title:string;author:string|null;description:string|null;cover_path:string|null;subject_id:string|null;status:string;created_at:string;}
