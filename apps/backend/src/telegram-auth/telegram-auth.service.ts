@@ -111,4 +111,11 @@ export class TelegramAuthService {
     const role=await this.getPrimaryRole(data.id);
     return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:true,role}};
   }
+  async listPublishedNews() {
+    const {data,error}=await this.supabase.client.from('news_posts')
+      .select('id,title,body,image_paths,published_at')
+      .eq('status','published').order('published_at',{ascending:false}).limit(10);
+    if(error) throw new Error('Yangiliklarni yuklash amalga oshmadi.');
+    return data??[];
+  }
 }
