@@ -988,3 +988,62 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .news-like-button.liked{border-color:#C98B82;background:#FFF3F1;color:#A4473F}
 .news-like-button small{font:600 9px Inter;color:inherit}
 .news-like-button:disabled{opacity:.55}
+
+/* Stitch-aligned chat center */
+.chat-stitch{display:grid;gap:12px;padding:2px 0 18px}
+.chat-stitch-context{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;min-height:42px}
+.chat-stitch-context h2{margin:0;color:#263B30;font:800 15px Manrope;text-align:center}
+.chat-stitch-context button{display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;min-height:36px;padding:0 8px;border:1px solid #E4D9C1;border-radius:9px;background:#fff;color:#174B36;font:700 10px Inter}
+.chat-stitch-context button:last-child{justify-self:end;width:36px;justify-content:center;padding:0}
+.chat-stitch-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border:1px solid #D8C69B;border-radius:12px;background:#F1EEE4}
+.chat-stitch-modes button{min-height:36px;padding:5px 3px;border:0;border-radius:8px;background:transparent;color:#526357;font:600 10px Inter}
+.chat-stitch-modes button.active{background:#174B36;color:#F6F3E9;font:800 10px Manrope;box-shadow:0 2px 7px #174B361f}
+.chat-stitch-search{display:flex;align-items:center;gap:9px;min-height:42px;padding:0 12px;border:1px solid #D8C69B;border-radius:10px;background:#fff;color:#8A927F}
+.chat-stitch-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#263B30;font:500 11px Inter}
+.chat-stitch-filters{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.chat-stitch-filters button{flex:0 0 auto;min-height:29px;padding:0 11px;border:1px solid #E4DCCB;border-radius:18px;background:#F1EEE4;color:#657066;font:700 9px Inter;white-space:nowrap}
+.chat-stitch-filters button.active{border-color:#174B36;background:#174B36;color:#F6F3E9}
+.chat-stitch-filters button.gold{background:#E9D8AF;color:#654E26;border-color:#D8C69B}
+.chat-stitch-row{display:flex;align-items:center;gap:11px;width:100%;min-height:73px;padding:11px;border:1px solid #E5DDCB;border-radius:14px;background:#fff;color:#263B30;text-align:left;box-shadow:0 2px 7px #263b3008}
+.chat-stitch-row.team{border-color:#D8C69B}
+.chat-stitch-avatar{position:relative;display:grid;place-items:center;flex:0 0 46px;width:46px;height:46px;border:1px solid #D8C69B;border-radius:50%;background:#F0EEE4;color:#174B36;font:800 15px Manrope}
+.chat-stitch-avatar>i{position:absolute;right:0;bottom:1px;width:12px;height:12px;border:2px solid #fff;border-radius:50%;background:#53A56C}
+.chat-stitch-avatar.team-avatar{border-radius:13px;background:#174B36;color:#F6F3E9}
+.chat-stitch-avatar.team-avatar img{width:100%;height:100%;object-fit:cover;border-radius:12px}
+.chat-stitch-row-copy{display:grid;gap:7px;flex:1;min-width:0}
+.chat-stitch-row-copy>span{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.chat-stitch-row-copy b{overflow:hidden;color:#263B30;font:800 11px Manrope;text-overflow:ellipsis;white-space:nowrap}
+.chat-stitch-row-copy small{overflow:hidden;color:#858B7D;font:500 9px Inter;text-overflow:ellipsis;white-space:nowrap}
+.chat-stitch-row-copy>span:last-child>i{display:grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:#174B36;color:#fff;font:700 9px Inter;font-style:normal}
+.chat-stitch-list{display:grid;gap:8px;padding:13px;border:1px solid #E5DDCB;border-radius:15px;background:#fff}
+.chat-stitch-list h3{margin:0 0 3px;color:#806B45;font:800 10px Manrope;letter-spacing:.4px}
+.chat-stitch-list .chat-stitch-row{border:0;border-top:1px solid #F0EBDD;border-radius:0;box-shadow:none}
+.chat-stitch-conversation{display:flex;flex-direction:column;min-height:430px;overflow:hidden;border:1px solid #D8C69B;border-radius:15px;background:#fff}
+.chat-stitch-conversation>header{display:flex;align-items:center;gap:9px;min-height:65px;padding:10px;border-bottom:1px solid #EAE2D1;background:#F7F4EA}
+.chat-stitch-conversation>header>button{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:9px;background:#E7EBDD;color:#174B36}
+.chat-stitch-conversation>header>div{display:grid;gap:4px;min-width:0}
+.chat-stitch-conversation>header b{overflow:hidden;color:#263B30;font:800 11px Manrope;text-overflow:ellipsis;white-space:nowrap}
+.chat-stitch-conversation>header small{color:#65816C;font:600 9px Inter}
+.chat-stitch-messages{display:flex;flex:1;flex-direction:column;gap:9px;min-height:260px;max-height:55dvh;overflow-y:auto;padding:13px;background:#FBFAF5}
+.chat-stitch-messages>article{align-self:flex-start;max-width:85%;padding:9px 11px;border:1px solid #E8E1D2;border-radius:13px 13px 13px 4px;background:#F0EEE4;color:#263B30}
+.chat-stitch-messages>article.mine{align-self:flex-end;border-color:#174B36;border-radius:13px 13px 4px 13px;background:#174B36;color:#F6F3E9}
+.chat-stitch-messages>article p{margin:0;overflow-wrap:anywhere;font:500 11px/1.55 Inter;white-space:pre-wrap}
+.chat-stitch-messages>article small{display:block;margin-top:5px;color:#879084;font:500 8px Inter;text-align:right}
+.chat-stitch-messages>article.mine small{color:#DCE8DC}
+.chat-stitch-messages>article .chat-stitch-sender{margin:0 0 5px;color:#92733B;text-align:left}
+.chat-stitch-composer{display:flex;align-items:center;gap:7px;padding:10px;border-top:1px solid #EAE2D1;background:#fff}
+.chat-stitch-composer input{flex:1;min-width:0;min-height:40px;padding:0 11px;border:1px solid #E1D9C8;border-radius:9px;background:#F7F5EE;color:#263B30;font:500 11px Inter;outline:0}
+.chat-stitch-composer button{display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:10px;background:#174B36;color:#F6F3E9}
+.chat-stitch-composer button:disabled{opacity:.45}
+.chat-stitch-empty{display:grid;justify-items:center;gap:8px;padding:24px 14px;border:1px solid #E7DFCD;border-radius:13px;background:#FDFCF8;color:#174B36;text-align:center}
+.chat-stitch-empty b{color:#263B30;font:800 12px Manrope}
+.chat-stitch-empty p{max-width:260px;margin:0;color:#7C877D;font:400 10px/1.5 Inter}
+.chat-stitch-empty button{min-height:36px;padding:0 13px;border:0;border-radius:9px;background:#174B36;color:#F6F3E9;font:700 10px Inter}
+.chat-stitch-states{display:grid;gap:9px}
+.chat-stitch-states>article{display:flex;align-items:center;gap:11px;padding:13px;border:1px solid #E4DDCD;border-radius:13px;background:#fff;color:#174B36}
+.chat-stitch-states>article>div{display:grid;gap:4px}
+.chat-stitch-states>article b{color:#263B30;font:800 11px Manrope}
+.chat-stitch-states>article small{color:#7D877D;font:500 9px Inter}
+.chat-stitch-states .offline-state{background:#F1EEE4}
+.chat-online-dot{width:10px;height:10px;border-radius:50%;background:#53A56C;box-shadow:0 0 0 4px #53A56C1c}
+@media(max-width:420px){.chat-stitch-context h2{font-size:13px}.chat-stitch-row{min-height:68px;padding:9px}.chat-stitch-avatar{width:42px;height:42px;flex-basis:42px}.chat-stitch-conversation{min-height:410px}.chat-stitch-messages{padding:10px}}
