@@ -154,6 +154,7 @@
 - [!] Zakovat musobaqasi hali yaratilmagan; jamoa va jonli raundlar haqiqiy o‘quvchilar bilan E2E sinovdan o‘tmagan.
 - [!] Haqiqiy Telegram webhook POST, yangi o‘quvchi arizasi, admin tasdig‘i/rad etishi va bloklash oqimi sinovdan o‘tmagan.
 - [!] Production deployment hozircha b77ed1b commitida; main branchdagi undan keyingi o‘zgarishlar productionga chiqarilmagan.
+- [!] 2026-12-25 deploy so‘rovi Vercel tomonidan 402 bilan rad etildi: bepul tarifdagi api-deployments-free-per-day limiti (100+) tugagan; qayta urinish taxminan 24 soatdan keyin. Limitni chetlab o‘tish amalga oshirilmadi.
 - [!] O‘quvchi/admin barcha Stitch ekranlarini vizual taqqoslash, turli ekran o‘lchamlari va Telegram WebView keyboard/safe-area sinovi qolgan.
 - [!] Admin media kutubxonasi hozircha ko‘rish/inventar rejimida; fayl o‘chirish funksiyasi qo‘shilmagan.
 - [!] O‘quvchilar ro‘yxatida 100 ta yozuv limiti bor; to‘liq pagination va sinf filtri UI hali qo‘shilmagan.
