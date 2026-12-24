@@ -691,7 +691,7 @@ export class TelegramAuthService {
     }));
   }
 
-  async sendChatMedia(initData:string,roomId:string,fileBase64:string,fileName:string,mimeType:string,messageType:'image'|'voice'){
+  async sendChatMedia(initData:string,roomId:string,fileBase64:string,_fileName:string,mimeType:string,messageType:'image'|'voice'){
     const user=await this.requireStudent(initData);
     if(!roomId||!['image','voice'].includes(messageType))throw new BadRequestException('Chat media ma’lumotlari noto‘g‘ri.');
     const allowed=messageType==='image'?['image/jpeg','image/png','image/webp']:['audio/webm','audio/ogg','audio/mpeg'];
