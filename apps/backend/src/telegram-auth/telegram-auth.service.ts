@@ -613,14 +613,14 @@ export class TelegramAuthService {
     if(memberError||!membership) throw new ForbiddenException('Bu chatga kirish huquqi yo‘q.');
     const {data,error}=await this.supabase.client.from('chat_messages')
       .select('id,sender_id,message_type,body,created_at,edited_at,deleted_at')
-      .eq('room_id',roomId).order('created_at',{ascending:true}).limit(100);
+      .eq('room_id',roomId).order('created_at',{ascending:false}).limit(100);
     if(error) throw new Error('Xabarlarni yuklash amalga oshmadi.');
     await this.supabase.client.from('chat_members').update({last_read_at:new Date().toISOString()}).eq('room_id',roomId).eq('user_id',user.id);
     const senderIds=[...new Set((data??[]).map((x:any)=>x.sender_id))];
     const senders=senderIds.length?await this.supabase.client.from('app_users').select('id,first_name,last_name,nickname').in('id',senderIds):{data:[],error:null};
     if(senders.error) throw new Error('Xabar mualliflarini yuklash amalga oshmadi.');
     const senderMap=new Map((senders.data??[]).map((x:any)=>[x.id,{name:[x.first_name,x.last_name].filter(Boolean).join(' '),nickname:x.nickname}]));
-    return (data??[]).map((x:any)=>({...x,sender:senderMap.get(x.sender_id)??null,body:x.deleted_at?'Xabar o‘chirildi':x.body}));
+    return (data??[]).reverse().map((x:any)=>({...x,sender:senderMap.get(x.sender_id)??null,body:x.deleted_at?'Xabar o‘chirildi':x.body}));
   }
 
   async sendChatMessage(initData:string,roomId:string,body:string) {
