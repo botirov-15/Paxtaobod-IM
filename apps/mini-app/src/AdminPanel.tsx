@@ -1,19 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import AdminZakovat from './AdminZakovat';
+import AdminSupport from './AdminSupport';
 import type { FormEvent } from 'react';
 import type { AdminOverview, AdminStudent, AdminClass, AdminRegistrationRequest, AdminAccessRequest, AdminRoleOption, AdminGame, AdminBook, AdminTest, SchoolNews, NewsMediaItem, AppUser } from './lib/api';
 import {
   Activity, BookOpen, Brain, ChartNoAxesCombined, CheckCircle2, ChevronRight,
   ClipboardList, FileImage, Gamepad2, GraduationCap, LayoutDashboard, LoaderCircle,
   Newspaper, Plus, RefreshCw, Search, Settings2, ShieldCheck, Users, LogOut, UserRound, Award, Star,
-  XCircle
+  XCircle, Headset
 } from 'lucide-react';
 import {
   createAdminClass, getAdminClasses, getAdminOverview, getAdminStudents,
   toggleAdminClass, getAdminNews, createAdminNews, uploadAdminNewsMedia, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, updateAdminGameRewards, getAdminBooks, createAdminBook, publishAdminBook, getAdminTests, createAdminTest, publishAdminTest
 } from './lib/api';
 
-type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' | 'zakovat' | 'games' | 'moderation' | 'analytics' | 'admins' | 'media' | 'settings' | 'profile';
+type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' | 'zakovat' | 'games' | 'moderation' | 'support' | 'analytics' | 'admins' | 'media' | 'settings' | 'profile';
 
 const navigation: { id: Section; label: string; group: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Boshqaruv paneli', group: 'ASOSIY', icon: LayoutDashboard },
@@ -24,6 +25,7 @@ const navigation: { id: Section; label: string; group: string; icon: typeof Layo
   { id: 'zakovat', label: 'Zakovat va yutuqlar', group: 'TA’LIM', icon: Brain },
   { id: 'games', label: 'O‘yinlar boshqaruvi', group: 'TA’LIM', icon: Gamepad2 },
   { id: 'moderation', label: 'Moderatsiya', group: 'NAZORAT', icon: ShieldCheck },
+  { id: 'support', label: 'O‘quvchi murojaatlari', group: 'NAZORAT', icon: Headset },
   { id: 'analytics', label: 'Statistika va tahlil', group: 'NAZORAT', icon: ChartNoAxesCombined },
   { id: 'admins', label: 'Administratorlar', group: 'TIZIM', icon: ShieldCheck },
   { id: 'media', label: 'Fayllar va media', group: 'TIZIM', icon: FileImage },
@@ -34,7 +36,7 @@ const navigation: { id: Section; label: string; group: string; icon: typeof Layo
 const labels: Record<Section, string> = {
   overview: 'Boshqaruv paneli', students: 'O‘quvchilar', registration: 'Ro‘yxatdan o‘tish arizalari', classes: 'Sinflar va fanlar',
   content: 'Kontent boshqaruvi', zakovat: 'Zakovat va yutuqlar', games: 'O‘yinlar boshqaruvi',
-  moderation: 'Moderatsiya', analytics: 'Statistika va tahlil', admins: 'Administratorlar',
+  moderation: 'Moderatsiya', support: 'O‘quvchi murojaatlari', analytics: 'Statistika va tahlil', admins: 'Administratorlar',
   media: 'Fayllar va media', settings: 'Tizim sozlamalari', profile: 'Administrator profili'
 };
 
@@ -340,7 +342,7 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
         {section === 'content' && canManageNews && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>ELEKTRON KUTUBXONA</small><h2>PDF kitob yuklash</h2></div><span className="admin-count">{books.filter(book=>book.status==='published').length} ta e’lon qilingan</span></div><form className="admin-book-form" onSubmit={addBook}><label>Kitob nomi<input value={bookTitle} onChange={e=>setBookTitle(e.target.value)} maxLength={180} required placeholder="Kitob nomi"/></label><label>Muallif<input value={bookAuthor} onChange={e=>setBookAuthor(e.target.value)} maxLength={120} placeholder="Muallif (ixtiyoriy)"/></label><label>Qisqacha tavsif<textarea value={bookDescription} onChange={e=>setBookDescription(e.target.value)} maxLength={1500} placeholder="Kitob haqida qisqacha"/></label><label>Kitobni tugatganlik uchun yulduz (0–100)<input type="number" min="0" max="100" value={bookRewardStars} onChange={e=>setBookRewardStars(Number(e.target.value))}/></label><label>PDF fayl (3 MB gacha)<input id="admin-book-pdf" type="file" accept="application/pdf,.pdf" required onChange={e=>setBookFile(e.target.files?.[0]??null)}/></label><button disabled={busy||!bookTitle.trim()||!bookFile}><Plus size={16}/> PDF kitobni yuklash</button><small>Fayllar private Supabase Storage’da saqlanadi; o‘quvchiga 1 soatlik himoyalangan havola beriladi.</small></form><div className="admin-books-list">{books.map(book=><article key={book.id}><div><b>{book.title}</b><small>{book.author||'Muallif ko‘rsatilmagan'} · {book.reading_reward_stars??5} ★ mutolaa mukofoti · {new Date(book.created_at).toLocaleDateString('uz-UZ')}</small></div><button type="button" disabled={busy} className={'admin-status-button '+(book.status==='published'?'on':'off')} onClick={()=>void changeBook(book)}>{book.status==='published'?'E’lon qilingan':'Arxivlangan'}</button></article>)}{!books.length&&<EmptyState title="Kutubxona hozircha bo‘sh" text="Maktab tasdiqlagan PDF fayllarni yuqoridan yuklang."/>}</div></section>}
         {section === 'content' && canManageNews && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>MAKTAB HAYOTI</small><h2>Yangiliklarni boshqarish</h2></div><span className="admin-count">{news.length} ta</span></div><form className="admin-news-form" onSubmit={addNews}><label>Sarlavha<input value={newsTitle} onChange={e=>setNewsTitle(e.target.value)} maxLength={120} required placeholder="Yangilik sarlavhasi"/></label><label>Yangilik matni<textarea value={newsBody} onChange={e=>setNewsBody(e.target.value)} minLength={10} maxLength={5000} required placeholder="Maktab yangiligi haqida batafsil yozing…"/></label><label>O‘quvchilarga ochilish vaqti<select value={newsDelayHours} onChange={e=>setNewsDelayHours(Number(e.target.value))}><option value={0}>Darhol</option><option value={6}>6 soatdan keyin</option><option value={12}>12 soatdan keyin</option><option value={24}>24 soatdan keyin</option><option value={48}>48 soatdan keyin</option></select></label><small>Yangilik e’lon qilingach bildirishnoma yuboriladi. O‘quvchilar matn va media fayllarni tanlangan vaqt yetgach ko‘ra oladi.</small><label>Rasm, video yoki MP3 (8 tagacha, har biri 3 MB gacha)<input id="admin-news-media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,audio/mpeg,audio/mp3,audio/mp4,audio/ogg,audio/wav" multiple onChange={e=>setNewsFiles(Array.from(e.target.files??[]))}/></label>{newsFiles.length>0&&<small>{newsFiles.map(file=>file.name).join(' · ')}</small>}<button disabled={busy||!newsTitle.trim()||newsBody.trim().length<10||newsFiles.length>8}><Plus size={16}/> Qoralama saqlash</button><small>Media fayllar xavfsiz tekshiruvdan o‘tkazilib, maktab yangiliklari omboriga yuklanadi.</small></form><div className="admin-news-list">{news.map(n=><article key={n.id}><div><span className={'admin-status '+(n.status==='published'?'complete':'waiting')}>{n.status==='published'?'E’lon qilingan':'Qoralama'}</span><b>{n.title}</b><p>{n.body}</p>{(n.media_items?.length??0)>0&&<small>{n.media_items?.length} ta media fayl biriktirilgan</small>}{n.status==='published'&&n.visible_at&&new Date(n.visible_at).getTime()>Date.now()&&<small>O‘quvchilarga ochiladi: {new Date(n.visible_at).toLocaleString('uz-UZ')}</small>}{n.status!=='published'&&<small>Ochilish kechikishi: {n.visibility_delay_hours??48} soat</small>}</div><button disabled={busy} type="button" className={'admin-status-button '+(n.status==='published'?'off':'on')} onClick={()=>void changeNews(n)}>{n.status==='published'?'Yashirish':'E’lon qilish'}</button></article>)}{!news.length&&<EmptyState title="Yangiliklar hali yo‘q" text="Birinchi yangilik qoralamasini yuqoridagi forma orqali yarating."/>}</div></section>}
 
-        {section==='zakovat'&&<AdminZakovat role={role}/>} {['moderation','analytics','media','settings'].includes(section) && <section className="admin-panel-card"><EmptyState title={labels[section]+' bo‘limi'} text="Ushbu modul uchun server API amallari hali ulanmagan. Hozircha bu sahifada soxta ma’lumot yoki ishlamaydigan boshqaruv tugmalari ko‘rsatilmaydi."/><div className="admin-module-note"><ShieldCheck size={17}/> Ma’lumotlar faqat server orqali, tegishli administrator ruxsati bilan boshqariladi.</div></section>}
+        {section==='zakovat'&&<AdminZakovat role={role}/>} {section==='support'&&(role==='super_admin'||role==='student_manager'||role==='moderator')&&<AdminSupport/>}{section==='support'&&!(role==='super_admin'||role==='student_manager'||role==='moderator')&&<EmptyState title="Ruxsat yetarli emas" text="O‘quvchi murojaatlarini ko‘rish uchun Super Admin, Student Manager yoki Moderator roli kerak."/>} {['moderation','analytics','media','settings'].includes(section) && <section className="admin-panel-card"><EmptyState title={labels[section]+' bo‘limi'} text="Ushbu modul uchun server API amallari hali ulanmagan. Hozircha bu sahifada soxta ma’lumot yoki ishlamaydigan boshqaruv tugmalari ko‘rsatilmaydi."/><div className="admin-module-note"><ShieldCheck size={17}/> Ma’lumotlar faqat server orqali, tegishli administrator ruxsati bilan boshqariladi.</div></section>}
 
         {section === 'students' && !canManage && <EmptyState title="Ruxsat yetarli emas" text="O‘quvchilarni boshqarish uchun Super Admin yoki Student Manager roli kerak."/>}
         {section === 'classes' && !canManage && <EmptyState title="Ruxsat yetarli emas" text="Sinflarni boshqarish uchun Super Admin yoki Student Manager roli kerak."/>}
