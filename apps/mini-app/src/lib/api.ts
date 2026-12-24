@@ -84,7 +84,7 @@ export interface SocialPerson{id:string;firstName:string|null;lastName:string|nu
 export interface SocialRequest{id:string;sender_id:string;receiver_id:string;status:string;created_at:string;user:SocialPerson;}
 export interface SocialChat{id:string;user:SocialPerson|null;lastMessage:{body:string|null;messageType:string;createdAt:string;senderId:string}|null;unread:number;}
 export interface SocialOverview{friends:SocialPerson[];incoming:SocialRequest[];outgoing:SocialRequest[];chats:SocialChat[];}
-export interface ChatMessage{id:string;sender_id:string;message_type:string;body:string|null;file_path?:string|null;mediaUrl?:string|null;created_at:string;edited_at:string|null;deleted_at:string|null;isRead:boolean;sender:{name:string;nickname:string|null}|null;}
+export interface ChatMessage{id:string;sender_id:string;message_type:string;body:string|null;file_path?:string|null;mediaUrl?:string|null;reply_to_id?:string|null;forwarded_from_id?:string|null;created_at:string;edited_at:string|null;deleted_at:string|null;isRead:boolean;sender:{name:string;nickname:string|null}|null;}
 export async function getStudentProfile(){return post<StudentProfileSummary>('/api/auth/profile/summary',{initData:WebApp.initData});}
 export async function getSocialOverview(){return post<SocialOverview>('/api/auth/social/overview',{initData:WebApp.initData});}
 export async function searchSocialStudents(search:string){return post<SocialPerson[]>('/api/auth/social/search',{initData:WebApp.initData,search});}
@@ -94,6 +94,30 @@ export async function openSocialChat(friendId:string){return post<{roomId:string
 export async function getSocialChatMessages(roomId:string){return post<ChatMessage[]>('/api/auth/social/chat/messages',{initData:WebApp.initData,roomId});}
 export async function sendSocialChatMessage(roomId:string,body:string){return post<{id:string;sender_id:string;message_type:string;body:string;created_at:string}>('/api/auth/social/chat/send',{initData:WebApp.initData,roomId,body});}
 export async function sendSocialChatMedia(roomId:string,fileBase64:string,fileName:string,mimeType:string,messageType:'image'|'voice'){return post<ChatMessage>('/api/auth/social/chat/media',{initData:WebApp.initData,roomId,fileBase64,fileName,mimeType,messageType});}
+export async function editSocialChatMessage(messageId:string,body:string){return post<{id:string;body:string;edited_at:string}>('/api/auth/social/chat/edit',{initData:WebApp.initData,messageId,body});}
+export async function deleteSocialChatMessage(messageId:string){return post<{success:true;id:string}>('/api/auth/social/chat/delete',{initData:WebApp.initData,messageId});}
+export async function forwardSocialChatMessage(roomId:string,messageId:string){return post<{success:true;id:string}>('/api/auth/social/chat/forward',{initData:WebApp.initData,roomId,messageId});}
+export async function reportSocialChatMessage(messageId:string,reason:string,details=''){return post<{success:true;id:string}>('/api/auth/social/chat/report',{initData:WebApp.initData,messageId,reason,details});}
+export async function blockSocialStudent(userId:string){return post<{success:true}>('/api/auth/social/block',{initData:WebApp.initData,userId});}
+export async function unblockSocialStudent(userId:string){return post<{success:true}>('/api/auth/social/unblock',{initData:WebApp.initData,userId});}
+export interface StudentPost{id:string;author_id:string;caption:string;image_path:string;imageUrl:string|null;created_at:string;likedByMe:boolean;likesCount:number;commentsCount:number;author:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null}|null;}
+export interface StudentPostComment{id:string;user_id:string;body:string;created_at:string;author:{id:string;name:string;nickname:string|null};mine:boolean;}
+export async function getStudentPosts(){return post<StudentPost[]>('/api/auth/social/posts',{initData:WebApp.initData});}
+export async function createStudentPost(caption:string,fileBase64:string,fileName:string,mimeType:string){return post<{success:true;id:string}>('/api/auth/social/posts/create',{initData:WebApp.initData,caption,fileBase64,fileName,mimeType});}
+export async function deleteStudentPost(postId:string){return post<{success:true;id:string}>('/api/auth/social/posts/delete',{initData:WebApp.initData,postId});}
+export async function toggleStudentPostLike(postId:string){return post<{postId:string;liked:boolean;likesCount:number}>('/api/auth/social/posts/like',{initData:WebApp.initData,postId});}
+export async function getStudentPostComments(postId:string){return post<StudentPostComment[]>('/api/auth/social/posts/comments',{initData:WebApp.initData,postId});}
+export async function addStudentPostComment(postId:string,body:string){return post<{success:true;id:string}>('/api/auth/social/posts/comment',{initData:WebApp.initData,postId,body});}
+export interface SupportConversation{id:string;student_id:string;room_id:string;status:'open'|'closed';subject:string;created_at:string;updated_at:string;closed_at:string|null;student:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;telegramUsername:string|null;className:string|null}|null;lastMessage:{body:string|null;messageType:string;createdAt:string;senderId:string}|null;unread:number;}
+export interface SupportThread{conversation:{id:string;room_id:string;student_id:string;status:'open'|'closed';subject:string};messages:ChatMessage[];}
+export async function openStudentSupport(){return post<{id:string;room_id:string;status:'open'|'closed';subject:string;updated_at:string}>('/api/auth/social/support/open',{initData:WebApp.initData});}
+export async function getStudentSupportMessages(){return post<{conversation:SupportThread['conversation']|null;messages:ChatMessage[]}>('/api/auth/social/support/messages',{initData:WebApp.initData});}
+export async function sendStudentSupportMessage(body:string){return post<{success:true;id:string;created_at:string}>('/api/auth/social/support/send',{initData:WebApp.initData,body});}
+export async function getAdminSupportConversations(){return post<SupportConversation[]>('/api/admin/support/conversations',{initData:WebApp.initData});}
+export async function getAdminSupportMessages(conversationId:string){return post<SupportThread>('/api/admin/support/messages',{initData:WebApp.initData,conversationId});}
+export async function sendAdminSupportReply(conversationId:string,body:string){return post<{success:true;id:string;created_at:string}>('/api/admin/support/reply',{initData:WebApp.initData,conversationId,body});}
+export async function setAdminSupportStatus(conversationId:string,status:'open'|'closed'){return post<{id:string;status:'open'|'closed'}>('/api/admin/support/status',{initData:WebApp.initData,conversationId,status});}
+
 
 export interface ZakovatPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;name?:string;}
 export interface ZakovatTeam{id:string;name:string;description:string|null;logo_path:string|null;captain_user_id:string;status:string;admin_note:string|null;created_at:string;myRole?:string;memberCount:number;members:(ZakovatPerson&{role:string})[];chatRoomId:string|null;}
