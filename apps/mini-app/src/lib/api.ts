@@ -61,7 +61,7 @@ export async function finishStudentGame(sessionId:string,submission:Record<strin
 export interface StudentProfileSummary{
  profile:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;avatarPath:string|null;joinedAt:string};
  totalStars:number;schoolRank:number;totalStudents:number;
- level:{name:string;requiredStars:number;nextName:string|null;nextStars:number|null;progress:number;starsRemaining:number};
+ level:{name:string;requiredStars:number;nextName:string|null;nextStars:number|null;progress:number;starsRemaining:number};levelPath:{name:string;requiredStars:number;unlocked:boolean}[];
  followers:number;following:number;friends:number;
  tests:{completed:number;inProgress:{id:string;title:string;startedAt:string;score:number}[]};
  games:{completed:number;inProgress:{id:string;title:string;startedAt:string|null;score:number}[]};
