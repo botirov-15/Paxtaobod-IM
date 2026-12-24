@@ -47,10 +47,11 @@ export async function reviewAdminAccessRequest(requestId:string,decision:'approv
 export interface StudentTest{id:string;title:string;description:string|null;difficulty:string|null;duration_seconds:number|null;reward_stars:number;subject_id:string|null;class_id:string|null;available_from:string|null;available_until:string|null;allow_retry:boolean;show_answers_after_finish:boolean;subjects:{name:string}|null;}
 export interface StudentTestQuestion{id:string;question_text:string;image_path:string|null;options:string[];explanation?:string|null;sort_order:number;}
 export interface TestAttemptStart{attemptId:string;attemptNumber:number;startedAt:string;durationSeconds:number|null;questions:StudentTestQuestion[];}
-export interface TestAttemptResult{attemptId?:string;score?:number;correctCount?:number;totalQuestions?:number;rewardStars?:number;alreadyCompleted?:boolean;showAnswers?:boolean;expired?:boolean;message?:string;answers?:{questionId:string;selectedOptionIndex:number|null;correctOptionIndex:number;isCorrect:boolean;explanation:string|null}[];}
+export interface TestAttemptResult{attemptId:string;score:number;correctCount:number;totalQuestions:number;rewardStars:number;alreadyCompleted:boolean;showAnswers:boolean;answers?:{questionId:string;selectedOptionIndex:number|null;correctOptionIndex:number;isCorrect:boolean;explanation:string|null}[];}
+export interface TestAttemptExpired{expired:true;message:string;}
 export async function getStudentTests(){return post<StudentTest[]>('/api/auth/tests',{initData:WebApp.initData});}
 export async function startStudentTest(testId:string){return post<TestAttemptStart>('/api/auth/tests/start',{initData:WebApp.initData,testId});}
-export async function submitStudentTest(attemptId:string,answers:{questionId:string;selectedOptionIndex:number}[]){return post<TestAttemptResult>('/api/auth/tests/submit',{initData:WebApp.initData,attemptId,answers});}
+export async function submitStudentTest(attemptId:string,answers:{questionId:string;selectedOptionIndex:number}[]){return post<TestAttemptResult|TestAttemptExpired>('/api/auth/tests/submit',{initData:WebApp.initData,attemptId,answers});}
 
 export interface AdminSubject{id:string;name:string;}
 export async function getAdminTestSubjects(){return post<AdminSubject[]>('/api/admin/tests/subjects',{initData:WebApp.initData});}
