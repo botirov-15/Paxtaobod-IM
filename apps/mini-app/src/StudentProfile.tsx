@@ -124,7 +124,7 @@ useEffect(()=>{
  async function submitMessage(e:FormEvent){
   e.preventDefault();if(!activeRoom||!message.trim()||busy)return;
   const value=message.trim();setBusy('send');setChatError('');
-  try{await sendSocialChatMessage(activeRoom,value,replyTarget?.id);setMessage('');setReplyTarget(null);setMessages(await getSocialChatMessages(activeRoom));if(social){const next=await getSocialOverview();setSocial(next);}}
+  try{await sendSocialChatMessage(activeRoom,value,replyTarget?.id);setMessage('');setReplyTarget(null);setMessages(await getSocialChatMessages(activeRoom));if(social){const next=await getSocialOverview();setSocial(next);}if(activeGroupId)setGroupChats(await getStudentGroups());}
   catch(e){setChatError(e instanceof Error?e.message:'Xabar yuborilmadi.');}
   finally{setBusy('');}
  }
@@ -154,7 +154,7 @@ useEffect(()=>{
    <button type="button" className="profile-logout" onClick={()=>WebApp.close()}><LogOut size={16}/> Ilovadan chiqish</button>
   </div>
   <div className="profile-stitch-tabs" role="tablist" aria-label="Profil bo‘limlari">
-   {views.map(([id,label])=><button key={id} type="button" role="tab" aria-selected={view===id} className={view===id?'active':''} onClick={()=>{setView(id);setChatError('');}}>{label}{id==='chats'&&!!social?.chats.reduce((sum,c)=>sum+c.unread,0)&&<i>{social.chats.reduce((sum,c)=>sum+c.unread,0)}</i>}</button>)}
+   {views.map(([id,label])=><button key={id} type="button" role="tab" aria-selected={view===id} className={view===id?'active':''} onClick={()=>{setView(id);setChatError('');}}>{label}{id==='chats'&&!!((social?.chats.reduce((sum,c)=>sum+c.unread,0)??0)+groupChats.reduce((sum,c)=>sum+c.unread,0))&&<i>{(social?.chats.reduce((sum,c)=>sum+c.unread,0)??0)+groupChats.reduce((sum,c)=>sum+c.unread,0)}</i>}</button>)}
   </div>
   {error&&<div className="profile-error" role="alert">{error}<button onClick={()=>void refresh()}>Qayta urinish</button></div>}
   {chatError&&<div className="profile-error" role="alert">{chatError}<button onClick={()=>setChatError('')}>Yopish</button></div>}
