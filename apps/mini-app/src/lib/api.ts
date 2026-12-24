@@ -96,7 +96,7 @@ export async function sendSocialChatMessage(roomId:string,body:string,replyToId?
 export async function sendSocialChatMedia(roomId:string,fileBase64:string,fileName:string,mimeType:string,messageType:'image'|'voice'|'file'){return post<ChatMessage>('/api/auth/social/chat/media',{initData:WebApp.initData,roomId,fileBase64,fileName,mimeType,messageType});}
 export async function editSocialChatMessage(messageId:string,body:string){return post<{id:string;body:string;edited_at:string}>('/api/auth/social/chat/edit',{initData:WebApp.initData,messageId,body});}
 export async function deleteSocialChatMessage(messageId:string){return post<{success:true;id:string}>('/api/auth/social/chat/delete',{initData:WebApp.initData,messageId});}
-export async function forwardSocialChatMessage(roomId:string,messageId:string){return post<{success:true;id:string}>('/api/auth/social/chat/forward',{initData:WebApp.initData,roomId,messageId});}
+export async function forwardSocialChatMessage(sourceRoomId:string,targetRoomId:string,messageId:string){return post<{success:true;id:string}>('/api/auth/social/chat/forward',{initData:WebApp.initData,sourceRoomId,targetRoomId,messageId});}
 export async function reportSocialChatMessage(messageId:string,reason:string,details=''){return post<{success:true;id:string}>('/api/auth/social/chat/report',{initData:WebApp.initData,messageId,reason,details});}
 export async function blockSocialStudent(userId:string){return post<{success:true}>('/api/auth/social/block',{initData:WebApp.initData,userId});}
 export async function unblockSocialStudent(userId:string){return post<{success:true}>('/api/auth/social/unblock',{initData:WebApp.initData,userId});}
