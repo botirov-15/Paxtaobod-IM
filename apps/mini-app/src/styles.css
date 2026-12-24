@@ -1047,3 +1047,26 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .chat-stitch-states .offline-state{background:#F1EEE4}
 .chat-online-dot{width:10px;height:10px;border-radius:50%;background:#53A56C;box-shadow:0 0 0 4px #53A56C1c}
 @media(max-width:420px){.chat-stitch-context h2{font-size:13px}.chat-stitch-row{min-height:68px;padding:9px}.chat-stitch-avatar{width:42px;height:42px;flex-basis:42px}.chat-stitch-conversation{min-height:410px}.chat-stitch-messages{padding:10px}}
+
+.admin-live-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:14px;margin:16px 0}
+.admin-live-card,.admin-milestone-card{min-width:0}
+.admin-online-count{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid #C9DEC9;border-radius:20px;background:#EFF7ED;color:#285B3B;font:800 10px Inter;white-space:nowrap}
+.admin-online-count i{width:7px;height:7px;border-radius:50%;background:#53A56C}
+.admin-live-kpis{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+.admin-live-kpis article{display:grid;gap:4px;padding:11px;border:1px solid #E7DFCD;border-radius:11px;background:#F9F7F0}
+.admin-live-kpis b{color:#174B36;font:800 20px Manrope}
+.admin-live-kpis small{color:#7C877D;font:600 9px Inter}
+.admin-online-list{display:grid;gap:0;max-height:310px;overflow:auto}
+.admin-online-list article{display:flex;align-items:center;gap:8px;padding:9px 2px;border-top:1px solid #F0EBDD}
+.admin-online-list article>div{display:grid;gap:3px;flex:1;min-width:0}
+.admin-online-list b,.admin-milestone-card b{overflow:hidden;color:#263B30;font:800 10px Manrope;text-overflow:ellipsis;white-space:nowrap}
+.admin-online-list small,.admin-milestone-card small{display:block;color:#858B7D;font:500 8px Inter}
+.admin-online-list time{color:#858B7D;font:500 8px Inter}
+.admin-live-empty{margin:0;padding:14px;border:1px dashed #D8C69B;border-radius:10px;color:#7C877D;font:500 10px/1.5 Inter;text-align:center}
+.admin-milestone-card>article{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid #F0EBDD}
+.admin-milestone-card>article.first{margin:4px -3px;padding:11px 7px;border:1px solid #D8C69B;border-radius:11px;background:#F8F3E7}
+.admin-milestone-card>article>div{display:grid;gap:3px;flex:1;min-width:0}
+.admin-milestone-card>article>strong{flex:0 0 auto;color:#92733B;font:800 10px Manrope}
+.admin-milestone-rank{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:50%;background:#E7EBDD;color:#174B36;font:800 10px Manrope}
+.admin-milestone-card>article.first .admin-milestone-rank{background:#174B36;color:#F6F3E9}
+@media(max-width:760px){.admin-live-grid{grid-template-columns:1fr}}
