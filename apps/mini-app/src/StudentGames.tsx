@@ -66,7 +66,7 @@ export default function StudentGames(){
     const m=meta[game.code]??{description:game.description??'Bilim va mantiq mashqi',icon:Gamepad2,tag:'O‘YIN'};
     const Icon=m.icon;
     return <button type="button" className="game-tile game-tile-active" key={game.id} disabled={busy} onClick={()=>setSelectedGame(game)}>
-     <span className="game-tile-icon"><Icon size={23}/></span>
+     <span className="game-tile-icon">{game.code==='chess'?<img className="game-tile-stitch-image" src="https://raw.githubusercontent.com/botirov-15/Paxtaobod-IM/main/talaba_chatlar_markazi/images/image_3.png" alt="Shaxmat partiyasi"/>:<Icon size={23}/>}</span>
      <span className="game-tile-copy"><small>{m.tag}</small><b>{game.title}</b><em>{m.description}</em><span className="game-tile-reward"><Star size={13}/> {game.rewardStars} gacha yulduz</span></span>
      <ChevronRight className="game-tile-arrow" size={17}/>
     </button>;
