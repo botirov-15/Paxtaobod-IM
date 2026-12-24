@@ -803,3 +803,141 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .profile-follow-stats article{display:grid;justify-items:center;gap:4px;padding:11px 6px;border:1px solid #e6decc;border-radius:13px;background:#fff}
 .profile-follow-stats b{color:#174B36;font:800 15px Manrope}
 .profile-follow-stats small{color:#858B7D;font-size:8px;text-align:center}
+
+/* Zakovat student experience */
+.zakovat-page{display:grid;gap:14px;padding-bottom:26px}
+.zakovat-loading{display:flex;align-items:center;justify-content:center;gap:9px;padding:45px 12px;color:#657267;font-size:12px}
+.zakovat-spin{animation:zakovat-rotate 1s linear infinite}
+@keyframes zakovat-rotate{to{transform:rotate(360deg)}}
+.zakovat-view-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:5px;background:#E9E4D6;border-radius:14px}
+.zakovat-view-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;padding:10px 5px;border:0;border-radius:10px;background:transparent;color:#657267;font-size:10px;font-weight:700}
+.zakovat-view-tabs button.active{background:#174B36;color:#F6F3E9;box-shadow:0 3px 10px #174b3620}
+.zakovat-view-tabs button:disabled{opacity:.4}
+.zakovat-alert{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 13px;border-radius:12px;font-size:11px;line-height:1.5}
+.zakovat-alert.error{background:#FCE9E5;color:#9C392C;border:1px solid #EBC3B9}
+.zakovat-alert.success{background:#E7EBDD;color:#174B36;border:1px solid #CBD7C3}
+.zakovat-alert button{display:grid;place-items:center;border:0;background:transparent;color:inherit}
+.zakovat-optin-card,.zakovat-panel,.zakovat-live-card{background:#fff;border:1px solid #D8C69B;border-radius:18px;padding:15px;box-shadow:0 5px 18px #174b3608}
+.zakovat-optin-card{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:11px}
+.zakovat-card-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:#F4E1B4;color:#80642c}
+.zakovat-optin-card b,.zakovat-panel-heading h2{font:800 13px Manrope;color:#174B36}
+.zakovat-optin-card p,.zakovat-team-description{margin:5px 0 0;color:#758075;font-size:10px;line-height:1.55}
+.zakovat-optin-card>button,.zakovat-create-form>button,.zakovat-team-footer button,.zakovat-person-result button,.zakovat-inline-actions button,.zakovat-answer-form button,.zakovat-chat-form button{display:flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:11px;background:#174B36;color:#F6F3E9;padding:10px 12px;font-size:10px;font-weight:800;white-space:nowrap}
+.zakovat-optin-card>button.is-on{background:#E7EBDD;color:#174B36;border:1px solid #C8D4C2}
+.zakovat-panel{display:grid;gap:12px}
+.zakovat-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.zakovat-panel-heading>div{display:grid;gap:4px}
+.zakovat-panel-heading small,.admin-zakovat-section-title small{font:800 9px Manrope;letter-spacing:1.1px;color:#9A7A3D}
+.zakovat-panel-heading h2{margin:0;font-size:16px}
+.zakovat-panel-heading>span:not(.zakovat-status){min-width:25px;height:25px;display:grid;place-items:center;border-radius:50%;background:#F4E1B4;color:#80642c;font-size:10px;font-weight:800}
+.zakovat-status{display:inline-flex;align-items:center;border-radius:20px;padding:6px 9px;font-size:9px;font-weight:800;white-space:nowrap}
+.zakovat-status.draft{background:#F4E1B4;color:#80642c}.zakovat-status.pending{background:#F9EDD4;color:#916B26}.zakovat-status.approved{background:#E7EBDD;color:#174B36}
+.zakovat-invite,.zakovat-person-result,.zakovat-competition-row,.zakovat-history-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #F0EBDD}
+.zakovat-avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#E7EBDD;color:#174B36}
+.zakovat-invite>div:nth-child(2),.zakovat-person-result>div,.zakovat-competition-row>div:nth-child(2),.zakovat-history-row>div{display:grid;gap:4px;min-width:0;flex:1}
+.zakovat-invite b,.zakovat-person-result b,.zakovat-competition-row b,.zakovat-history-row b{font-size:11px;color:#263B30}
+.zakovat-invite small,.zakovat-person-result small,.zakovat-competition-row small,.zakovat-history-row small{font-size:9px;color:#858B7D}
+.zakovat-inline-actions{display:flex;gap:5px}.zakovat-inline-actions button{padding:8px 9px;font-size:9px}.zakovat-inline-actions button.muted{background:#F1EFE8;color:#68746A}
+.zakovat-team-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#758075;font-size:10px}.zakovat-team-meta span{display:flex;align-items:center;gap:5px}
+.zakovat-member-list{display:flex;flex-wrap:wrap;gap:6px}.zakovat-member-list span,.admin-zakovat-member-chips span{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border-radius:9px;background:#F5F2E8;color:#455649;font-size:9px}
+.zakovat-search-form{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #DED6C4;border-radius:12px;color:#879185}
+.zakovat-search-form input,.zakovat-answer-form input,.zakovat-chat-form input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#263B30;font:inherit;font-size:11px}
+.zakovat-search-form button{border:0;border-radius:9px;background:#E7EBDD;color:#174B36;padding:8px 10px;font-size:9px;font-weight:800}
+.zakovat-person-result button{padding:8px 10px}
+.zakovat-team-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px;padding-top:10px;border-top:1px solid #F0EBDD}
+.zakovat-team-footer small,.zakovat-help{color:#858B7D;font-size:9px;line-height:1.5}
+.zakovat-team-footer button{padding:10px}
+.zakovat-pending-note,.zakovat-submitted,.zakovat-timeout,.zakovat-completed{display:flex;align-items:center;gap:8px;padding:11px;border-radius:11px;background:#F5F2E8;color:#657267;font-size:10px;line-height:1.5}
+.zakovat-pending-note.approved,.zakovat-submitted{background:#E7EBDD;color:#174B36}
+.zakovat-create-form{display:grid;gap:10px}.zakovat-create-form label,.admin-zakovat-create label,.admin-zakovat-question-form label{display:grid;gap:6px;color:#536357;font-size:10px;font-weight:700}
+.zakovat-create-form input,.zakovat-create-form textarea{width:100%;padding:11px;border:1px solid #DED6C4;border-radius:11px;background:#FCFBF7;color:#263B30;font:inherit;font-size:11px;outline-color:#174B36}
+.zakovat-create-form>button{justify-self:start}
+.zakovat-empty{display:grid;justify-items:center;gap:8px;padding:24px 16px;border:1px dashed #D8C69B;border-radius:16px;background:#FBFAF5;text-align:center;color:#8B744A}
+.zakovat-empty b{color:#263B30;font:800 12px Manrope}.zakovat-empty p{max-width:270px;margin:0;color:#858B7D;font-size:10px;line-height:1.6}
+.zakovat-live-card{border-color:#174B36;background:#FCFBF7}
+.zakovat-live-top{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#174B36;font-size:9px;font-weight:800}
+.zakovat-live-top>span{display:flex;align-items:center;gap:6px;color:#B34D37}
+.zakovat-live-dot{width:7px;height:7px;border-radius:50%;background:#B34D37;box-shadow:0 0 0 4px #B34D371a}
+.zakovat-question-meta{display:flex;align-items:center;justify-content:space-between;margin-top:15px;color:#9A7A3D;font-size:9px;font-weight:800;letter-spacing:.7px}
+.zakovat-question-meta strong{display:flex;align-items:center;gap:5px;padding:7px 10px;border-radius:10px;background:#E7EBDD;color:#174B36;font-size:13px;font-variant-numeric:tabular-nums}
+.zakovat-question-meta strong.urgent{background:#FCE9E5;color:#A13D30}
+.zakovat-live-card h2{margin:15px 0;color:#263B30;font:800 17px/1.45 Manrope}
+.zakovat-question-image{display:block;width:100%;max-height:260px;object-fit:contain;border-radius:13px;background:#F5F2E8}
+.zakovat-answer-form{display:flex;gap:8px;margin-top:12px;padding:7px;border:1px solid #D8C69B;border-radius:13px;background:white}
+.zakovat-answer-form button{padding:10px}.zakovat-answer-form button:disabled,.zakovat-chat-form button:disabled{opacity:.45}
+.zakovat-timeout{margin-top:10px;background:#FCE9E5;color:#9C392C}
+.zakovat-competition-row{padding:12px;border:1px solid #E6DECC;border-radius:13px;background:#fff}
+.zakovat-competition-row>svg{color:#9A7A3D}
+.zakovat-chat-panel{min-height:430px;grid-template-rows:auto 1fr auto}
+.zakovat-chat-messages{display:flex;flex-direction:column;gap:9px;max-height:55vh;overflow:auto;padding:8px 2px}
+.zakovat-chat-messages article{align-self:flex-start;max-width:85%;padding:10px 12px;border-radius:13px 13px 13px 3px;background:#F3F0E6}
+.zakovat-chat-messages article.mine{align-self:flex-end;background:#E7EBDD;border-radius:13px 13px 3px 13px}
+.zakovat-chat-messages b{font-size:9px;color:#174B36}.zakovat-chat-messages p{margin:5px 0;color:#35483B;font-size:11px;line-height:1.5;overflow-wrap:anywhere}.zakovat-chat-messages small{color:#8B948A;font-size:8px}
+.zakovat-chat-form{display:flex;gap:7px;padding:7px;border:1px solid #DED6C4;border-radius:13px}
+.zakovat-chat-form button{width:38px;height:38px;padding:0}
+.zakovat-history-place{width:33px;height:33px;display:grid;place-items:center;border-radius:11px;background:#F4E1B4;color:#80642c;font-weight:900}
+.zakovat-history-row>strong{display:flex;align-items:center;gap:4px;color:#8B6B2C;font-size:11px}
+
+/* Zakovat administrator console */
+.admin-zakovat{display:grid;gap:15px}
+.admin-zakovat-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.admin-zakovat-heading small{color:#9A7A3D;font-size:9px;font-weight:800;letter-spacing:1px}
+.admin-zakovat-heading h2{margin:5px 0;color:#174B36;font:800 20px Manrope}
+.admin-zakovat-heading p{margin:0;color:#758075;font-size:10px;line-height:1.5}
+.admin-zakovat-heading>button,.admin-zakovat-refresh{display:flex;align-items:center;gap:6px;padding:9px 10px;border:1px solid #D8C69B;border-radius:10px;background:#fff;color:#174B36;font-size:9px;font-weight:800}
+.admin-zakovat-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.admin-zakovat-stats article{display:grid;justify-items:start;gap:6px;padding:12px;border:1px solid #D8C69B;border-radius:13px;background:#fff}
+.admin-zakovat-stats svg{width:17px;color:#8B6B2C}.admin-zakovat-stats b{font:800 20px Manrope;color:#174B36}.admin-zakovat-stats small{font-size:8px;color:#758075}
+.admin-zakovat-section{display:grid;gap:11px;padding:14px;border:1px solid #D8C69B;border-radius:16px;background:#fff}
+.admin-zakovat-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.admin-zakovat-section-title h3,.admin-zakovat-section-title h4{margin:4px 0 0;color:#174B36;font:800 14px Manrope}
+.admin-zakovat-section-title>span{font-size:9px;color:#8B744A}
+.admin-zakovat-team{padding:12px;border:1px solid #E9E2D2;border-radius:13px;background:#FCFBF7}
+.admin-zakovat-team-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.admin-zakovat-team-head>div{display:grid;gap:4px}.admin-zakovat-team-head b{font-size:11px;color:#263B30}.admin-zakovat-team-head small{font-size:9px;color:#858B7D}
+.admin-zakovat-member-chips{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}
+.admin-zakovat-actions{display:flex;gap:7px}
+.admin-zakovat-actions button,.admin-zakovat-create>button,.admin-zakovat-assign>button,.admin-zakovat-start,.admin-zakovat-finalize>button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;border:0;border-radius:10px;background:#174B36;color:#F6F3E9;font-size:10px;font-weight:800}
+.admin-zakovat-actions button.danger,.admin-zakovat-question-row button.danger,.admin-zakovat-answer button.danger{background:#FCE9E5;color:#9C392C}
+.admin-zakovat-empty{margin:0;padding:15px;border-radius:11px;background:#F7F4EA;color:#858B7D;text-align:center;font-size:10px}
+.admin-zakovat-create{display:grid;gap:10px}
+.admin-zakovat-create input,.admin-zakovat-create textarea,.admin-zakovat-question-form input,.admin-zakovat-question-form textarea,.admin-zakovat-question-form select{width:100%;padding:10px;border:1px solid #DED6C4;border-radius:10px;background:#FCFBF7;color:#263B30;font:inherit;font-size:10px;outline-color:#174B36}
+.admin-zakovat-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.admin-zakovat-fields label{min-width:0}.admin-zakovat-fields input,.admin-zakovat-fields select{min-width:0}
+.admin-zakovat-fields.awards label span{display:flex;align-items:center;gap:4px;font-size:9px}
+.admin-zakovat-competition-list{display:grid;gap:6px}
+.admin-zakovat-competition-list>button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px;border:1px solid #E9E2D2;border-radius:11px;background:#FCFBF7;color:#263B30;text-align:left}
+.admin-zakovat-competition-list>button.selected{border-color:#174B36;background:#E7EBDD}
+.admin-zakovat-competition-list>button span{display:grid;gap:4px}.admin-zakovat-competition-list b{font-size:10px}.admin-zakovat-competition-list small{font-size:9px;color:#858B7D}
+.admin-zakovat-detail{display:grid;gap:13px;padding-top:12px;border-top:1px solid #E9E2D2}
+.admin-zakovat-detail-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.admin-zakovat-detail-head small{font-size:9px;color:#9A7A3D;font-weight:800;letter-spacing:1px}
+.admin-zakovat-detail-head h3{margin:4px 0 0;color:#174B36;font:800 15px Manrope}
+.admin-zakovat-assign{display:grid;gap:8px;padding:12px;border-radius:12px;background:#F7F4EA}
+.admin-zakovat-assign label{display:flex;align-items:center;gap:9px;padding:8px;border-radius:9px;background:#fff}
+.admin-zakovat-assign label input{accent-color:#174B36}.admin-zakovat-assign label span{display:grid;gap:3px}.admin-zakovat-assign label b{font-size:10px}.admin-zakovat-assign label small{font-size:8px;color:#858B7D}
+.admin-zakovat-question-builder{display:grid;gap:10px}
+.admin-zakovat-question-row{display:grid;gap:8px;padding:11px;border:1px solid #E9E2D2;border-radius:12px}
+.admin-zakovat-question-row>div:first-child{display:grid;gap:5px}.admin-zakovat-question-row b{font-size:10px;line-height:1.5;color:#263B30}.admin-zakovat-question-row small{font-size:8px;color:#858B7D}
+.admin-zakovat-question-row img{max-width:100%;max-height:140px;object-fit:contain;border-radius:9px;background:#F5F2E8}
+.admin-zakovat-question-row>div:last-child{display:flex;flex-wrap:wrap;gap:5px}
+.admin-zakovat-question-row button,.admin-zakovat-answer button{display:flex;align-items:center;gap:5px;padding:7px 9px;border:0;border-radius:8px;background:#E7EBDD;color:#174B36;font-size:9px;font-weight:800}
+.admin-zakovat-question-form{display:grid;gap:9px;padding:12px;border:1px dashed #D8C69B;border-radius:12px;background:#FCFBF7}
+.admin-zakovat-question-form h4{margin:0;color:#174B36;font:800 12px Manrope}
+.admin-zakovat-image-upload{display:flex!important;align-items:center;gap:8px;padding:10px;border:1px dashed #CBB987;border-radius:10px;background:#F7F4EA;cursor:pointer}
+.admin-zakovat-image-upload input{width:1px!important;height:1px!important;opacity:0;position:absolute;pointer-events:none}
+.admin-zakovat-form-actions{display:flex;gap:7px}.admin-zakovat-form-actions button{display:flex;align-items:center;gap:6px;padding:9px 11px;border:0;border-radius:9px;background:#174B36;color:#F6F3E9;font-size:9px;font-weight:800}.admin-zakovat-form-actions button.secondary{background:#ECE8DD;color:#526154}
+.admin-zakovat-start{justify-self:start;padding:12px 15px}
+.admin-zakovat-live{display:grid;gap:10px;padding:12px;border-radius:12px;background:#F7F4EA}
+.admin-zakovat-live-question{display:grid;gap:8px;padding:11px;border-radius:11px;background:#fff}
+.admin-zakovat-live-question>div:first-child{display:grid;gap:4px}.admin-zakovat-live-question b{font-size:10px;color:#263B30}.admin-zakovat-live-question small{font-size:8px;color:#858B7D}
+.admin-zakovat-live-question>button{justify-self:start;padding:8px 10px;border:0;border-radius:9px;background:#174B36;color:#F6F3E9;font-size:9px;font-weight:800}
+.admin-zakovat-answer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border-top:1px solid #F0EBDD}
+.admin-zakovat-answer>div:first-child{min-width:0}.admin-zakovat-answer p{margin:4px 0;font-size:10px;color:#263B30;overflow-wrap:anywhere}.admin-zakovat-answer>div:last-child{display:flex;gap:4px}
+.admin-zakovat-finalize{display:grid;gap:8px;padding:12px;border:1px solid #D8C69B;border-radius:12px}
+.admin-zakovat-finalize h4{margin:0;color:#174B36;font-size:12px}
+.admin-zakovat-finalize label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10px}
+.admin-zakovat-finalize select{padding:7px;border:1px solid #DED6C4;border-radius:8px;background:#fff;color:#174B36}
+.admin-zakovat-finalize>button{margin-top:5px}
+.admin-zakovat-completed{display:flex;align-items:center;gap:8px;padding:12px;border-radius:11px;background:#E7EBDD;color:#174B36;font-size:10px;font-weight:800}
+@media(max-width:420px){.zakovat-optin-card{grid-template-columns:38px 1fr}.zakovat-optin-card>button{grid-column:2;justify-self:start}.zakovat-inline-actions{flex-direction:column}.admin-zakovat-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-zakovat-stats small{font-size:7px}.admin-zakovat-answer{align-items:flex-start;flex-direction:column}.admin-zakovat-heading{flex-direction:column}}
