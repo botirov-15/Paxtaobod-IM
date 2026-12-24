@@ -30,11 +30,23 @@ export default function StudentGames(){
  async function finish(submission:Record<string,unknown>){if(!active)return;setBusy(true);setError('');try{setResult(await finishStudentGame(active.sessionId,submission));}catch(e){setError(e instanceof Error?e.message:'Natijani saqlash amalga oshmadi.');}finally{setBusy(false);}}
  function selectWordLetter(r:number,c:number,letterValue:string){
   if(!challenge?.words||foundWords.length===challenge.words.length)return;
-  const nextPath=selectedPath.length&&selectedPath[0].r===r&&c===selectedPath[selectedPath.length-1].c+1?[...selectedPath,{r,c}]:[{r,c}];
-  const word=nextPath.map(point=>challenge.grid?.[point.r]?.[point.c]??'').join('');
-  if(challenge.words.includes(word)){setFoundWords(old=>old.includes(word)?old:[...old,word]);setSelectedPath([]);return;}
-  if(challenge.words.some(target=>target.startsWith(word))){setSelectedPath(nextPath);return;}
-  setSelectedPath(challenge.words.some(target=>target.startsWith(letterValue))?[{r,c}]:[]);
+  let nextPath:{r:number;c:number}[];
+  if(selectedPath.length===0) nextPath=[{r,c}];
+  else if(selectedPath.length===1){
+   const dr=r-selectedPath[0].r,dc=c-selectedPath[0].c;
+   nextPath=Math.max(Math.abs(dr),Math.abs(dc))===1?[...selectedPath,{r,c}]:[{r,c}];
+  } else {
+   const dr=selectedPath[1].r-selectedPath[0].r,dc=selectedPath[1].c-selectedPath[0].c;
+   const last=selectedPath[selectedPath.length-1];
+   nextPath=(r===last.r+dr&&c===last.c+dc)?[...selectedPath,{r,c}]:[{r,c}];
+  }
+  const word=nextPath.map(point=>challenge.grid?.[point.r]?.[point.c]??'').join('').toUpperCase();
+  const reverse=word.split('').reverse().join('');
+  const matched=challenge.words.find(target=>target.toUpperCase()===word||target.toUpperCase()===reverse);
+  if(matched){setFoundWords(old=>old.includes(matched)?old:[...old,matched]);setSelectedPath([]);return;}
+  const possible=challenge.words.some(target=>target.toUpperCase().startsWith(word)||target.toUpperCase().startsWith(reverse));
+  if(possible){setSelectedPath(nextPath);return;}
+  setSelectedPath([{r,c}]);
  }
  function changeCell(r:number,c:number,value:string){const next=sudoku.map(row=>[...row]);next[r][c]=value===''?0:Math.max(1,Math.min(9,Number(value)||0));setSudoku(next);}
  const completed=result!==null;
