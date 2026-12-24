@@ -484,3 +484,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .admin-games-list b{font:700 13px Manrope;color:#174B36}
 .admin-games-list small{font:400 11px Inter;color:#657066}
 .admin-games-list code{font:500 9px ui-monospace,monospace;color:#92733B}
+
+.admin-book-form{display:grid;gap:12px;padding:16px;border:1px solid #E5DEC9;border-radius:13px;background:#FBFAF5}
+.admin-book-form label{display:grid;gap:6px;color:#174B36;font:600 11px Inter}
+.admin-book-form input,.admin-book-form textarea{width:100%;min-width:0;padding:11px;border:1px solid #D8C69B;border-radius:9px;background:#fff;color:#263B30;font:500 12px Inter}
+.admin-book-form input[type=file]{padding:8px}
+.admin-book-form textarea{min-height:76px;resize:vertical}
+.admin-book-form>button{display:flex;justify-content:center;align-items:center;gap:7px;min-height:42px;border:0;border-radius:10px;background:#174B36;color:#F6F3E9;font:700 12px Inter}
+.admin-book-form>small{color:#7B806F;font:400 10px/1.5 Inter}
+.admin-books-list{display:grid;gap:8px;margin-top:14px}
+.admin-books-list>article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #E5DEC9;border-radius:11px;background:#fff}
+.admin-books-list>article>div{display:grid;gap:5px}
+.admin-books-list b{color:#174B36;font:700 12px Manrope}
+.admin-books-list small{color:#657066;font:400 10px Inter}
