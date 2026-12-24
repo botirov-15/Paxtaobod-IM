@@ -366,10 +366,27 @@ export class TelegramAuthService {
       const words=key.words as string[],found=Array.isArray(submission.foundWords)?submission.foundWords:[];
       if(found.length>words.length)throw new BadRequestException('Topilgan so‘zlar ro‘yxati noto‘g‘ri.');
       const normalized=new Set<string>(found.filter((v:unknown):v is string=>typeof v==='string').map((v:string)=>v.trim().toUpperCase()));
-      const gridRows=(challenge.grid as string[][]).map(row=>row.join('').toUpperCase());
-      const invalid=[...normalized].filter(word=>!words.includes(word)||!gridRows.some(row=>row.includes(word)));
+      const grid=challenge.grid as string[][];
+      if(!Array.isArray(grid)||!grid.length||grid.some(row=>!Array.isArray(row)||row.length!==grid[0].length))
+        throw new BadRequestException('So‘z qidirish maydoni noto‘g‘ri sozlangan.');
+      const directions=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+      const existsInGrid=(word:string)=>{
+        for(let r=0;r<grid.length;r++)for(let c=0;c<grid[r].length;c++){
+          for(const [dr,dc] of directions){
+            let matches=true;
+            for(let i=0;i<word.length;i++){
+              const rr=r+dr*i,cc=c+dc*i;
+              if(rr<0||rr>=grid.length||cc<0||cc>=grid[rr].length||String(grid[rr][cc]).toUpperCase()!==word[i]){matches=false;break;}
+            }
+            if(matches)return true;
+          }
+        }
+        return false;
+      };
+      const validWords=words.map((word:string)=>String(word).trim().toUpperCase());
+      const invalid=[...normalized].filter(word=>!validWords.includes(word)||!existsInGrid(word));
       if(invalid.length) throw new BadRequestException('Topilgan so‘zlardan biri o‘yin maydonida mavjud emas.');
-      correct=words.filter(word=>normalized.has(word)).length;total=words.length;review.words=words;review.foundWords=words.filter(word=>normalized.has(word));
+      correct=validWords.filter(word=>normalized.has(word)).length;total=validWords.length;review.words=validWords;review.foundWords=validWords.filter(word=>normalized.has(word));
     } else if(challenge.type==='board_puzzle'){
       const chosen=typeof submission.selectedSquare==='string'?submission.selectedSquare.toLowerCase():'';
       if(!/^[a-h][1-8]$/.test(chosen))throw new BadRequestException('Doskadagi katak noto‘g‘ri.');
