@@ -465,16 +465,14 @@ async saveZakovatQuestion(initData:string,input:{competitionId?:string;questionI
 
 async deleteZakovatQuestion(initData:string,questionId:string){
   await this.access(initData,['super_admin','content_manager','game_manager']);
-  const {data:question,error}=await this.supabase.client.from('zakovat_questions').select('id,competition_id,image_path').eq('id',questionId).maybeSingle();
-  if(error||!question) throw new NotFoundException('Savol topilmadi.');
-  const {data:competition}=await this.supabase.client.from('zakovat_competitions').select('status').eq('id',question.competition_id).maybeSingle();
-  if(!competition||!['draft','registration','ready'].includes(competition.status)) throw new BadRequestException('Musobaqa boshlanganidan keyin savol o‘chirib bo‘lmaydi.');
-  const {error:deleteError}=await this.supabase.client.from('zakovat_questions').delete().eq('id',questionId);
-  if(deleteError) throw new Error('Savolni o‘chirish amalga oshmadi.');
-  if(question.image_path) await this.supabase.client.storage.from('zakovat-question-images').remove([question.image_path]);
-  const {data:remaining}=await this.supabase.client.from('zakovat_questions').select('id').eq('competition_id',question.competition_id).order('sort_order');
-  for(let i=0;i<(remaining??[]).length;i++) await this.supabase.client.from('zakovat_questions').update({sort_order:i+1}).eq('id',remaining![i].id);
-  return {success:true};
+  if(!questionId) throw new BadRequestException('Savol tanlanmagan.');
+  const {data,error}=await this.supabase.client.rpc('admin_delete_zakovat_question',{p_question_id:questionId});
+  if(error) throw new BadRequestException(error.message||'Savolni xavfsiz o‘chirish amalga oshmadi.');
+  if(data?.imagePath){
+    const {error:storageError}=await this.supabase.client.storage.from('zakovat-question-images').remove([data.imagePath]);
+    if(storageError) console.error('Zakovat question image cleanup failed:',storageError.message);
+  }
+  return {success:true,remainingQuestions:Number(data?.remainingQuestions??0)};
 }
 
 async assignZakovatTeams(initData:string,competitionId:string,teamIds:string[]){
