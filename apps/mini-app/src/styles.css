@@ -798,3 +798,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .profile-achievement-grid article>div,.profile-certificate-list article>div{min-width:0;display:grid;gap:4px}
 .profile-achievement-grid b,.profile-certificate-list b{color:#263B30;font-size:10px}
 .profile-achievement-grid small,.profile-certificate-list small{color:#858B7D;font-size:8px;line-height:1.4}
+
+.profile-follow-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.profile-follow-stats article{display:grid;justify-items:center;gap:4px;padding:11px 6px;border:1px solid #e6decc;border-radius:13px;background:#fff}
+.profile-follow-stats b{color:#174B36;font:800 15px Manrope}
+.profile-follow-stats small{color:#858B7D;font-size:8px;text-align:center}
