@@ -520,9 +520,10 @@ async assignZakovatTeams(initData:string,competitionId:string,teamIds:string[]){
 
 async startZakovatCompetition(initData:string,competitionId:string){
   await this.access(initData,['super_admin','content_manager','game_manager']);
-  const {data:competition,error}=await this.supabase.client.from('zakovat_competitions').select('id,status,min_teams,max_teams,question_count').eq('id',competitionId).maybeSingle();
+  const {data:competition,error}=await this.supabase.client.from('zakovat_competitions').select('id,status,min_teams,max_teams,question_count,starts_at').eq('id',competitionId).maybeSingle();
   if(error||!competition) throw new NotFoundException('Musobaqa topilmadi.');
   if(!['ready','registration'].includes(competition.status)) throw new BadRequestException('Musobaqa tayyor holatda emas.');
+  if(competition.starts_at&&new Date(competition.starts_at).getTime()>Date.now()) throw new BadRequestException('Musobaqaning belgilangan boshlanish vaqti hali kelmagan.');
   const [teams,questions]=await Promise.all([
     this.supabase.client.from('zakovat_competition_teams').select('team_id').eq('competition_id',competitionId).eq('status','joined'),
     this.supabase.client.from('zakovat_questions').select('id').eq('competition_id',competitionId),
@@ -537,6 +538,9 @@ async startZakovatCompetition(initData:string,competitionId:string){
 
 async openZakovatQuestion(initData:string,competitionId:string,questionId:string){
   await this.access(initData,['super_admin','content_manager','game_manager']);
+  const {data:competition,error:competitionError}=await this.supabase.client.from('zakovat_competitions').select('starts_at').eq('id',competitionId).maybeSingle();
+  if(competitionError||!competition) throw new NotFoundException('Musobaqa topilmadi.');
+  if(competition.starts_at&&new Date(competition.starts_at).getTime()>Date.now()) throw new BadRequestException('Musobaqaning belgilangan boshlanish vaqti hali kelmagan.');
   const {data,error}=await this.supabase.client.rpc('zakovat_open_question',{p_competition_id:competitionId,p_question_id:questionId});
   if(error) throw new BadRequestException(error.message||'Savolni ochib bo‘lmadi.');
   return data;
@@ -594,15 +598,19 @@ async finalizeZakovatCompetition(initData:string,competitionId:string,places:{te
   const {data:competition,error:competitionError}=await this.supabase.client.from('zakovat_competitions').select('id,status,question_count').eq('id',competitionId).maybeSingle();
   if(competitionError||!competition) throw new NotFoundException('Musobaqa topilmadi.');
   if(competition.status!=='live') throw new BadRequestException('Faqat jonli musobaqani yakunlash mumkin.');
-  const [questions,rounds]=await Promise.all([
+  const [questions,rounds,participants]=await Promise.all([
     this.supabase.client.from('zakovat_questions').select('id').eq('competition_id',competitionId),
     this.supabase.client.from('zakovat_question_rounds').select('id,status,deadline_at').eq('competition_id',competitionId),
+    this.supabase.client.from('zakovat_competition_teams').select('team_id').eq('competition_id',competitionId).eq('status','joined'),
   ]);
-  if(questions.error||rounds.error) throw new Error('Raundlar holatini tekshirish amalga oshmadi.');
+  if(questions.error||rounds.error||participants.error) throw new Error('Raundlar va jamoalar holatini tekshirish amalga oshmadi.');
   if((questions.data??[]).length!==Number(competition.question_count)||(rounds.data??[]).length!==Number(competition.question_count))
     throw new BadRequestException('Barcha savollar navbat bilan ochilishi kerak.');
-  if((rounds.data??[]).some((r:any)=>new Date(r.deadline_at).getTime()>Date.now()))
-    throw new BadRequestException('Oxirgi savolning javob vaqti hali tugamagan.');
+  if((rounds.data??[]).some((r:any)=>r.status!=='closed'&&!(r.status==='open'&&r.deadline_at&&new Date(r.deadline_at).getTime()<=Date.now())))
+    throw new BadRequestException('Barcha savol raundlari yopilishi kerak; oxirgi savol vaqtini kuting.');
+  const participantIds=(participants.data??[]).map((item:any)=>item.team_id);
+  if(participantIds.length!==places.length||participantIds.some((id:string)=>!uniqueTeams.has(id)))
+    throw new BadRequestException('Yakuniy jadvalga musobaqadagi barcha jamoalarni kiriting.');
   const {error:closeError}=await this.supabase.client.from('zakovat_question_rounds').update({status:'closed',closed_at:new Date().toISOString()}).eq('competition_id',competitionId).eq('status','open');
   if(closeError) throw new Error('Oxirgi raundni yopish amalga oshmadi.');
   const {data:answers,error}=await this.supabase.client.from('zakovat_answers').select('team_id,points_awarded,is_correct').eq('competition_id',competitionId);
