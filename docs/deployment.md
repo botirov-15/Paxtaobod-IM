@@ -38,4 +38,4 @@ Productionda webhook rejimi ishlatiladi: Telegram webhook URL `https://paxtaobod
 - Har bir admin API amali Telegram initData va role orqali tekshiriladi.
 
 ## Oxirgi tekshiruv
-2026-12-24: production deploy READY, bosh sahifa 200, `/api/auth/classes` 200, `/api/auth/news` 200, webhook GET 200. Bu smoke test; haqiqiy Telegram POST va foydalanuvchi jarayonlari o‘rnini bosmaydi.
+2026-12-25: productiondagi oxirgi tasdiqlangan deployment `b77ed1b51623b1d3bc05d28c2d2a21c51357006b` va holati READY. `main` branchning `26e75f77fc1e11e644d3dcf4c679a2225c27388d` commitida GitHub CI va dependency security audit muvaffaqiyatli; bu commit hali production deploymentda ko‘rinmadi. Production bosh sahifa/API/webhook GET smoke testlari 200 qaytargan, haqiqiy Telegram webhook POST va foydalanuvchi oqimlari E2E sinovdan o‘tmagan.
