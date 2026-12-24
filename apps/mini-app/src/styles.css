@@ -45,3 +45,39 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .menu button:disabled{opacity:.68;cursor:not-allowed;background:#FCFBF7}
 .menu button>small{margin-left:auto;color:#8B907F;font-size:10px;font-weight:600;white-space:nowrap}
 @media(max-width:360px){.menu button{gap:8px;font-size:11px}.menu button>small{font-size:9px}}
+
+
+/* Gentle page transitions and one-time welcome typing effect */
+.shell main > section,.shell main > .hero,.shell main > .stats,.shell main > .admin-banner{
+ animation:soft-enter .42s cubic-bezier(.2,.7,.25,1) both;
+}
+.shell main > section:nth-of-type(2){animation-delay:.045s}
+.shell main > section:nth-of-type(3){animation-delay:.09s}
+.features button,.stats article,.game-list>div,.menu button,.hero button,.nav button,.avatar,.refresh{
+ transition:transform .22s ease,box-shadow .22s ease,background-color .22s ease,border-color .22s ease,opacity .22s ease;
+}
+.features button:active,.hero button:active,.nav button:active,.avatar:active,.refresh:active{
+ transform:scale(.97);
+}
+@media(hover:hover){
+ .features button:hover,.stats article:hover{transform:translateY(-3px);box-shadow:0 9px 22px #174b3612}
+ .hero button:hover{transform:translateY(-2px);box-shadow:0 6px 15px #00000018}
+}
+.nav button.selected{animation:nav-select .24s ease-out both}
+.typing-intro{
+ display:inline-block;
+ width:0;
+ max-width:100%;
+ overflow:hidden;
+ white-space:nowrap;
+ vertical-align:bottom;
+ border-right:1px solid currentColor;
+ animation:intro-typing 1.45s steps(28,end) .15s forwards,intro-caret .7s step-end 2.2s 2;
+}
+@keyframes soft-enter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes nav-select{from{transform:scale(.94)}to{transform:scale(1)}}
+@keyframes intro-typing{from{width:0}to{width:28ch}}
+@keyframes intro-caret{50%{border-color:transparent}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
