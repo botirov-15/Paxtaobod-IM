@@ -35,7 +35,7 @@ Paxtaobod ixtisoslashgan maktabi uchun Telegram ichida ishlaydigan ta’lim va i
 - Soxta o‘quvchi yoki kontent yozuvlari seed qilinmaydi.
 
 ## Hozirgi tasdiqlangan holat (2026-12-25)
-- Oxirgi tasdiqlangan production deploy READY; commit `b77ed1b51623b1d3bc05d28c2d2a21c51357006b`. `main` branchdagi undan keyingi o‘zgarishlar hali productionga chiqarilmagan.
+- Oxirgi tasdiqlangan production deploy READY; commit `5e0a124797612c0d45dcee6a36a33c7fb14fd3aa`. `main` branchdagi undan keyingi o‘zgarishlar hali productionga chiqarilmagan.
 - Oxirgi production smoke test: bosh sahifa HTTP 200, `/api/auth/classes` HTTP 200 (7 faol sinf), `/api/auth/news` HTTP 200, webhook GET HTTP 200. Haqiqiy Telegram webhook POST alohida tekshirilmagan.
 - GitHub Actions: mini-app, backend va bot build muvaffaqiyatli; dependency security audit muvaffaqiyatli.
 - Supabase: 56 public jadval, 108 FK, 17 trigger, 12 Storage bucket; 7 faol sinf, 6 faol admin roli, 8 o‘yin, 10 test/57 savol, 0 kitob, 1 published yangilik, 0 Zakovat musobaqasi. `app_users` ichida 2 hisob; 1 faol admin.
