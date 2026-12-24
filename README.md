@@ -41,6 +41,6 @@ Paxtaobod ixtisoslashgan maktabi uchun Telegram ichida ishlaydigan ta’lim va i
 - Supabase: 56 public jadval, 108 FK, 17 trigger, 12 Storage bucket; 7 faol sinf, 6 faol admin roli, 8 o‘yin, 10 test/57 savol, 0 kitob, 1 published yangilik, 0 Zakovat musobaqasi. `app_users` ichida 2 hisob; 1 faol admin.
 - Ro‘yxatdan o‘tishning 4 bosqichli UI, ariza yuborish holati, admin tasdig‘i/rad etishi va rad etish sababi saqlanishi kodga kiritildi. Haqiqiy Telegram akkauntlari bilan E2E sinov hali alohida bajariladi.
 - Admin panelga statistika, media inventari, tizim sozlamalari, administrator vakolatlarini boshqarish va o‘quvchini bloklash/qayta ochish amallari qo‘shildi. Test yaratish sinf+fan bo‘yicha tekshiriladi; Zakovat jadvali va a’zolik cheklovlari kuchaytirildi.
-- Asosiy funksional kod snapshot: `26e75f77fc1e11e644d3dcf4c679a2225c27388d`; uning GitHub CI va dependency security auditi muvaffaqiyatli. Keyingi commitlar QA/README/deployment hujjatlarini yangiladi. Bu build tekshiruvi, Telegram E2E emas.
+- Asosiy funksional kod snapshot: `90e1aa631c670df64166d109209a53c9f00a085f`; GitHub CI, Vercel API typecheck va dependency security auditi muvaffaqiyatli. Keyingi commitlar migratsiya va deployment hujjatlarini yangiladi. Bu build tekshiruvi, Telegram E2E emas.
 
 Batafsil ish holati va tekshiruvlar: [docs/qa-checklist-60.md](docs/qa-checklist-60.md).
