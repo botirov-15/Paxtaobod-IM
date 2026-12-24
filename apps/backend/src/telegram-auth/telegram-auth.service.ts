@@ -693,7 +693,7 @@ export class TelegramAuthService {
 
   async createStudentGroup(initData:string,name:string,memberIds:unknown) {
     const user=await this.requireStudent(initData);
-    const groupName=String(name??'').trim().replace(/\\s+/g,' ');
+    const groupName=String(name??'').trim().replace(/\s+/g,' ');
     if(groupName.length<2||groupName.length>50) throw new BadRequestException('Guruh nomi 2–50 belgi bo‘lishi kerak.');
     const ids=[...new Set((Array.isArray(memberIds)?memberIds:[]).filter((id):id is string=>typeof id==='string'&&id!==user.id))];
     if(ids.length<1||ids.length>19) throw new BadRequestException('Guruhga 1–19 nafar do‘st tanlang.');
