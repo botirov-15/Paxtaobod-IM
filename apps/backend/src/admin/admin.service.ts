@@ -490,20 +490,14 @@ async deleteZakovatQuestion(initData:string,questionId:string){
 
 async assignZakovatTeams(initData:string,competitionId:string,teamIds:string[]){
   await this.access(initData,['super_admin','content_manager','game_manager']);
+  if(!competitionId) throw new BadRequestException('Musobaqa tanlanmagan.');
   const unique=[...new Set((teamIds??[]).filter(Boolean))];
-  const {data:competition,error:compError}=await this.supabase.client.from('zakovat_competitions').select('id,status,min_teams,max_teams').eq('id',competitionId).maybeSingle();
-  if(compError||!competition) throw new NotFoundException('Musobaqa topilmadi.');
-  if(!['draft','registration','ready'].includes(competition.status)) throw new BadRequestException('Boshlangan musobaqa tarkibini o‘zgartirib bo‘lmaydi.');
-  if(unique.length<Number(competition.min_teams)||unique.length>Number(competition.max_teams)) throw new BadRequestException('Musobaqaga 3–5 ta jamoa tanlang.');
-  const {data:teams,error:teamsError}=await this.supabase.client.from('zakovat_teams').select('id').in('id',unique).eq('status','approved');
-  if(teamsError||teams?.length!==unique.length) throw new BadRequestException('Faqat admin tasdiqlagan jamoalarni tanlash mumkin.');
-  const {error:deleteError}=await this.supabase.client.from('zakovat_competition_teams').delete().eq('competition_id',competitionId);
-  if(deleteError) throw new Error('Oldingi jamoalar ro‘yxatini tozalash amalga oshmadi.');
-  const {error:insertError}=await this.supabase.client.from('zakovat_competition_teams').insert(unique.map(teamId=>({competition_id:competitionId,team_id:teamId,status:'joined'})));
-  if(insertError) throw new Error('Musobaqa jamoalarini biriktirish amalga oshmadi.');
-  const {data,error}=await this.supabase.client.from('zakovat_competitions').update({status:'ready',updated_at:new Date().toISOString()}).eq('id',competitionId).select('id,title,status').single();
-  if(error||!data) throw new Error('Musobaqa holatini yangilash amalga oshmadi.');
-  return {success:true,competition:data,teamCount:unique.length};
+  const {data,error}=await this.supabase.client.rpc('admin_assign_zakovat_teams',{
+    p_competition_id:competitionId,
+    p_team_ids:unique,
+  });
+  if(error) throw new BadRequestException(error.message||'Musobaqa jamoalarini atomik biriktirish amalga oshmadi.');
+  return data;
 }
 
 async startZakovatCompetition(initData:string,competitionId:string){
