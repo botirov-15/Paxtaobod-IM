@@ -1,4 +1,4 @@
-import {BadRequestException,ConflictException,Injectable,NotFoundException,UnauthorizedException} from '@nestjs/common';
+import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,UnauthorizedException} from '@nestjs/common';
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import {SupabaseService} from '../supabase/supabase.service';
 
@@ -100,6 +100,7 @@ export class TelegramAuthService {
     if(findError||!tgUser) throw new UnauthorizedException('Avval Telegram orqali tizimga kiring.');
     if(tgUser.profile_completed_at||tgUser.registration_status==='profile_completed') throw new ConflictException('Profil avval tasdiqlangan. O‘zgartirish uchun administratorga murojaat qiling.');
     if(tgUser.registration_status==='registration_pending') throw new ConflictException('Ro‘yxatdan o‘tish arizangiz administrator tomonidan ko‘rib chiqilmoqda.');
+    if(tgUser.registration_status==='restricted'||tgUser.registration_status==='blocked') throw new ForbiddenException('Hisobingizda ro‘yxatdan o‘tish cheklangan. Administrator bilan bog‘laning.');
     const {data:schoolClass}=await this.supabase.client.from('classes').select('id')
       .eq('id',classId).eq('is_active',true).maybeSingle();
     if(!schoolClass) throw new NotFoundException('Tanlangan sinf topilmadi yoki faol emas.');
