@@ -63,10 +63,10 @@ async createBook(initData:string,input:{title?:string;author?:string;description
   const description=input.description?.trim()||null;
   const encoded=input.pdfBase64??'';
   if(!title||title.length>180) throw new BadRequestException('Kitob nomi 1–180 belgi bo‘lishi kerak.');
-  if(encoded.length<100||encoded.length>5_600_000) throw new BadRequestException('PDF fayl 4 MB dan kichik bo‘lishi kerak.');
+  if(encoded.length<100||encoded.length>4_200_000) throw new BadRequestException('PDF fayl 3 MB dan kichik bo‘lishi kerak.');
   if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) throw new BadRequestException('PDF fayl formati noto‘g‘ri.');
   const file=Buffer.from(encoded,'base64');
-  if(file.length>4*1024*1024||file.subarray(0,5).toString('ascii')!=='%PDF-') throw new BadRequestException('Faqat haqiqiy PDF fayl yuklash mumkin (4 MB gacha).');
+  if(file.length>3*1024*1024||file.subarray(0,5).toString('ascii')!=='%PDF-') throw new BadRequestException('Faqat haqiqiy PDF fayl yuklash mumkin (3 MB gacha).');
   const safeName=(input.fileName??'book.pdf').replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'book.pdf';
   const storagePath=new Date().toISOString().slice(0,10)+'/'+randomUUID()+'-'+safeName;
   const {error:uploadError}=await this.supabase.client.storage.from('school-books')
