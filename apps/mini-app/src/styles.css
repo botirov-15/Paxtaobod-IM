@@ -293,3 +293,38 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .nav button{font-size:9px}
 @media(min-width:700px){.shell main{padding:14px 22px 36px}.top{padding-inline:22px}.stitch-hero{height:275px}.stitch-hero-overlay{padding:25px}.stitch-stats{gap:12px}.stitch-feature-list{gap:11px}}
 @media(max-width:360px){.shell main{padding-inline:12px}.stitch-hero{height:230px}.stitch-hero-overlay{padding:17px}.stitch-hero-overlay h1{font-size:28px}.stitch-stats{gap:6px}.stitch-stats article{padding:10px 8px}.stitch-stats article>small{font-size:8px}.stitch-feature{gap:10px;padding:10px}.stitch-feature>img,.stitch-feature-icon{width:54px;height:54px;flex-basis:54px}}
+
+
+/* Student inner pages — Stitch-aligned visual system */
+.page-hero{position:relative;overflow:hidden;border-radius:24px;padding:23px 20px 18px;background:linear-gradient(135deg,#174B36 0%,#245D43 62%,#3C7353 100%);color:#F6F3E9;box-shadow:0 12px 28px #174b3617;margin:4px 0 25px}
+.page-hero:after{content:"";position:absolute;width:180px;height:180px;border:1px solid #ffffff20;border-radius:50%;right:-62px;top:-78px;box-shadow:0 0 0 22px #ffffff08,0 0 0 46px #ffffff06}
+.page-hero-icon{width:48px;height:48px;border-radius:15px;background:#ffffff19;border:1px solid #ffffff25;display:grid;place-items:center;color:#F4E1B4;margin-bottom:17px}
+.page-hero .eyebrow{color:#E4D2A7}
+.page-hero h1{position:relative;z-index:1;font:800 clamp(24px,6vw,31px)/1.18 Manrope;margin:8px 0 9px;max-width:330px}
+.page-hero>p{position:relative;z-index:1;font-size:12px;line-height:1.65;color:#E7EEE7;max-width:340px;margin:0}
+.page-hero-meta{position:relative;z-index:1;display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}
+.page-hero-meta span{display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff30;background:#ffffff12;border-radius:30px;padding:7px 10px;font-size:10px;color:#F6F3E9}
+.test-hero{background:linear-gradient(135deg,#174B36,#365E46 70%,#6B7951)}
+.games-hero{background:linear-gradient(135deg,#263B30,#315D48 65%,#6B7951)}
+.zakovat-hero{background:linear-gradient(135deg,#263B30,#174B36 65%,#927343)}
+.page-section-title{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:0 1px 13px}
+.page-section-title h2{font:800 19px Manrope;color:#263B30;margin:5px 0 0}
+.section-count{font-size:10px;color:#68746A;background:#E7EBDD;border:1px solid #D8C69B;padding:7px 10px;border-radius:30px;white-space:nowrap}
+.empty-state-card{background:#fff;border:1px solid #D8C69B;border-radius:20px;padding:24px 18px;text-align:center;box-shadow:0 8px 22px #174b3608}
+.empty-illustration{width:58px;height:58px;margin:0 auto 14px;border-radius:19px;background:#E7EBDD;color:#174B36;display:grid;place-items:center}
+.empty-state-card>b{font:800 15px Manrope;color:#263B30;display:block}
+.empty-state-card>p{font-size:11px;line-height:1.7;color:#68746A;max-width:310px;margin:8px auto 14px}
+.status-pill{display:inline-flex;align-items:center;border-radius:30px;padding:6px 10px;background:#F4E1B4;color:#725313;font-size:9px;font-weight:700;white-space:nowrap}
+.game-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.game-tile{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:11px;padding:14px 12px;background:#fff;border:1px solid #D8C69B;border-radius:17px;box-shadow:0 5px 16px #174b3607}
+.game-tile-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#E7EBDD;color:#174B36;font:800 20px Manrope}
+.game-tile>div{min-height:43px}
+.game-tile b{display:block;font:800 12px Manrope;color:#263B30}
+.game-tile small{display:block;font-size:10px;line-height:1.45;color:#858B7D;margin-top:4px}
+.game-tile .status-pill{font-size:9px}
+.zakovat-feature{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:17px;margin:0 0 16px;background:#F4E1B4;border:1px solid #D8C69B;border-radius:19px;color:#263B30}
+.zakovat-feature>div{min-width:0}
+.zakovat-feature h2{font:800 16px/1.3 Manrope;margin:6px 0}
+.zakovat-feature p{font-size:10px;line-height:1.55;color:#655B43;margin:0}
+.zakovat-feature>svg{flex:0 0 auto;color:#876A2C}
+@media(min-width:600px){.page-hero{padding:28px 27px}.game-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.empty-state-card{padding:30px}}
