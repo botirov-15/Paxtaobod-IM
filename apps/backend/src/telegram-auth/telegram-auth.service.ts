@@ -688,8 +688,11 @@ export class TelegramAuthService {
       const members=await this.supabase.client.from('chat_members').select('user_id').eq('room_id',roomId);
       const otherId=(members.data??[]).find((x:any)=>x.user_id!==user.id)?.user_id;
       if(members.error||!otherId)throw new ForbiddenException('Shaxsiy chat tarkibi noto‘g‘ri.');
-      const blocked=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')').maybeSingle();
-      if(blocked.error||blocked.data)throw new ForbiddenException('Bu foydalanuvchi bilan media almashish cheklangan.');
+      const [blocked,friend]=await Promise.all([
+        this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')').maybeSingle(),
+        this.supabase.client.from('friend_requests').select('id').eq('status','accepted').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+otherId+'),and(sender_id.eq.'+otherId+',receiver_id.eq.'+user.id+')').maybeSingle(),
+      ]);
+      if(blocked.error||blocked.data||friend.error||!friend.data)throw new ForbiddenException('Bu foydalanuvchi bilan media almashish cheklangan.');
     }
     if(room.data.room_type==='team'){
       const [teamMember,team]=await Promise.all([
@@ -698,15 +701,15 @@ export class TelegramAuthService {
       ]);
       if(teamMember.error||!teamMember.data||team.error||team.data?.status!=='approved') throw new ForbiddenException('Faqat tasdiqlangan Zakovat jamoasi a’zolari chatni ko‘ra oladi.');
     }
-    const [messagesResult,otherMemberResult]=await Promise.all([
+    const [messagesResult,otherMembersResult]=await Promise.all([
       this.supabase.client.from('chat_messages').select('id,sender_id,message_type,body,file_path,reply_to_id,forwarded_from_id,created_at,edited_at,deleted_at')
         .eq('room_id',roomId).order('created_at',{ascending:false}).limit(100),
-      this.supabase.client.from('chat_members').select('last_read_at').eq('room_id',roomId).neq('user_id',user.id).limit(1).maybeSingle(),
+      this.supabase.client.from('chat_members').select('user_id,last_read_at').eq('room_id',roomId).neq('user_id',user.id),
     ]);
     const data=messagesResult.data;
-    if(messagesResult.error||otherMemberResult.error) throw new Error('Xabarlarni yuklash amalga oshmadi.');
+    if(messagesResult.error||otherMembersResult.error) throw new Error('Xabarlarni yuklash amalga oshmadi.');
     await this.supabase.client.from('chat_members').update({last_read_at:new Date().toISOString()}).eq('room_id',roomId).eq('user_id',user.id);
-    const otherReadAt=otherMemberResult.data?.last_read_at?new Date(otherMemberResult.data.last_read_at).getTime():0;
+    const otherMembers=otherMembersResult.data??[];
     const senderIds=[...new Set((data??[]).map((x:any)=>x.sender_id))];
     const senders=senderIds.length?await this.supabase.client.from('app_users').select('id,first_name,last_name,nickname').in('id',senderIds):{data:[],error:null};
     if(senders.error) throw new Error('Xabar mualliflarini yuklash amalga oshmadi.');
@@ -714,7 +717,7 @@ export class TelegramAuthService {
     return await Promise.all((data??[]).reverse().map(async(x:any)=>{
       let mediaUrl:string|null=null;
       if(x.file_path){const signed=await this.supabase.client.storage.from('chat-media').createSignedUrl(x.file_path,3600);if(!signed.error)mediaUrl=signed.data.signedUrl;}
-      const replied=(data??[]).find((candidate:any)=>candidate.id===x.reply_to_id);return {...x,mediaUrl,sender:senderMap.get(x.sender_id)??null,reply:replied?{id:replied.id,sender:senderMap.get(replied.sender_id)?.name??'O‘quvchi',body:replied.deleted_at?'Xabar o‘chirildi':replied.body,messageType:replied.message_type}:null,body:x.deleted_at?'Xabar o‘chirildi':x.body,isRead:x.sender_id===user.id&&otherReadAt>=new Date(x.created_at).getTime()};
+      const replied=(data??[]).find((candidate:any)=>candidate.id===x.reply_to_id);return {...x,mediaUrl,sender:senderMap.get(x.sender_id)??null,reply:replied?{id:replied.id,sender:senderMap.get(replied.sender_id)?.name??'O‘quvchi',body:replied.deleted_at?'Xabar o‘chirildi':replied.body,messageType:replied.message_type}:null,body:x.deleted_at?'Xabar o‘chirildi':x.body,isRead:x.sender_id===user.id&&otherMembers.length>0&&otherMembers.every((member:any)=>member.last_read_at&&new Date(member.last_read_at).getTime()>=new Date(x.created_at).getTime())};
     }));
   }
 
