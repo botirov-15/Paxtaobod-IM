@@ -711,8 +711,8 @@ export class TelegramAuthService {
 
   async listPublishedNews() {
     const {data,error}=await this.supabase.client.from('news_posts')
-      .select('id,title,body,image_paths,media_items,published_at')
-      .eq('status','published').order('published_at',{ascending:false}).limit(10);
+      .select('id,title,body,image_paths,media_items,published_at,visible_at')
+      .eq('status','published').or('visible_at.is.null,visible_at.lte.'+new Date().toISOString()).order('published_at',{ascending:false}).limit(10);
     if(error) throw new Error('Yangiliklarni yuklash amalga oshmadi.');
     return data??[];
   }
