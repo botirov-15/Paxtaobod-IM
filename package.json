@@ -7,9 +7,7 @@
     "packages/*"
   ],
   "overrides": {
-    "vite": {
-      "esbuild": "0.28.2"
-    }
+    "esbuild": "0.28.2"
   },
   "scripts": {
     "dev:app": "npm run dev --workspace @paxtaobod/mini-app",
