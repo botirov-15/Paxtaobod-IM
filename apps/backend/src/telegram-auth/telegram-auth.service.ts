@@ -1292,7 +1292,7 @@ export class TelegramAuthService {
 
   async setZakovatOptIn(initData:string,enabled:boolean) {
     const user=await this.requireStudent(initData);
-    await this.requirePlatformFeature('zakovat_enabled','Zakovat qatnashuvi administrator tomonidan vaqtincha to‘xtatilgan.');
+    if(enabled)await this.requirePlatformFeature('zakovat_enabled','Zakovat qatnashuvi administrator tomonidan vaqtincha to‘xtatilgan.');
     const {error}=await this.supabase.client.from('zakovat_opt_ins').upsert({user_id:user.id,is_active:Boolean(enabled),updated_at:new Date().toISOString()},{onConflict:'user_id'});
     if(error) throw new Error('Zakovat qatnashish holatini saqlab bo‘lmadi.');
     return {success:true,optedIn:Boolean(enabled)};
