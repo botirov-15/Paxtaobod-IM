@@ -10,7 +10,7 @@ async registrationRequests(initData:string){
     .eq('registration_status','registration_pending')
     .order('created_at',{ascending:true}).limit(200);
   if(error) throw new Error('Ro‘yxatdan o‘tish arizalarini yuklash amalga oshmadi.');
-  const {data:classes,classError}=await this.supabase.client.from('classes').select('id,name');
+  const {data:classes,error:classError}=await this.supabase.client.from('classes').select('id,name');
   if(classError) throw new Error('Sinflar ro‘yxatini yuklash amalga oshmadi.');
   const classMap=new Map((classes??[]).map(item=>[item.id,item.name]));
   return (data??[]).map(item=>({...item,class_name:item.class_id?classMap.get(item.class_id)??null:null}));
