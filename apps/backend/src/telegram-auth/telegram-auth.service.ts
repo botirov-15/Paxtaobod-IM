@@ -328,7 +328,7 @@ export class TelegramAuthService {
       if(!/^[a-h][1-8]$/.test(chosen))throw new BadRequestException('Doskadagi katak noto‘g‘ri.');
       correct=chosen===key.answer?1:0;total=1;review.correctSquare=key.answer;review.selectedSquare=chosen;
     } else throw new BadRequestException('O‘yin natijasi turi noto‘g‘ri.');
-    const score=Math.round(correct/total*100),baseStars=Math.max(0,Math.min(20,Number((game.reward_config as any)?.base_stars??10))),reward=Math.floor(baseStars*correct/total);
+    const score=Math.round(correct/total*100),baseStars=Math.max(0,Math.min(20,Number((game.reward_config as any)?.base_stars??10))),minimumScore=Math.max(0,Math.min(100,Number((game.reward_config as any)?.minimum_score??0))),reward=score>=minimumScore?Math.floor(baseStars*correct/total):0;
     const summary={score,correctCount:correct,totalCount:total,review};
     const {data:result,error}=await this.supabase.client.rpc('finish_game_session',{p_session_id:sessionId,p_user_id:auth.user.id,p_score:score,p_correct_count:correct,p_total_count:total,p_reward:reward,p_summary:summary});
     if(error)throw new BadRequestException(error.message||'O‘yin natijasini saqlash amalga oshmadi.');
