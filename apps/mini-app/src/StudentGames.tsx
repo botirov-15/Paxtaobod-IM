@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {ArrowLeft,Brain,Calculator,CheckCircle2,ChevronRight,Clock3,FlaskConical,Gamepad2,Globe2,Grid3X3,LoaderCircle,RefreshCw,Search,Star,Trophy,XCircle} from 'lucide-react';
-import {finishStudentGame,getStudentGames,startStudentGame} from './lib/api';
-import type {GameChallenge,GameResult,GameStart,StudentGame,GameDifficulty} from './lib/api';
+import {finishStudentGame,getStudentGames,startStudentGame,getSocialOverview} from './lib/api';
+import type {GameChallenge,GameResult,GameStart,StudentGame,GameDifficulty,SocialPerson} from './lib/api';
 
 const meta:Record<string,{description:string;icon:typeof Gamepad2;tag:string}>={
  chess:{description:'Shaxmat taktikasi va yurishlar',icon:Gamepad2,tag:'TAKTIKA'},
@@ -19,11 +19,12 @@ function Board({challenge,onChoose,selected}:{challenge:GameChallenge;onChoose:(
  return <div className="tactic-board" role="group" aria-label="O‘yin doskasi">{rows.map((row,r)=><div className="tactic-row" key={r}>{row.map((piece,c)=>{const square=letter(c)+(8-r);return <button type="button" key={square} className={((r+c)%2?'dark':'light')+(selected===square?' picked':'')} onClick={()=>onChoose(square)} aria-label={square+' '+(piece||'bo‘sh katak')}>{piece||' '}</button>;})}</div>)}</div>;
 }
 export default function StudentGames(){
- const [games,setGames]=useState<StudentGame[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
+ const [games,setGames]=useState<StudentGame[]>([]);const [onlineFriends,setOnlineFriends]=useState<SocialPerson[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');
  const [active,setActive]=useState<GameStart|null>(null);const [selectedGame,setSelectedGame]=useState<StudentGame|null>(null);const [result,setResult]=useState<GameResult|null>(null);const [busy,setBusy]=useState(false);
  const [answers,setAnswers]=useState<Record<string,number>>({});const [sudoku,setSudoku]=useState<number[][]>([]);const [foundWords,setFoundWords]=useState<string[]>([]);const [foundPaths,setFoundPaths]=useState<{word:string;path:{r:number;c:number}[]}[]>([]);const [selectedPath,setSelectedPath]=useState<{r:number;c:number}[]>([]);const [selectedSquare,setSelectedSquare]=useState('');
  async function load(){setLoading(true);setError('');try{setGames(await getStudentGames());}catch(e){setError(e instanceof Error?e.message:'O‘yinlar ro‘yxatini yuklash amalga oshmadi.');}finally{setLoading(false);}}
  useEffect(()=>{void load();},[]);
+ useEffect(()=>{let live=true;const pull=async()=>{try{const social=await getSocialOverview();if(live)setOnlineFriends(social.friends.filter(person=>person.lastSeenAt&&Date.now()-new Date(person.lastSeenAt).getTime()<120000));}catch{}};void pull();const timer=window.setInterval(()=>void pull(),30000);return()=>{live=false;window.clearInterval(timer);};},[]);
  const challenge=active?.challenge;
  const blanks=useMemo(()=>challenge?.type==='sudoku'?(challenge.puzzle??[]).reduce((sum,row)=>sum+row.filter(v=>v===0).length,0):0,[challenge]);
  async function begin(game:StudentGame,difficulty:GameDifficulty='medium'){setBusy(true);setError('');setResult(null);setAnswers({});setFoundWords([]);setFoundPaths([]);setSelectedPath([]);setSelectedSquare('');try{const started=await startStudentGame(game.id,difficulty);setActive(started);setSelectedGame(null);if(started.challenge.type==='sudoku')setSudoku(started.challenge.puzzle!.map(row=>[...row]));}catch(e){setError(e instanceof Error?e.message:'O‘yinni boshlash amalga oshmadi.');}finally{setBusy(false);}}
@@ -52,6 +53,7 @@ export default function StudentGames(){
  const completed=result!==null;
  return <section className="sub games-page">
  {!active?<><div className="page-hero games-hero"><span className="page-hero-icon"><Gamepad2 size={28}/></span><small className="eyebrow">MANTIQ VA TAFAKKUR</small><h1>Bilim va tafakkur o‘yinlari</h1><p>O‘ynang, bilimingizni sinang va natijangizga qarab yulduzlar to‘plang.</p><div className="page-hero-meta"><span><Gamepad2 size={14}/> {games.length} ta faol o‘yin</span><span><Star size={14}/> 15 gacha yulduz</span></div></div>
+ <section className="game-friends-panel"><header><div><small className="eyebrow">BIRGA O‘YNANG</small><h2>Do‘stlar bilan o‘ynash</h2></div><span className="game-friends-online">{onlineFriends.length} onlayn</span></header><div className="game-friends-list">{onlineFriends.map(person=><article key={person.id}><span className="game-friend-avatar">{(person.firstName??'O')[0]}<i/></span><div><b>{[person.firstName,person.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{person.nickname??'o‘quvchi'} · {person.className??'Sinf ko‘rsatilmagan'}</small></div><span className="game-friend-online">Onlayn</span></article>)}{!onlineFriends.length&&<p>Hozir onlayn do‘st yo‘q. Do‘stlaringiz Mini App’ni ochganda shu yerda ko‘rinadi.</p>}</div></section>
  <div className="games-heading"><div><small className="eyebrow">O‘YINLAR TO‘PLAMI</small><h2>O‘zingizga mosini tanlang</h2></div><button className="test-reload" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/></button></div>
  {error&&<p className="form-error">{error}</p>}
  {loading ? (
