@@ -411,3 +411,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .registration-confirm>p{margin:10px 0 12px;padding:10px;border-radius:9px;background:#F1EBDD;color:#5D665C;font:400 11px/1.55 Inter,sans-serif}
 .registration-actions{display:flex;gap:9px;margin-top:14px}
 .registration-actions button{flex:1;min-height:46px}
+
+.admin-registration-list{display:grid;gap:12px}
+.admin-registration-card{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border:1px solid #D8C69B;border-radius:14px;background:#fff}
+.admin-registration-details{display:grid;gap:5px;min-width:0}
+.admin-registration-details>b{font:700 14px Manrope;color:#174B36}
+.admin-registration-details>span,.admin-registration-details>small{font:400 11px Inter;color:#657066}
+.admin-registration-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.admin-registration-actions>button,.admin-registration-actions>div>button{min-height:38px;padding:0 13px;border:1px solid #174B36;border-radius:9px;background:#174B36;color:#F6F3E9;font:700 11px Manrope}
+.admin-registration-actions>div{display:flex;gap:7px;flex-wrap:wrap}
+.admin-registration-actions>div>input{min-width:150px;max-width:220px;min-height:38px;padding:0 10px;border:1px solid #D8C69B;border-radius:9px;background:#FBFAF5;font:400 11px Inter}
+.admin-registration-actions>div>button.reject{background:#fff;color:#9B3F35;border-color:#D9B7AD}
+.admin-registration-actions button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:620px){.admin-registration-card{align-items:stretch;flex-direction:column}.admin-registration-actions{justify-content:stretch}.admin-registration-actions>button,.admin-registration-actions>div{flex:1}.admin-registration-actions>div>input{flex:1;min-width:0;max-width:none}}
