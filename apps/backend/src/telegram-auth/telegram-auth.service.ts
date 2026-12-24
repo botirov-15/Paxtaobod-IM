@@ -986,6 +986,8 @@ export class TelegramAuthService {
     if(membership.error||!membership.data)throw new ForbiddenException('Bu xabar ustidan shikoyat qilish huquqi yo‘q.');
     const {data,error:insertError}=await this.supabase.client.from('reports').insert({reporter_id:user.id,reported_user_id:message.sender_id,message_id:message.id,reason:reason.trim().slice(0,120),details:String(details).trim().slice(0,1000)||null}).select('id').single();
     if(insertError||!data)throw new Error('Shikoyat yuborilmadi.');
+    const admins=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
+    if(!admins.error&&admins.data?.length)await this.supabase.client.from('notifications').insert(admins.data.map((x:any)=>({user_id:x.user_id,type:'moderation_report',title:'Yangi chat shikoyati',body:'O‘quvchi chat xabari ustidan shikoyat yubordi.',payload:{reportId:data.id}})));
     return {success:true,id:data.id};
   }
 
@@ -1092,6 +1094,8 @@ export class TelegramAuthService {
     if(post.author_id===user.id)throw new BadRequestException('O‘z postingiz ustidan shikoyat yuborib bo‘lmaydi.');
     const {data,error:insertError}=await this.supabase.client.from('reports').insert({reporter_id:user.id,reported_user_id:post.author_id,post_id:post.id,reason:reason.trim().slice(0,120),details:String(details).trim().slice(0,1000)||null}).select('id').single();
     if(insertError||!data)throw new Error('Post ustidan shikoyat yuborilmadi.');
+    const admins=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
+    if(!admins.error&&admins.data?.length)await this.supabase.client.from('notifications').insert(admins.data.map((x:any)=>({user_id:x.user_id,type:'moderation_report',title:'Yangi post shikoyati',body:'O‘quvchi ijtimoiy post ustidan shikoyat yubordi.',payload:{reportId:data.id}})));
     return {success:true,id:data.id};
   }
 
