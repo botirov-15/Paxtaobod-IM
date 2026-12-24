@@ -1070,3 +1070,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .admin-milestone-rank{display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;border-radius:50%;background:#E7EBDD;color:#174B36;font:800 10px Manrope}
 .admin-milestone-card>article.first .admin-milestone-rank{background:#174B36;color:#F6F3E9}
 @media(max-width:760px){.admin-live-grid{grid-template-columns:1fr}}
+
+.profile-presence-avatar{position:relative}
+.profile-presence-avatar>i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border:2px solid #fff;border-radius:50%;background:#53A56C}
