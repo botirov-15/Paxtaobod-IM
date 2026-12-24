@@ -1116,3 +1116,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .game-friends-list small{overflow:hidden;color:#858B7D;font:500 8px Inter;text-overflow:ellipsis;white-space:nowrap}
 .game-friend-online{color:#4D8A5B;font:700 8px Inter}
 .game-friends-list>p{margin:0;padding:10px 2px;color:#858B7D;font:500 9px/1.5 Inter}
+
+.admin-live-note{display:block;margin:0 0 7px;color:#858B7D;font:500 8px/1.45 Inter}
