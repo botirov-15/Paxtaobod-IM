@@ -91,6 +91,36 @@ async createNews(initData:string,input:{title?:string;body?:string;mediaItems?:{
 }
 async publishNews(initData:string,id:string,published:boolean){await this.access(initData,['super_admin','content_manager']);if(!id)throw new BadRequestException('Yangilik ID kiritilmagan.');const {data:existing,error:readError}=await this.supabase.client.from('news_posts').select('id,visibility_delay_hours').eq('id',id).maybeSingle();if(readError||!existing)throw new NotFoundException('Yangilik topilmadi.');const publishedAt=published?new Date():null;const visibleAt=publishedAt?new Date(publishedAt.getTime()+Math.max(0,Math.min(48,Number(existing.visibility_delay_hours??48)))*3600000):null;const {data,error}=await this.supabase.client.from('news_posts').update({status:published?'published':'draft',published_at:publishedAt?.toISOString()??null,visible_at:visibleAt?.toISOString()??null}).eq('id',id).select('id,title,status,published_at,visible_at,visibility_delay_hours').single();if(error?.code==='PGRST116')throw new NotFoundException('Yangilik topilmadi.');if(error||!data)throw new Error('Yangilik holatini o‘zgartirib bo‘lmadi.');return data;}
 
+async moderationReports(initData:string){
+  await this.access(initData,['super_admin','student_manager','moderator']);
+  const {data,error}=await this.supabase.client.from('reports').select('id,reporter_id,reported_user_id,message_id,post_id,reason,details,status,resolution,created_at').order('created_at',{ascending:false}).limit(150);
+  if(error)throw new Error('Shikoyatlar ro‘yxatini yuklash amalga oshmadi.');
+  if(!data?.length)return [];
+  const userIds=[...new Set(data.flatMap((x:any)=>[x.reporter_id,x.reported_user_id]).filter(Boolean))],messageIds=data.map((x:any)=>x.message_id).filter(Boolean),postIds=data.map((x:any)=>x.post_id).filter(Boolean);
+  const [users,messages,posts]=await Promise.all([
+    userIds.length?this.supabase.client.from('app_users').select('id,first_name,last_name,nickname').in('id',userIds):Promise.resolve({data:[],error:null}),
+    messageIds.length?this.supabase.client.from('chat_messages').select('id,body,message_type,deleted_at').in('id',messageIds):Promise.resolve({data:[],error:null}),
+    postIds.length?this.supabase.client.from('student_posts').select('id,caption,image_path,status').in('id',postIds):Promise.resolve({data:[],error:null}),
+  ]);
+  if(users.error||messages.error||posts.error)throw new Error('Shikoyat tafsilotlarini yuklash amalga oshmadi.');
+  const userMap=new Map((users.data??[]).map((x:any)=>[x.id,x])),messageMap=new Map((messages.data??[]).map((x:any)=>[x.id,x])),postMap=new Map((posts.data??[]).map((x:any)=>[x.id,x]));
+  return await Promise.all(data.map(async(report:any)=>{
+    const reporter:any=userMap.get(report.reporter_id),reported:any=userMap.get(report.reported_user_id),post:any=postMap.get(report.post_id),message:any=messageMap.get(report.message_id);
+    let imageUrl:string|null=null;if(post?.image_path){const signed=await this.supabase.client.storage.from('student-posts').createSignedUrl(post.image_path,3600);if(!signed.error)imageUrl=signed.data.signedUrl;}
+    return {...report,reporter:reporter?{id:reporter.id,name:[reporter.first_name,reporter.last_name].filter(Boolean).join(' ')||reporter.nickname}:null,reportedUser:reported?{id:reported.id,name:[reported.first_name,reported.last_name].filter(Boolean).join(' ')||reported.nickname}:null,post:post?{id:post.id,caption:post.caption,status:post.status,imageUrl}:null,message:message?{id:message.id,body:message.body,messageType:message.message_type,deleted:Boolean(message.deleted_at)}:null};
+  }));
+}
+async reviewModerationReport(initData:string,reportId:string,decision:'resolved'|'rejected',resolution=''){
+  const admin=await this.access(initData,['super_admin','student_manager','moderator']);
+  if(!reportId||!['resolved','rejected'].includes(decision))throw new BadRequestException('Shikoyat qarori noto‘g‘ri.');
+  const {data:report,error:reportError}=await this.supabase.client.from('reports').select('id,post_id,message_id').eq('id',reportId).eq('status','pending').maybeSingle();
+  if(reportError||!report)throw new NotFoundException('Ko‘rib chiqilayotgan shikoyat topilmadi.');
+  const {data,error}=await this.supabase.client.from('reports').update({status:decision,reviewed_by:admin.id,reviewed_at:new Date().toISOString(),resolution:String(resolution).trim().slice(0,1000)||null}).eq('id',reportId).select('id,status').single();
+  if(error||!data)throw new Error('Shikoyat qarorini saqlash amalga oshmadi.');
+  if(decision==='resolved'&&report.post_id)await this.supabase.client.from('student_posts').update({status:'hidden',updated_at:new Date().toISOString()}).eq('id',report.post_id);
+  if(decision==='resolved'&&report.message_id)await this.supabase.client.from('chat_messages').update({deleted_at:new Date().toISOString(),body:null,file_path:null}).eq('id',report.message_id);
+  return data;
+}
 async supportConversations(initData:string){
   const admin=await this.access(initData,['super_admin','student_manager','moderator']);
   const {data:conversations,error}=await this.supabase.client.from('admin_support_conversations').select('id,student_id,room_id,status,subject,created_at,updated_at,closed_at').order('updated_at',{ascending:false}).limit(100);
