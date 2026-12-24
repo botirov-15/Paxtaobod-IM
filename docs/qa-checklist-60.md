@@ -16,70 +16,98 @@ Holat belgilari: [x] tekshiruvdan o'tgan, [ ] bajarilmagan, [!] xato yoki bloklo
 11. [x] RLS va grantlar tekshirildi: anon/authenticated SELECT huquqiga ega emas, service_role huquqi bor.
 12. [x] Storage bucket nomlari, maxfiylik va fayl limitlari tekshirildi.
 13. [x] 64 ta yetishmayotgan FK indeksi qo'shildi; unindexed FK linter ogohlantirishi bartaraf etildi.
+14. [x] SQL orqali service_role SELECT huquqi va anon/authenticated uchun ruxsat yo'qligi alohida tasdiqlandi.
+15. [x] Seed ma'lumotlari tekshirildi: classes=7, admin_roles=6, games=8; app_users=0, books=0, tests=0.
 
 ## 2. Vercel va backend
-14. [x] Production bosh sahifa HTTP 200 qaytarishi tekshirildi.
-15. [!] /api/auth/classes hali HTTP 500: backend kaliti publishable/anon turida.
-16. [x] SUPABASE_URL Vercel Production/Preview/Development uchun yangi loyiha URL'iga yangilandi.
-17. [ ] Vercel'dagi SUPABASE_SERVICE_ROLE_KEY qiymatini yangi loyiha sb_secret_ kalitiga almashtirish.
-18. [ ] Backend health va /api/auth/classes javobini 200 bilan qayta tekshirish.
-19. [ ] Telegram initData imzosini tekshirish.
-20. [ ] Xatoli so'rovlar uchun aniq HTTP status va xavfsiz xabarlarni tekshirish.
+16. [x] Production bosh sahifa HTTP 200 qaytarishi tekshirildi.
+17. [!] /api/auth/classes production'da HTTP 500: runtime log backend kaliti publishable/anon ekanini tasdiqladi.
+18. [x] SUPABASE_URL Vercel Production/Preview/Development uchun yangi loyiha URL'iga yangilandi.
+19. [!] Vercel'da SUPABASE_SECRET_KEY yo'q; SUPABASE_SERVICE_ROLE_KEY noto'g'ri qiymat bilan turibdi.
+20. [ ] To'g'ri sb_secret_ kalitni Vercel Sensitive env sifatida kiritish.
+21. [ ] Backend health va /api/auth/classes javobini 200 bilan qayta tekshirish.
+22. [ ] Telegram initData imzosini haqiqiy Telegram sessiyasi bilan tekshirish.
+23. [ ] Xatoli so'rovlar uchun aniq HTTP status va xavfsiz xabarlarni tekshirish.
+24. [x] Vercel deployment READY; frontend HTML va Telegram webhook GET javobi 200.
+25. [ ] Preview muhitida kerakli Telegram env o'zgaruvchilari bilan alohida test.
 
 ## 3. Telegram bot
-21. [x] /start xush kelibsiz xabari yangilandi.
-22. [x] Mini App'ni ochish inline tugmasi qo'shildi.
-23. [x] Foydalanish yo'riqnomasi callback'i qo'shildi.
-24. [x] /open buyrug'i qo'shildi.
-25. [x] Webhook'da init xatosidan keyin qayta urinish qo'shildi.
-26. [x] Telegram command menu va Mini App chat menu button sozlash kodi qo'shildi.
-27. [x] Bot interfeysi va webhook o'zgarishlari production deploy'da READY bo'ldi.
-28. [ ] Telegram orqali /start va /open amalda tekshirilishi.
-29. [ ] Telegram menyusidagi Mini App tugmasi ochilishi.
-30. [ ] Bot yordam callback'i va /help amalda tekshirilishi.
+26. [x] /start xush kelibsiz xabari yangilandi.
+27. [x] Mini App'ni ochish inline tugmasi qo'shildi.
+28. [x] Foydalanish yo'riqnomasi callback'i qo'shildi.
+29. [x] /open buyrug'i qo'shildi.
+30. [x] Webhook'da bot.init() va init xatosidan keyin qayta urinish kodi mavjud.
+31. [x] Telegram command menu va Mini App chat menu button sozlash kodi qo'shildi.
+32. [x] Webhook GET route HTTP 200 qaytarishi tekshirildi.
+33. [ ] Telegram orqali /start va /open amalda tekshirilishi.
+34. [ ] Telegram menyusidagi Mini App tugmasi ochilishi.
+35. [ ] Bot yordam callback'i va /help amalda tekshirilishi.
+36. [ ] Webhook POST update haqiqiy Telegram update bilan tekshirilishi.
 
 ## 4. Kirish va profil
-31. [ ] Telegram ichida haqiqiy foydalanuvchi autentifikatsiyasi.
-32. [ ] Telegram tashqarisidagi so'rov rad etilishi.
-33. [ ] Yangi foydalanuvchi profili yaratilishi.
-34. [ ] Ism va familiya validatsiyasi.
-35. [ ] Nickname takrorlanishi va format validatsiyasi.
-36. [ ] Sinf tanlash va saqlash.
-37. [ ] Profilni qayta ochganda ma'lumotlar saqlangan bo'lishi.
-38. [ ] Administrator roli faqat tasdiqlangan hisobga berilishi.
+37. [x] Telegram initData HMAC tekshiruvi kodi mavjudligi ko'rib chiqildi.
+38. [x] initData muddati va Telegram user ID validatsiyasi kodi ko'rib chiqildi.
+39. [ ] Telegram ichida haqiqiy foydalanuvchi autentifikatsiyasi.
+40. [ ] Telegram tashqarisidagi so'rov rad etilishi.
+41. [ ] Yangi foydalanuvchi profili yaratilishi.
+42. [ ] Ism va familiya validatsiyasi.
+43. [ ] Nickname takrorlanishi va format validatsiyasi.
+44. [ ] Sinf tanlash va saqlash.
+45. [ ] Profilni qayta ochganda ma'lumotlar saqlangan bo'lishi.
+46. [ ] Administrator roli faqat tasdiqlangan hisobga berilishi.
 
 ## 5. Administrator paneli va jadvallar
-39. [ ] Umumiy statistika haqiqiy bazadan kelishi.
-40. [ ] O'quvchilar jadvali to'g'ri yuklanishi.
-41. [ ] Ism va nickname bo'yicha qidiruv.
-42. [ ] Sinflarni qo'shish.
-43. [ ] Sinfni faol/nofaol qilish.
-44. [ ] Ruxsatsiz rol boshqaruv amallarini bajara olmasligi.
-45. [ ] Jadval mobil ekranda gorizontal siljishi va ustunlar o'qilishi.
-46. [ ] Bo'sh holat, yuklanish va xato holatlari to'g'ri ko'rsatilishi.
+47. [x] Admin API metodlari initData orqali role tekshirishi kodi ko'rib chiqildi.
+48. [ ] Umumiy statistika haqiqiy bazadan kelishi.
+49. [ ] O'quvchilar jadvali to'g'ri yuklanishi.
+50. [ ] Ism va nickname bo'yicha qidiruv.
+51. [ ] Sinflarni qo'shish.
+52. [ ] Sinfni faol/nofaol qilish.
+53. [ ] Ruxsatsiz rol boshqaruv amallarini bajara olmasligi.
+54. [ ] Jadval mobil ekranda gorizontal siljishi va ustunlar o'qilishi.
+55. [ ] Bo'sh holat, yuklanish va xato holatlari to'g'ri ko'rsatilishi.
 
 ## 6. Kontent modullari
-47. [ ] Kitoblar ro'yxati, muqova va PDF ko'rish.
-48. [ ] Kitob o'qish jarayonini saqlash.
-49. [ ] Testlar, savollar va javoblarni topshirish.
-50. [ ] Test natijasi va qayta urinish qoidalari.
-51. [ ] O'yinlar ro'yxati va o'yin sessiyalari.
-52. [ ] Zakovat jamoasi, taklif va musobaqa jarayoni.
-53. [ ] Yangiliklar, rasmlar va yoqtirishlar.
-54. [ ] Bildirishnomalar va Telegram yetkazib berish.
+56. [!] Hozirgi frontend kodida kitoblar, testlar, o'yinlar va Zakovat bo'limlari placeholder/“tez orada” holatida; to'liq funksiyalar hali yo'q.
+57. [ ] Kitoblar ro'yxati, muqova va PDF ko'rish.
+58. [ ] Kitob o'qish jarayonini saqlash.
+59. [ ] Testlar, savollar va javoblarni topshirish.
+60. [ ] Test natijasi va qayta urinish qoidalari.
+61. [ ] O'yinlar ro'yxati va o'yin sessiyalari.
+62. [ ] Zakovat jamoasi, taklif va musobaqa jarayoni.
+63. [ ] Yangiliklar, rasmlar va yoqtirishlar.
+64. [ ] Bildirishnomalar va Telegram yetkazib berish.
 
 ## 7. Interfeys va moslashuv
-55. [ ] Krem-yashil maktab dizayni barcha bo'limlarda bir xil.
-56. [ ] Android Telegram WebView safe-area va orqaga qaytish tugmasi.
-57. [ ] Kichik telefon, katta telefon, planshet va desktop ko'rinishi.
-58. [ ] Tugmalar, formalar, fokus va xato xabarlari.
+65. [ ] Krem-yashil maktab dizayni barcha bo'limlarda bir xil.
+66. [ ] Android Telegram WebView safe-area va orqaga qaytish tugmasi.
+67. [ ] Kichik telefon, katta telefon, planshet va desktop ko'rinishi.
+68. [ ] Tugmalar, formalar, fokus va xato xabarlari.
 
 ## 8. Yakuniy chiqarish
-59. [ ] Production API, bot webhook va barcha asosiy oqimlar qayta sinovdan o'tkazilishi.
-60. [ ] Supabase issues, Vercel runtime errors va yakuniy regressiya tekshiruvi.
+69. [ ] Production API, bot webhook va barcha asosiy oqimlar qayta sinovdan o'tkazilishi.
+70. [ ] Supabase issues, Vercel runtime errors va yakuniy regressiya tekshiruvi.
+
+## 12 martalik audit jurnali
+- [x] 1/12 — Production, Supabase, env, runtime logs, auth/admin kodlari va frontend modullari dastlabki tekshirildi.
+- [ ] 2/12 — Auth, initData va foydalanuvchi profili chuqur tekshiruvi.
+- [ ] 3/12 — Admin ruxsatlari va role escalation tekshiruvi.
+- [ ] 4/12 — Supabase jadvallari, FK, unique/check constraints va seed tekshiruvi.
+- [ ] 5/12 — API endpoint va request/response contract tekshiruvi.
+- [ ] 6/12 — Telegram webhook, command va menu flow.
+- [ ] 7/12 — Mini App UI va mobil responsive.
+- [ ] 8/12 — Kitoblar va fayl Storage.
+- [ ] 9/12 — Testlar va natijalar.
+- [ ] 10/12 — O'yinlar va Zakovat.
+- [ ] 11/12 — Yangiliklar, chat va bildirishnomalar.
+- [ ] 12/12 — Production regression, security va yakuniy QA.
 
 ## Hozirgi bloklovchi masalalar
-- Vercel'dagi SUPABASE_SERVICE_ROLE_KEY qiymati publishable/anon kalit; backend uchun yangi loyiha sb_secret_ kaliti kerak. Uni chatga yubormasdan, Supabase Dashboard'dan olib Vercel Environment Variables ichiga sensitive sifatida kiritish kerak.
-- Vite 7.3.8 va esbuild 0.28.2 bilan production build muvaffaqiyatli bo'ldi; npm audit 0 vulnerabilities ko'rsatdi.
-- Kitob, test, o'yin, Zakovat va yangiliklar modullari to'liq ishlab turishi hali isbotlanmagan.
+- Vercel'da SUPABASE_SECRET_KEY yo'q; mavjud SUPABASE_SERVICE_ROLE_KEY qiymati publishable/anon turida. To'g'ri sb_secret_ kalit Supabase Dashboard'dan olinib, Vercel Environment Variables ichiga Sensitive sifatida qo'shilishi kerak. Kalitni chatga yubormang.
+- Production GET / va GET /api/telegram/webhook 200; GET /api/auth/classes 500.
+- Runtime error guruhlaridagi eski Bot not initialized, req.header va permission denied xatolari oldingi deploymentlarga tegishli; hozirgi webhook kodida bot.init() va qo'lda update handler bor. Yangi POST Telegram update bilan hali tasdiqlanmagan.
+- 300 soniyalik Telegram webhook timeout eski deploymentlarda qayd etilgan; joriy deploymentda qayta uchragani hozircha tasdiqlanmadi.
+- Vite 7.3.8 va esbuild 0.28.2 bilan production build muvaffaqiyatli bo'lgan; npm audit 0 vulnerabilities.
+- Kitob, test, o'yin, Zakovat va yangiliklar modullari frontendda to'liq ishlab turgani isbotlanmagan; ayrimlari aniq placeholder.
+- Yangi bazada app_users=0, books=0, tests=0; haqiqiy foydalanuvchi va kontent ma'lumotlari hali yo'q.
 - Eski Supabase loyiha o'chirilmagan, zaxira sifatida INACTIVE holatda saqlanmoqda.
