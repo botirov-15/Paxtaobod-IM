@@ -84,7 +84,7 @@ export interface SocialPerson{id:string;firstName:string|null;lastName:string|nu
 export interface SocialRequest{id:string;sender_id:string;receiver_id:string;status:string;created_at:string;user:SocialPerson;}
 export interface SocialChat{id:string;user:SocialPerson|null;lastMessage:{body:string|null;messageType:string;createdAt:string;senderId:string}|null;unread:number;}
 export interface SocialOverview{friends:SocialPerson[];incoming:SocialRequest[];outgoing:SocialRequest[];chats:SocialChat[];}
-export interface ChatMessage{id:string;sender_id:string;message_type:string;body:string|null;created_at:string;edited_at:string|null;deleted_at:string|null;isRead:boolean;sender:{name:string;nickname:string|null}|null;}
+export interface ChatMessage{id:string;sender_id:string;message_type:string;body:string|null;file_path?:string|null;mediaUrl?:string|null;created_at:string;edited_at:string|null;deleted_at:string|null;isRead:boolean;sender:{name:string;nickname:string|null}|null;}
 export async function getStudentProfile(){return post<StudentProfileSummary>('/api/auth/profile/summary',{initData:WebApp.initData});}
 export async function getSocialOverview(){return post<SocialOverview>('/api/auth/social/overview',{initData:WebApp.initData});}
 export async function searchSocialStudents(search:string){return post<SocialPerson[]>('/api/auth/social/search',{initData:WebApp.initData,search});}
@@ -93,6 +93,7 @@ export async function respondSocialFriendRequest(requestId:string,decision:'acce
 export async function openSocialChat(friendId:string){return post<{roomId:string}>('/api/auth/social/chat/open',{initData:WebApp.initData,friendId});}
 export async function getSocialChatMessages(roomId:string){return post<ChatMessage[]>('/api/auth/social/chat/messages',{initData:WebApp.initData,roomId});}
 export async function sendSocialChatMessage(roomId:string,body:string){return post<{id:string;sender_id:string;message_type:string;body:string;created_at:string}>('/api/auth/social/chat/send',{initData:WebApp.initData,roomId,body});}
+export async function sendSocialChatMedia(roomId:string,fileBase64:string,fileName:string,mimeType:string,messageType:'image'|'voice'){return post<ChatMessage>('/api/auth/social/chat/media',{initData:WebApp.initData,roomId,fileBase64,fileName,mimeType,messageType});}
 
 export interface ZakovatPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;name?:string;}
 export interface ZakovatTeam{id:string;name:string;description:string|null;logo_path:string|null;captain_user_id:string;status:string;admin_note:string|null;created_at:string;myRole?:string;memberCount:number;members:(ZakovatPerson&{role:string})[];chatRoomId:string|null;}
