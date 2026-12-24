@@ -706,7 +706,7 @@ export class TelegramAuthService {
       this.supabase.client.from('zakovat_opt_ins').select('is_active').eq('user_id',user.id).maybeSingle(),
       this.supabase.client.from('zakovat_team_members').select('team_id,member_role,status,joined_at').eq('user_id',user.id).order('joined_at',{ascending:false}),
       this.supabase.client.from('zakovat_team_invitations').select('id,team_id,invited_by,status,created_at').eq('invited_user_id',user.id).eq('status','pending').order('created_at',{ascending:false}),
-      this.supabase.client.from('zakovat_competitions').select('id,title,description,status,starts_at,question_count,created_at').in('status',['registration','ready','live']).order('starts_at',{ascending:true}).limit(10),
+      this.supabase.client.from('zakovat_competitions').select('id,title,description,status,starts_at,question_count,created_at').in('status',['registration','ready','live','completed']).order('starts_at',{ascending:true}).limit(20),
     ]);
     if(optResult.error||membersResult.error||invitesResult.error||competitionsResult.error) throw new Error('Zakovat ma’lumotlarini yuklash amalga oshmadi.');
     const teamIds=[...new Set((membersResult.data??[]).map((x:any)=>x.team_id))];
@@ -718,30 +718,64 @@ export class TelegramAuthService {
       allTeamIds.length?this.supabase.client.from('chat_rooms').select('id,team_id').eq('room_type','team').in('team_id',allTeamIds):Promise.resolve({data:[],error:null}),
     ]);
     if(teamsResult.error||teamMembersResult.error||chatRoomsResult.error) throw new Error('Zakovat jamoalari ma’lumotlari yuklanmadi.');
+    const memberUserIds=[...new Set((teamMembersResult.data??[]).map((x:any)=>x.user_id))];
+    const users=memberUserIds.length?await this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id').in('id',memberUserIds):{data:[],error:null};
+    if(users.error) throw new Error('Jamoa a’zolarini yuklash amalga oshmadi.');
+    const classIds=[...new Set((users.data??[]).map((x:any)=>x.class_id).filter(Boolean))];
+    const classes=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
+    if(classes.error) throw new Error('Jamoa sinflarini yuklash amalga oshmadi.');
+    const userMap=new Map((users.data??[]).map((x:any)=>[x.id,x]));
+    const classMap=new Map((classes.data??[]).map((x:any)=>[x.id,x.name]));
     const teamMap=new Map((teamsResult.data??[]).map((x:any)=>[x.id,x]));
     const memberMap=new Map<string,any[]>();
-    for(const member of teamMembersResult.data??[]) memberMap.set(member.team_id,[...(memberMap.get(member.team_id)??[]),member]);
+    for(const member of teamMembersResult.data??[]){
+      const person:any=userMap.get(member.user_id);
+      memberMap.set(member.team_id,[...(memberMap.get(member.team_id)??[]),{
+        id:member.user_id,role:member.member_role,firstName:person?.first_name??null,
+        lastName:person?.last_name??null,nickname:person?.nickname??null,
+        className:person?.class_id?classMap.get(person.class_id)??null:null,
+        name:[person?.first_name,person?.last_name].filter(Boolean).join(' ')||person?.nickname||'O‘quvchi'
+      }]);
+    }
     const roomMap=new Map((chatRoomsResult.data??[]).map((x:any)=>[x.team_id,x.id]));
-    const myTeams=(membersResult.data??[]).map((membership:any)=>{const team:any=teamMap.get(membership.team_id);return team?{...team,myRole:membership.member_role,memberCount:(memberMap.get(team.id)??[]).length,members:(memberMap.get(team.id)??[]).map((m:any)=>({id:m.user_id,role:m.member_role})),chatRoomId:roomMap.get(team.id)??null}:null;}).filter(Boolean);
+    const myTeams=(membersResult.data??[]).map((membership:any)=>{
+      const team:any=teamMap.get(membership.team_id);const teamMembers=memberMap.get(membership.team_id)??[];
+      return team?{...team,myRole:membership.member_role,memberCount:teamMembers.length,members:teamMembers,chatRoomId:roomMap.get(team.id)??null}:null;
+    }).filter(Boolean);
     const pendingInvitations=(invitesResult.data??[]).map((invite:any)=>({id:invite.id,createdAt:invite.created_at,team:teamMap.get(invite.team_id)??null})).filter((x:any)=>x.team);
     const activeTeamIds=myTeams.filter((t:any)=>t.status==='approved').map((t:any)=>t.id);
-    const [historyResult,liveCompetition]=await Promise.all([
+    const [historyResult,historyCompetitions]=await Promise.all([
       teamIds.length?this.supabase.client.from('zakovat_results').select('competition_id,team_id,place,total_points,stars_per_member,awarded_at').in('team_id',teamIds).order('awarded_at',{ascending:false}).limit(30):Promise.resolve({data:[],error:null}),
-      (competitionsResult.data??[]).find((x:any)=>x.status==='live')?Promise.resolve((competitionsResult.data??[]).find((x:any)=>x.status==='live')):Promise.resolve(null),
+      this.supabase.client.from('zakovat_competitions').select('id,title').eq('status','completed').order('finished_at',{ascending:false}).limit(50),
     ]);
-    if(historyResult.error) throw new Error('Zakovat tarixini yuklash amalga oshmadi.');
+    if(historyResult.error||historyCompetitions.error) throw new Error('Zakovat tarixini yuklash amalga oshmadi.');
+    const historyTitleMap=new Map((historyCompetitions.data??[]).map((x:any)=>[x.id,x.title]));
+    const history=(historyResult.data??[]).map((x:any)=>({...x,competition_title:historyTitleMap.get(x.competition_id)??'Zakovat musobaqasi',team_name:teamMap.get(x.team_id)?.name??'Jamoa'}));
     let live:any=null;
-    if(liveCompetition) {
-      const {data:round,error:roundError}=await this.supabase.client.from('zakovat_question_rounds').select('id,question_id,status,opened_at,deadline_at').eq('competition_id',liveCompetition.id).eq('status','open').maybeSingle();
-      if(roundError) throw new Error('Zakovat savolining vaqtini tekshirish amalga oshmadi.');
-      if(round) {
-        const {data:question,error:questionError}=await this.supabase.client.from('zakovat_questions').select('id,sort_order,question_text,image_path,time_limit_seconds,points').eq('id',round.question_id).maybeSingle();
-        if(questionError) throw new Error('Zakovat savolini yuklash amalga oshmadi.');
-        live={competition:liveCompetition,round,question};
-      } else live={competition:liveCompetition,round:null,question:null};
+    const liveCompetition=(competitionsResult.data??[]).find((x:any)=>x.status==='live');
+    if(liveCompetition&&activeTeamIds.length){
+      const {data:participant,error:participantError}=await this.supabase.client.from('zakovat_competition_teams')
+        .select('team_id').eq('competition_id',liveCompetition.id).eq('status','joined').in('team_id',activeTeamIds).maybeSingle();
+      if(participantError) throw new Error('Jamoangiz musobaqa tarkibini tekshirish amalga oshmadi.');
+      if(participant){
+        const {data:round,error:roundError}=await this.supabase.client.from('zakovat_question_rounds').select('id,question_id,status,opened_at,deadline_at').eq('competition_id',liveCompetition.id).eq('status','open').maybeSingle();
+        if(roundError) throw new Error('Zakovat savolining vaqtini tekshirish amalga oshmadi.');
+        if(round){
+          const [questionResult,answerResult]=await Promise.all([
+            this.supabase.client.from('zakovat_questions').select('id,sort_order,question_text,image_path,time_limit_seconds,points').eq('id',round.question_id).maybeSingle(),
+            this.supabase.client.from('zakovat_answers').select('id,submitted_at').eq('question_id',round.question_id).eq('team_id',participant.team_id).maybeSingle(),
+          ]);
+          if(questionResult.error||answerResult.error) throw new Error('Zakovat savolini yuklash amalga oshmadi.');
+          const imagePath=questionResult.data?.image_path??null;
+          const imageUrl=imagePath?this.supabase.client.storage.from('zakovat-question-images').getPublicUrl(imagePath).data.publicUrl:null;
+          live={competition:liveCompetition,teamId:participant.team_id,round,question:questionResult.data?{...questionResult.data,imageUrl}:null,
+            myAnswer:answerResult.data?{id:answerResult.data.id,submittedAt:answerResult.data.submitted_at}:null,
+            isCaptain:myTeams.some((t:any)=>t.id===participant.team_id&&t.myRole==='captain')};
+        } else live={competition:liveCompetition,teamId:participant.team_id,round:null,question:null,myAnswer:null,isCaptain:myTeams.some((t:any)=>t.id===participant.team_id&&t.myRole==='captain')};
+      }
     }
     return {optedIn:Boolean(optResult.data?.is_active),teams:myTeams,pendingInvitations,
-      competitions:competitionsResult.data??[],liveCompetition:live,history:historyResult.data??[]};
+      competitions:competitionsResult.data??[],liveCompetition:live,history};
   }
 
   async setZakovatOptIn(initData:string,enabled:boolean) {
