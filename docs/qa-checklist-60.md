@@ -90,7 +90,7 @@ Holat belgilari: [x] tekshiruvdan o'tgan, [ ] bajarilmagan, [!] xato yoki bloklo
 
 ## 12 martalik audit jurnali
 - [x] 1/12 — Production, Supabase, env, runtime logs, auth/admin kodlari va frontend modullari dastlabki tekshirildi.
-- [ ] 2/12 — Auth, initData va foydalanuvchi profili chuqur tekshiruvi.
+- [x] 2/12 — Auth/initData va admin role oqimi ko‘rib chiqildi; parallel birinchi login uchun atomic upsert, bir nechta faol admin role uchun ustuvor role tanlash va super_admin grant xatolarini tekshirish tuzatildi. Build/deploy tasdig‘i kutilmoqda.
 - [ ] 3/12 — Admin ruxsatlari va role escalation tekshiruvi.
 - [ ] 4/12 — Supabase jadvallari, FK, unique/check constraints va seed tekshiruvi.
 - [ ] 5/12 — API endpoint va request/response contract tekshiruvi.
