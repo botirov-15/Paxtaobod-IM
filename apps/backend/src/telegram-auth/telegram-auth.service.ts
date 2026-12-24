@@ -8,11 +8,16 @@ type TgUser={id:number;username?:string;language_code?:string};
 export class TelegramAuthService {
   constructor(private readonly supabase:SupabaseService) {}
 
+  private getAdminSessionSecret():Buffer {
+    const botToken=process.env.TELEGRAM_BOT_TOKEN;
+    if(!botToken) throw new Error('TELEGRAM_BOT_TOKEN backend muhitida sozlanmagan.');
+    return createHmac('sha256',botToken).update('Paxtaobod Admin Session v1').digest();
+  }
+
   async adminLogin(initData:string,login:string) {
     const configuredLogin=process.env.ADMIN_LOGIN;
-    const sessionSecret=process.env.ADMIN_SESSION_SECRET;
-    if(!configuredLogin||!sessionSecret||sessionSecret.length<32)
-      throw new Error('ADMIN_LOGIN va ADMIN_SESSION_SECRET backend muhitida sozlanmagan.');
+    const sessionSecret=this.getAdminSessionSecret();
+    if(!configuredLogin) throw new Error('ADMIN_LOGIN backend muhitida sozlanmagan.');
     const supplied=Buffer.from(typeof login==='string'?login:'','utf8');
     const expected=Buffer.from(configuredLogin,'utf8');
     if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))
@@ -24,8 +29,7 @@ export class TelegramAuthService {
   }
 
   async verifyAdminSession(token:string) {
-    const sessionSecret=process.env.ADMIN_SESSION_SECRET;
-    if(!sessionSecret||sessionSecret.length<32) throw new UnauthorizedException('Administrator sessiyasi sozlanmagan.');
+    const sessionSecret=this.getAdminSessionSecret();
     const parts=typeof token==='string'?token.split('.'):[];
     if(parts.length!==3||parts[0]!=='adm') throw new UnauthorizedException('Administrator sessiyasi noto‘g‘ri.');
     const expected=createHmac('sha256',sessionSecret).update(parts[1]).digest();
