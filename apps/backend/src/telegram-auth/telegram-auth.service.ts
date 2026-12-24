@@ -23,6 +23,7 @@ export class TelegramAuthService {
     if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected))
       throw new UnauthorizedException('Login noto‘g‘ri.');
     const auth=await this.authenticate(initData);
+    if(auth.user.role==='student') throw new ForbiddenException('Administrator hisobi talab qilinadi.');
     const payload=Buffer.from(JSON.stringify({sub:auth.user.id,exp:Math.floor(Date.now()/1000)+7200})).toString('base64url');
     const signature=createHmac('sha256',sessionSecret).update(payload).digest('base64url');
     return {success:true,token:'adm.'+payload+'.'+signature,expiresIn:7200};
