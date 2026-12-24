@@ -162,6 +162,23 @@ export class TelegramAuthService {
   }
 
 
+
+  async listPublishedBooks(initData:string) {
+    const auth=await this.authenticate(initData);
+    if(auth.user.role==='student'&&!auth.user.profileComplete) throw new ForbiddenException('Avval o‘quvchi arizangiz tasdiqlanishi kerak.');
+    const {data:books,error}=await this.supabase.client.from('books')
+      .select('id,title,author,description,cover_path,pdf_path,published_at,subjects(name)')
+      .eq('status','published').order('published_at',{ascending:false}).limit(100);
+    if(error) throw new Error('Kutubxonani yuklash amalga oshmadi.');
+    const result=await Promise.all((books??[]).map(async book=>{
+      const {data:signed,error:signedError}=await this.supabase.client.storage
+        .from('school-books').createSignedUrl(book.pdf_path,3600);
+      return {id:book.id,title:book.title,author:book.author,description:book.description,
+        coverPath:book.cover_path,subject:book.subjects,pdfUrl:signedError?null:signed?.signedUrl??null};
+    }));
+    return result;
+  }
+
   async listPublishedTests(initData:string) {
     const auth=await this.authenticate(initData);
     if(auth.user.role==='student'&&!auth.user.profileComplete) throw new ForbiddenException('Avval o‘quvchi arizangiz tasdiqlanishi kerak.');
