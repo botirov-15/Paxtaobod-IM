@@ -15,6 +15,7 @@ export interface AdminMediaFile{bucket:string;name:string;created_at:string|null
 export async function getAdminMedia(){return post<AdminMediaFile[]>('/api/admin/media',{initData:WebApp.initData});}
 export async function getAdminOverview(){return post<AdminOverview>('/api/admin/overview',{initData:WebApp.initData});}
 export async function getAdminStudents(search=''){return post<AdminStudent[]>('/api/admin/students',{initData:WebApp.initData,search});}
+export async function setAdminStudentAccess(userId:string,status:'blocked'|'profile_completed'){return post<{success:true;user:{id:string;registration_status:string}}>('/api/admin/students/access',{initData:WebApp.initData,userId,status});}
 export async function getAdminClasses(){return post<AdminClass[]>('/api/admin/classes',{initData:WebApp.initData});}
 export async function createAdminClass(name:string){return post<AdminClass>('/api/admin/classes/create',{initData:WebApp.initData,name});}
 export async function toggleAdminClass(classId:string,isActive:boolean){return post<Pick<AdminClass,'id'|'name'|'is_active'>>('/api/admin/classes/toggle',{initData:WebApp.initData,classId,isActive});}
