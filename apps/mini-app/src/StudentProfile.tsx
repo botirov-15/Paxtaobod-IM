@@ -26,7 +26,12 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
  const [chatViewMode,setChatViewMode]=useState<'list'|'private'|'team'|'groups'|'states'>('list');
  const [chatSearch,setChatSearch]=useState('');
  const [chatFilter,setChatFilter]=useState<'all'|'private'|'team'|'unread'>('all');
- const [teamOverview,setTeamOverview]=useState<ZakovatOverview|null>(null);\n const [groupChats,setGroupChats]=useState<StudentGroupChat[]>([]);\n const [activeGroupId,setActiveGroupId]=useState('');\n const [groupName,setGroupName]=useState('');\n const [groupMemberIds,setGroupMemberIds]=useState<string[]>([]);\n const [groupCreating,setGroupCreating]=useState(false);
+ const [teamOverview,setTeamOverview]=useState<ZakovatOverview|null>(null);
+ const [groupChats,setGroupChats]=useState<StudentGroupChat[]>([]);
+ const [activeGroupId,setActiveGroupId]=useState('');
+ const [groupName,setGroupName]=useState('');
+ const [groupMemberIds,setGroupMemberIds]=useState<string[]>([]);
+ const [groupCreating,setGroupCreating]=useState(false);
  const [activeTeamId,setActiveTeamId]=useState('');
  const [teamLoading,setTeamLoading]=useState(false);
  const [mediaBusy,setMediaBusy]=useState(false);
