@@ -1,13 +1,19 @@
--- Applied to project zmmsrpsbwcepxeztrlfm using the Supabase migration tool.
+-- Storage bucket configuration for Paxtaobod ixtisoslashgan maktab.
+-- Book PDFs are private and are accessed only through authenticated backend
+-- requests that issue short-lived signed URLs.
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types) values
 ('book-covers','book-covers',true,5242880,array['image/jpeg','image/png','image/webp']),
 ('news-images','news-images',true,8388608,array['image/jpeg','image/png','image/webp']),
-('book-pdfs','book-pdfs',false,52428800,array['application/pdf']),
+('school-books','school-books',false,3145728,array['application/pdf']),
 ('assignment-pdfs','assignment-pdfs',false,26214400,array['application/pdf']),
 ('question-images','question-images',false,5242880,array['image/jpeg','image/png','image/webp']),
 ('student-avatars','student-avatars',false,2097152,array['image/jpeg','image/png','image/webp']),
 ('certificates','certificates',false,10485760,array['application/pdf'])
-on conflict (id) do update set name=excluded.name,public=excluded.public,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
+on conflict (id) do update set
+  name=excluded.name,
+  public=excluded.public,
+  file_size_limit=excluded.file_size_limit,
+  allowed_mime_types=excluded.allowed_mime_types;
 
 do $$
 declare t record;
