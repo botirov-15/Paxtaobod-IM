@@ -68,7 +68,7 @@ export class TelegramAuthService {
       if(grantError) throw new Error('Super admin ruxsatini berish amalga oshmadi.');
     }
     const role=await this.getPrimaryRole(data.id);
-    return {authenticated:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:Boolean(data.first_name&&data.last_name&&data.nickname&&data.class_id),role}};
+    return {authenticated:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:data.registration_status==='profile_completed',role}};
   }
 
   async listClasses() {
@@ -96,20 +96,21 @@ export class TelegramAuthService {
     if(firstName.length>60||lastName.length>60||nickname.length<3||nickname.length>20||!/^[a-z0-9_]+$/.test(nickname))
       throw new BadRequestException('Ism, familiya yoki nickname formati noto‘g‘ri.');
     const {data:tgUser,error:findError}=await this.supabase.client.from('app_users')
-      .select('id,profile_completed_at').eq('telegram_id',tg.id).single();
+      .select('id,profile_completed_at,registration_status').eq('telegram_id',tg.id).single();
     if(findError||!tgUser) throw new UnauthorizedException('Avval Telegram orqali tizimga kiring.');
-    if(tgUser.profile_completed_at) throw new ConflictException('Profil avval to‘ldirilgan. O‘zgartirish uchun administratorga murojaat qiling.');
+    if(tgUser.profile_completed_at||tgUser.registration_status==='profile_completed') throw new ConflictException('Profil avval tasdiqlangan. O‘zgartirish uchun administratorga murojaat qiling.');
+    if(tgUser.registration_status==='registration_pending') throw new ConflictException('Ro‘yxatdan o‘tish arizangiz administrator tomonidan ko‘rib chiqilmoqda.');
     const {data:schoolClass}=await this.supabase.client.from('classes').select('id')
       .eq('id',classId).eq('is_active',true).maybeSingle();
     if(!schoolClass) throw new NotFoundException('Tanlangan sinf topilmadi yoki faol emas.');
     const {data,error}=await this.supabase.client.from('app_users').update({
       first_name:firstName,last_name:lastName,nickname,class_id:classId,
-      registration_status:'profile_completed',profile_completed_at:new Date().toISOString()
+      registration_status:'registration_pending',profile_completed_at:null
     }).eq('id',tgUser.id).select('id,first_name,last_name,nickname,class_id,registration_status').single();
     if(error?.code==='23505') throw new ConflictException('Bu nickname band. Boshqasini tanlang.');
     if(error||!data) throw new Error('Profilni saqlash amalga oshmadi.');
     const role=await this.getPrimaryRole(data.id);
-    return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:true,role}};
+    return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:false,role}};
   }
   async listPublishedNews() {
     const {data,error}=await this.supabase.client.from('news_posts')
