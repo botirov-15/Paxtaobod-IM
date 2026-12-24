@@ -371,3 +371,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+.top-student{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:3px 0;color:#263B30;text-align:right}.top-student-meta{display:flex;flex-direction:column;gap:3px}.top-student-meta b{font:700 12px Manrope,sans-serif;color:#174B36}.top-student-meta small{font-size:10px;color:#858B7D}.top-student .avatar{display:grid;place-items:center;flex:none}@media(max-width:380px){.top-student-meta b{max-width:105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
