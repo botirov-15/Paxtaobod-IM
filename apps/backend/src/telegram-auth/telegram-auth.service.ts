@@ -853,12 +853,14 @@ export class TelegramAuthService {
     const {data:team,error}=await this.supabase.client.from('zakovat_teams').select('id,status,captain_user_id').eq('id',teamId).maybeSingle();
     if(error||!team) throw new NotFoundException('Jamoa topilmadi.');
     if(team.captain_user_id!==user.id||team.status!=='draft') throw new ForbiddenException('Faqat jamoa sardori qoralamadagi jamoaga a’zo taklif qila oladi.');
-    const [opt,members,existing]=await Promise.all([
+    const [opt,members,existing,captainOpt]=await Promise.all([
       this.supabase.client.from('zakovat_opt_ins').select('is_active').eq('user_id',invitedUserId).maybeSingle(),
       this.supabase.client.from('zakovat_team_members').select('id').eq('team_id',teamId).eq('status','active'),
       this.supabase.client.from('zakovat_team_members').select('id').eq('user_id',invitedUserId).eq('status','active').maybeSingle(),
+      this.supabase.client.from('zakovat_opt_ins').select('is_active').eq('user_id',user.id).maybeSingle(),
     ]);
-    if(opt.error||members.error||existing.error) throw new Error('Taklif shartlarini tekshirish amalga oshmadi.');
+    if(opt.error||members.error||existing.error||captainOpt.error) throw new Error('Taklif shartlarini tekshirish amalga oshmadi.');
+    if(!captainOpt.data?.is_active) throw new BadRequestException('Taklif yuborish uchun Zakovat qatnashish holatini yoqing.');
     if(!opt.data?.is_active) throw new BadRequestException('Bu o‘quvchi Zakovatga qatnashish uchun “+” tugmasini bosmagan.');
     if(existing.data) throw new ConflictException('Bu o‘quvchi boshqa jamoa tarkibida.');
     if((members.data??[]).length>=6) throw new BadRequestException('Jamoada ko‘pi bilan 6 nafar o‘quvchi bo‘lishi mumkin.');
@@ -902,9 +904,13 @@ export class TelegramAuthService {
     const {data:team,error}=await this.supabase.client.from('zakovat_teams').select('id,status,captain_user_id').eq('id',teamId).maybeSingle();
     if(error||!team) throw new NotFoundException('Jamoa topilmadi.');
     if(team.captain_user_id!==user.id||team.status!=='draft') throw new ForbiddenException('Faqat sardor jamoani adminga yubora oladi.');
-    const {data:members,error:membersError}=await this.supabase.client.from('zakovat_team_members').select('user_id').eq('team_id',teamId).eq('status','active');
-    if(membersError) throw new Error('Jamoa tarkibini tekshirish amalga oshmadi.');
-    if((members??[]).length<3||(members??[]).length>6) throw new BadRequestException('Jamoa tarkibida 3–6 nafar tasdiqlagan o‘quvchi bo‘lishi kerak.');
+    const [members,opt]=await Promise.all([
+      this.supabase.client.from('zakovat_team_members').select('user_id').eq('team_id',teamId).eq('status','active'),
+      this.supabase.client.from('zakovat_opt_ins').select('is_active').eq('user_id',user.id).maybeSingle(),
+    ]);
+    if(members.error||opt.error) throw new Error('Jamoa tarkibini tekshirish amalga oshmadi.');
+    if(!opt.data?.is_active) throw new BadRequestException('Jamoani yuborish uchun Zakovat qatnashish holatini yoqing.');
+    if((members.data??[]).length<3||(members.data??[]).length>6) throw new BadRequestException('Jamoa tarkibida 3–6 nafar tasdiqlagan o‘quvchi bo‘lishi kerak.');
     const {data,error:updateError}=await this.supabase.client.from('zakovat_teams').update({status:'pending',updated_at:new Date().toISOString()}).eq('id',teamId).eq('status','draft').select('id,name,status').single();
     if(updateError||!data) throw new Error('Jamoani adminga yuborib bo‘lmadi.');
     return {success:true,team:data};
