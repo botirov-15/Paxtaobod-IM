@@ -1,1 +1,16 @@
-{"framework":"vite","installCommand":"rm -rf node_modules apps/*/node_modules packages/*/node_modules && npm install --prefer-online","buildCommand":"npm run build","outputDirectory":"apps/mini-app/dist"}
+{
+  "framework": "vite",
+  "installCommand": "rm -rf node_modules apps/*/node_modules packages/*/node_modules && npm install --prefer-online",
+  "buildCommand": "npm run build",
+  "outputDirectory": "apps/mini-app/dist",
+  "rewrites": [
+    {
+      "source": "/admin",
+      "destination": "/"
+    },
+    {
+      "source": "/admin/:path*",
+      "destination": "/"
+    }
+  ]
+}
