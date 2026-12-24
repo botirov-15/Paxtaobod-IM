@@ -704,6 +704,9 @@ export class TelegramAuthService {
     ]);
     if(users.error||friends.error||blocks.error) throw new Error('Guruh a’zolarini tekshirish amalga oshmadi.');
     if((users.data??[]).length!==ids.length) throw new BadRequestException('Tanlangan o‘quvchilardan biri faol emas.');
+    const admins=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active').in('user_id',ids);
+    if(admins.error) throw new Error('Guruh a’zolarining ruxsatlarini tekshirish amalga oshmadi.');
+    if((admins.data??[]).length) throw new BadRequestException('Guruhga faqat o‘quvchilarni qo‘shish mumkin.');
     const accepted=new Set((friends.data??[]).map((x:any)=>x.sender_id===user.id?x.receiver_id:x.sender_id));
     if(ids.some(id=>!accepted.has(id))) throw new ForbiddenException('Guruhga faqat tasdiqlangan do‘stlaringizni qo‘sha olasiz.');
     const blocked=new Set((blocks.data??[]).flatMap((x:any)=>[x.blocker_id,x.blocked_id]));
