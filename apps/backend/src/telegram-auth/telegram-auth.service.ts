@@ -970,8 +970,10 @@ export class TelegramAuthService {
       const teams=await this.supabase.client.from('zakovat_team_members').select('team_id').eq('user_id',user.id).eq('status','active').in('team_id',teamIds);
       if(teams.error||new Set((teams.data??[]).map((x:any)=>x.team_id)).size!==2)throw new ForbiddenException('Xabarni faqat o‘zingiz a’zo bo‘lgan Zakovat jamoasiga yo‘naltira olasiz.');
     }else throw new ForbiddenException('Ushbu chatga xabar yo‘naltirish mumkin emas.');
-    const inserted=await this.supabase.client.from('chat_messages').insert({room_id:targetRoomId,sender_id:user.id,message_type:source.data.message_type,body:source.data.body,file_path:source.data.file_path,forwarded_from_id:source.data.id}).select('id').single();
-    if(inserted.error||!inserted.data)throw new Error('Xabarni yo‘naltirib bo‘lmadi.');
+    let forwardedPath:string|null=source.data.file_path??null;
+    if(forwardedPath){const extension=forwardedPath.split('.').pop()??'bin',copyPath=user.id+'/'+targetRoomId+'/'+randomUUID()+'.'+extension;const copied=await this.supabase.client.storage.from('chat-media').copy(forwardedPath,copyPath);if(copied.error)throw new Error('Media faylini yo‘naltirish amalga oshmadi.');forwardedPath=copyPath;}
+    const inserted=await this.supabase.client.from('chat_messages').insert({room_id:targetRoomId,sender_id:user.id,message_type:source.data.message_type,body:source.data.body,file_path:forwardedPath,forwarded_from_id:source.data.id}).select('id').single();
+    if(inserted.error||!inserted.data){if(forwardedPath&&forwardedPath!==source.data.file_path)await this.supabase.client.storage.from('chat-media').remove([forwardedPath]);throw new Error('Xabarni yo‘naltirib bo‘lmadi.');}
     return {success:true,id:inserted.data.id};
   }
 
