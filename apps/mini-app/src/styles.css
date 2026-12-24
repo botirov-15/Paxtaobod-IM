@@ -1102,3 +1102,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .chat-stitch-composer>button.recording{background:#FCE8E5;color:#A4473F;animation:chatRecordingPulse 1.2s ease-in-out infinite}
 .chat-stitch-composer>button:disabled{opacity:.45}
 @keyframes chatRecordingPulse{50%{box-shadow:0 0 0 5px #A4473F18}}
+
+.game-friends-panel{display:grid;gap:9px;margin:12px 0 16px;padding:13px;border:1px solid #D8C69B;border-radius:15px;background:#FDFCF8}
+.game-friends-panel>header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.game-friends-panel>header h2{margin:3px 0 0;color:#174B36;font:800 13px Manrope}
+.game-friends-online{padding:6px 9px;border:1px solid #C9DEC9;border-radius:18px;background:#EFF7ED;color:#285B3B;font:800 9px Inter;white-space:nowrap}
+.game-friends-list{display:grid;gap:0}
+.game-friends-list article{display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid #EEE7D7}
+.game-friend-avatar{position:relative;display:grid;place-items:center;flex:0 0 37px;width:37px;height:37px;border:1px solid #D8C69B;border-radius:50%;background:#E7EBDD;color:#174B36;font:800 12px Manrope}
+.game-friend-avatar i{position:absolute;right:0;bottom:0;width:10px;height:10px;border:2px solid #fff;border-radius:50%;background:#53A56C}
+.game-friends-list article>div{display:grid;gap:3px;flex:1;min-width:0}
+.game-friends-list b{overflow:hidden;color:#263B30;font:800 10px Manrope;text-overflow:ellipsis;white-space:nowrap}
+.game-friends-list small{overflow:hidden;color:#858B7D;font:500 8px Inter;text-overflow:ellipsis;white-space:nowrap}
+.game-friend-online{color:#4D8A5B;font:700 8px Inter}
+.game-friends-list>p{margin:0;padding:10px 2px;color:#858B7D;font:500 9px/1.5 Inter}
