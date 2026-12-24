@@ -908,6 +908,10 @@ export class TelegramAuthService {
   async editChatMessage(initData:string,messageId:string,body:string){
     const user=await this.requireStudent(initData),message=String(body??'').trim();
     if(!messageId||!message||message.length>2000)throw new BadRequestException('Xabar matni noto‘g‘ri.');
+    const existing=await this.supabase.client.from('chat_messages').select('room_id').eq('id',messageId).eq('sender_id',user.id).maybeSingle();
+    if(existing.error||!existing.data)throw new NotFoundException('Xabar topilmadi.');
+    const membership=await this.supabase.client.from('chat_members').select('room_id').eq('room_id',existing.data.room_id).eq('user_id',user.id).maybeSingle();
+    if(membership.error||!membership.data)throw new ForbiddenException('Bu xabarni tahrirlash huquqi yo‘q.');
     const {data,error}=await this.supabase.client.from('chat_messages').update({body,edited_at:new Date().toISOString()})
       .eq('id',messageId).eq('sender_id',user.id).eq('message_type','text').is('deleted_at',null)
       .gte('created_at',new Date(Date.now()-15*60*1000).toISOString()).select('id,body,edited_at').maybeSingle();
@@ -918,20 +922,43 @@ export class TelegramAuthService {
   async deleteChatMessage(initData:string,messageId:string){
     const user=await this.requireStudent(initData);
     if(!messageId)throw new BadRequestException('Xabar tanlanmagan.');
+    const existing=await this.supabase.client.from('chat_messages').select('room_id,file_path').eq('id',messageId).eq('sender_id',user.id).maybeSingle();
+    if(existing.error||!existing.data)throw new NotFoundException('Xabar topilmadi.');
+    const membership=await this.supabase.client.from('chat_members').select('room_id').eq('room_id',existing.data.room_id).eq('user_id',user.id).maybeSingle();
+    if(membership.error||!membership.data)throw new ForbiddenException('Bu xabarni o‘chirish huquqi yo‘q.');
     const {data,error}=await this.supabase.client.from('chat_messages').update({deleted_at:new Date().toISOString(),body:null,file_path:null})
       .eq('id',messageId).eq('sender_id',user.id).is('deleted_at',null).select('id').maybeSingle();
     if(error||!data)throw new NotFoundException('Xabarni o‘chirish amalga oshmadi.');
+    if(existing.data.file_path)await this.supabase.client.storage.from('chat-media').remove([existing.data.file_path]);
     return {success:true,id:data.id};
   }
 
-  async forwardChatMessage(initData:string,roomId:string,messageId:string){
+  async forwardChatMessage(initData:string,sourceRoomId:string,targetRoomId:string,messageId:string){
     const user=await this.requireStudent(initData);
-    const [membership,source]=await Promise.all([
-      this.supabase.client.from('chat_members').select('room_id').eq('room_id',roomId).eq('user_id',user.id).maybeSingle(),
+    const [sourceMembership,targetMembership,source,target]=await Promise.all([
+      this.supabase.client.from('chat_members').select('room_id').eq('room_id',sourceRoomId).eq('user_id',user.id).maybeSingle(),
+      this.supabase.client.from('chat_members').select('room_id').eq('room_id',targetRoomId).eq('user_id',user.id).maybeSingle(),
       this.supabase.client.from('chat_messages').select('id,room_id,message_type,body,file_path,deleted_at').eq('id',messageId).maybeSingle(),
+      this.supabase.client.from('chat_rooms').select('id,room_type,team_id').eq('id',targetRoomId).maybeSingle(),
     ]);
-    if(membership.error||!membership.data||source.error||!source.data||source.data.room_id!==roomId||source.data.deleted_at)throw new ForbiddenException('Xabarni yo‘naltirishga ruxsat yo‘q.');
-    const inserted=await this.supabase.client.from('chat_messages').insert({room_id:roomId,sender_id:user.id,message_type:source.data.message_type,body:source.data.body,file_path:source.data.file_path,forwarded_from_id:source.data.id}).select('id').single();
+    if(sourceMembership.error||!sourceMembership.data||targetMembership.error||!targetMembership.data||source.error||!source.data||source.data.room_id!==sourceRoomId||source.data.deleted_at||target.error||!target.data)throw new ForbiddenException('Xabarni yo‘naltirishga ruxsat yo‘q.');
+    const sourceRoom=await this.supabase.client.from('chat_rooms').select('id,room_type,team_id').eq('id',sourceRoomId).maybeSingle();
+    if(sourceRoom.error||!sourceRoom.data||sourceRoom.data.room_type!==target.data.room_type)throw new ForbiddenException('Xabar faqat shu turdagi ruxsatli chatga yo‘naltiriladi.');
+    if(sourceRoom.data.room_type==='direct'){
+      const [sourceMembers,targetMembers]=await Promise.all([
+        this.supabase.client.from('chat_members').select('user_id').eq('room_id',sourceRoomId),
+        this.supabase.client.from('chat_members').select('user_id').eq('room_id',targetRoomId),
+      ]);
+      const sourceFriend=sourceMembers.data?.find((x:any)=>x.user_id!==user.id)?.user_id,targetFriend=targetMembers.data?.find((x:any)=>x.user_id!==user.id)?.user_id;
+      const pairs=await this.supabase.client.from('friend_requests').select('id,sender_id,receiver_id').eq('status','accepted').or('and(sender_id.eq.'+user.id+',receiver_id.in.('+[sourceFriend,targetFriend].join(',')+')),and(receiver_id.eq.'+user.id+',sender_id.in.('+[sourceFriend,targetFriend].join(',')+'))');
+      const blocked=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.in.('+[sourceFriend,targetFriend].join(',')+')),and(blocked_id.eq.'+user.id+',blocker_id.in.('+[sourceFriend,targetFriend].join(',')+'))').limit(1);
+      if(sourceMembers.error||targetMembers.error||!sourceFriend||!targetFriend||pairs.error||pairs.data?.length!==2||blocked.error||blocked.data?.length)throw new ForbiddenException('Xabarni faqat tasdiqlangan va bloklanmagan do‘st chatiga yo‘naltirish mumkin.');
+    }else if(sourceRoom.data.room_type==='team'){
+      const teamIds=[sourceRoom.data.team_id,target.data.team_id].filter(Boolean);
+      const teams=await this.supabase.client.from('zakovat_team_members').select('team_id').eq('user_id',user.id).eq('status','active').in('team_id',teamIds);
+      if(teams.error||new Set((teams.data??[]).map((x:any)=>x.team_id)).size!==2)throw new ForbiddenException('Xabarni faqat o‘zingiz a’zo bo‘lgan Zakovat jamoasiga yo‘naltira olasiz.');
+    }else throw new ForbiddenException('Ushbu chatga xabar yo‘naltirish mumkin emas.');
+    const inserted=await this.supabase.client.from('chat_messages').insert({room_id:targetRoomId,sender_id:user.id,message_type:source.data.message_type,body:source.data.body,file_path:source.data.file_path,forwarded_from_id:source.data.id}).select('id').single();
     if(inserted.error||!inserted.data)throw new Error('Xabarni yo‘naltirib bo‘lmadi.');
     return {success:true,id:inserted.data.id};
   }
