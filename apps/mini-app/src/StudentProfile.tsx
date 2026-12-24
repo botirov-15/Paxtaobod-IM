@@ -5,14 +5,15 @@ import ChatMessageList from './ChatMessageList';
 import type {FormEvent} from 'react';
 import WebApp from '@twa-dev/sdk';
 import {Award,BookOpen,Check,ChevronRight,Gamepad2,MessageCircle,RefreshCw,Search,Send,ShieldCheck,Star,Trophy,UserPlus,Users,LogOut,ArrowLeft,Medal,Pin,WifiOff,ImagePlus,Mic,Square,Paperclip,Ban,X} from 'lucide-react';
-import type {AppUser,StudentProfileSummary,SocialOverview,SocialPerson,ChatMessage,ZakovatOverview,ZakovatTeam} from './lib/api';
-import {getStudentProfile,getSocialOverview,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,openSocialChat,getSocialChatMessages,sendSocialChatMessage,sendSocialChatMedia,getStudentZakovat,editSocialChatMessage,deleteSocialChatMessage,forwardSocialChatMessage,reportSocialChatMessage,blockSocialStudent} from './lib/api';
+import type {AppUser,StudentProfileSummary,SocialOverview,SocialPerson,ChatMessage,ZakovatOverview,ZakovatTeam,StudentPost} from './lib/api';
+import {getStudentProfile,getSocialOverview,getStudentPosts,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,openSocialChat,getSocialChatMessages,sendSocialChatMessage,sendSocialChatMedia,getStudentZakovat,editSocialChatMessage,deleteSocialChatMessage,forwardSocialChatMessage,reportSocialChatMessage,blockSocialStudent} from './lib/api';
 
 type View='overview'|'activity'|'friends'|'chats'|'posts'|'support';
 export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigate:(tab:'tests'|'games')=>void}){
  const [view,setView]=useState<View>('overview');
  const [profile,setProfile]=useState<StudentProfileSummary|null>(null);
  const [social,setSocial]=useState<SocialOverview|null>(null);
+ const [studentPosts,setStudentPosts]=useState<StudentPost[]>([]);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState('');
  const [details,setDetails]=useState(false);
@@ -43,7 +44,7 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
 
  async function refresh(){
   setLoading(true);setError('');
-  try{const [p,s]=await Promise.all([getStudentProfile(),getSocialOverview()]);setProfile(p);setSocial(s);}
+  try{const [p,s,posts]=await Promise.all([getStudentProfile(),getSocialOverview(),getStudentPosts()]);setProfile(p);setSocial(s);setStudentPosts(posts);}
   catch(e){setError(e instanceof Error?e.message:'Profil ma’lumotlarini yuklash amalga oshmadi.');}
   finally{setLoading(false);}
  }
@@ -178,7 +179,7 @@ useEffect(()=>{
     {profile.games.inProgress.map(item=><article key={item.id}><span className="profile-progress-icon"><Gamepad2 size={18}/></span><div><b>{item.title}</b><small>O‘yin · {item.startedAt?fmt(item.startedAt):'Jarayonda'}</small></div><button onClick={()=>onNavigate('games')}>Davom etish</button></article>)}
     {!profile.tests.inProgress.length&&!profile.games.inProgress.length&&<p className="profile-muted-empty">Hozircha davom etayotgan test yoki o‘yin yo‘q.</p>}
    </div>
-   <div className="profile-social-shortcuts"><button onClick={()=>setView('friends')}><Users size={18}/><span><b>Do‘stlar</b><small>{profile.friends} nafar</small></span><ChevronRight/></button><button onClick={()=>setView('chats')}><MessageCircle size={18}/><span><b>Chatlar</b><small>{social?.chats.length??0} ta suhbat</small></span><ChevronRight/></button></div><div className="profile-social-shortcuts"><button onClick={()=>setView('posts')}><ImagePlus size={18}/><span><b>Ijodiy postlarim</b><small>Rasm va yangilik ulashing</small></span><ChevronRight/></button><button onClick={()=>setView('support')}><ShieldCheck size={18}/><span><b>Administratorga yozish</b><small>Maxfiy murojaat</small></span><ChevronRight/></button></div>
+   <div className="profile-social-shortcuts"><button onClick={()=>setView('friends')}><Users size={18}/><span><b>Do‘stlar</b><small>{profile.friends} nafar</small></span><ChevronRight/></button><button onClick={()=>setView('chats')}><MessageCircle size={18}/><span><b>Chatlar</b><small>{social?.chats.length??0} ta suhbat</small></span><ChevronRight/></button></div><div className="profile-social-shortcuts"><button onClick={()=>setView('posts')}><ImagePlus size={18}/><span><b>Ijodiy postlarim</b><small>Rasm va yangilik ulashing</small></span><ChevronRight/></button><button onClick={()=>setView('support')}><ShieldCheck size={18}/><span><b>Administratorga yozish</b><small>Maxfiy murojaat</small></span><ChevronRight/></button></div><div className="profile-creative-section"><div className="profile-section-heading"><div><small>SHAXSIY IJOD</small><h2>Ijodiy ishlarim</h2></div><button type="button" onClick={()=>setView('posts')}>+ Yangi post</button></div><div className="profile-creative-grid">{studentPosts.filter(post=>post.author_id===user.id).slice(0,4).map(post=><button type="button" key={post.id} onClick={()=>setView('posts')}>{post.imageUrl?<img src={post.imageUrl} alt="Mening ijodiy postim"/>:<span>Rasm</span>}<small>{post.caption||'Ijodiy post'}</small></button>)}{!studentPosts.some(post=>post.author_id===user.id)&&<div className="profile-creative-empty"><ImagePlus size={22}/><b>Hali post joylamagansiz</b><small>Surat yoki ijodiy ishingizni boshqalar bilan ulashing.</small><button type="button" onClick={()=>setView('posts')}>Birinchi postni joylash</button></div>}</div></div>
   </>}
   {view==='posts'&&<StudentPosts userId={user.id} onBack={()=>setView('overview')}/>}
   {view==='support'&&<StudentSupport onBack={()=>setView('overview')}/>}
