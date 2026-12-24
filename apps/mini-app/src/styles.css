@@ -398,3 +398,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .welcome-actions>p{text-align:center;color:#68746A;font:400 10px Inter;margin:2px 0 0}
 .welcome-back{display:flex;align-items:center;gap:7px;border:0;background:transparent;color:#174B36;font:700 13px Manrope;padding:0 0 18px}
 @media(max-height:760px){.welcome-screen{gap:12px;padding-top:16px;padding-bottom:14px}.welcome-main{gap:14px;padding:8px 0}.welcome-school-card{height:170px}.welcome-logo{width:60px;height:60px}.welcome-copy h2{font-size:18px}.welcome-highlights>div{min-height:64px}}
+
+/* Four-step registration: Stitch states 1–4 */
+.registration-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:14px 0 20px}
+.registration-steps span{padding:8px 4px;border-radius:9px;background:#EEECE3;color:#777D73;text-align:center;font:600 9px/1.25 Inter,sans-serif;border:1px solid transparent}
+.registration-steps span.active{background:#E7EBDD;color:#174B36;border-color:#D8C69B}
+.registration-confirm{display:grid;gap:0;border:1px solid #D8C69B;border-radius:14px;background:#FBFAF5;padding:4px 14px}
+.registration-confirm>div{display:flex;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid #E9E2D2;font-size:12px}
+.registration-confirm>div:last-of-type{border-bottom:0}
+.registration-confirm>div span{color:#70796F}
+.registration-confirm>div b{text-align:right;color:#174B36}
+.registration-confirm>p{margin:10px 0 12px;padding:10px;border-radius:9px;background:#F1EBDD;color:#5D665C;font:400 11px/1.55 Inter,sans-serif}
+.registration-actions{display:flex;gap:9px;margin-top:14px}
+.registration-actions button{flex:1;min-height:46px}
