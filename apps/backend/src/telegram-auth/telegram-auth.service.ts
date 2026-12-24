@@ -401,6 +401,242 @@ export class TelegramAuthService {
     return {...result,review};
   }
 
+
+  private async requireStudent(initData:string) {
+    const auth=await this.authenticate(initData);
+    if(auth.user.role!=='student'||!auth.user.profileComplete)
+      throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
+    return auth.user;
+  }
+
+  async studentProfile(initData:string) {
+    const user=await this.requireStudent(initData);
+    const userId=user.id;
+    const [profileResult,starsResult,attemptsResult,gamesResult,levelsResult,studentsResult,adminResult,allStarsResult,followersResult,followingResult,friendsResult]=await Promise.all([
+      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,avatar_path,created_at').eq('id',userId).single(),
+      this.supabase.client.from('star_transactions').select('id,amount,activity_type,reason,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(10000),
+      this.supabase.client.from('test_attempts').select('id,test_id,status,score,started_at,finished_at').eq('user_id',userId).order('started_at',{ascending:false}).limit(100),
+      this.supabase.client.from('game_sessions').select('id,game_id,status,score,started_at,finished_at').eq('created_by',userId).order('started_at',{ascending:false}).limit(100),
+      this.supabase.client.from('levels').select('name,required_stars,sort_order').eq('is_active',true).order('sort_order'),
+      this.supabase.client.from('app_users').select('id').eq('registration_status','profile_completed').limit(10000),
+      this.supabase.client.from('admin_accounts').select('user_id').eq('status','active').limit(1000),
+      this.supabase.client.from('star_transactions').select('user_id,amount').limit(50000),
+      this.supabase.client.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',userId),
+      this.supabase.client.from('user_follows').select('followed_id',{count:'exact',head:true}).eq('follower_id',userId),
+      this.supabase.client.from('friend_requests').select('id',{count:'exact',head:true}).eq('status','accepted').or('sender_id.eq.'+userId+',receiver_id.eq.'+userId),
+    ]);
+    if(profileResult.error||!profileResult.data||starsResult.error||attemptsResult.error||gamesResult.error||levelsResult.error||studentsResult.error||adminResult.error||allStarsResult.error||followersResult.error||followingResult.error||friendsResult.error)
+      throw new Error('Profil statistikalarini yuklash amalga oshmadi.');
+    const profile=profileResult.data;
+    const [classResult,testTitlesResult,gameTitlesResult]=await Promise.all([
+      profile.class_id?this.supabase.client.from('classes').select('name').eq('id',profile.class_id).maybeSingle():Promise.resolve({data:null,error:null}),
+      attemptsResult.data?.length?this.supabase.client.from('tests').select('id,title').in('id',attemptsResult.data.map((x:any)=>x.test_id)):Promise.resolve({data:[],error:null}),
+      gamesResult.data?.length?this.supabase.client.from('games').select('id,title').in('id',gamesResult.data.map((x:any)=>x.game_id)):Promise.resolve({data:[],error:null}),
+    ]);
+    if(classResult.error||testTitlesResult.error||gameTitlesResult.error) throw new Error('Profil bo‘limlari nomlarini yuklash amalga oshmadi.');
+    const adminIds=new Set((adminResult.data??[]).map((x:any)=>x.user_id));
+    const studentIds=new Set((studentsResult.data??[]).map((x:any)=>x.id).filter((id:string)=>!adminIds.has(id)));
+    studentIds.add(userId);
+    const totals=new Map<string,number>();
+    for(const row of allStarsResult.data??[]) if(studentIds.has(row.user_id)) totals.set(row.user_id,(totals.get(row.user_id)??0)+Number(row.amount||0));
+    const totalStars=totals.get(userId)??0;
+    const schoolRank=1+[...totals.entries()].filter(([id,score])=>id!==userId&&score>totalStars).length;
+    const levels=levelsResult.data??[];
+    const currentLevel=[...levels].reverse().find((level:any)=>totalStars>=Number(level.required_stars))??levels[0]??{name:'Boshlovchi',required_stars:0};
+    const nextLevel=levels.find((level:any)=>Number(level.required_stars)>totalStars)??null;
+    const progressBase=Number(currentLevel.required_stars)||0;
+    const progressTarget=nextLevel?Number(nextLevel.required_stars):Math.max(totalStars,progressBase+1);
+    const levelProgress=nextLevel?Math.max(0,Math.min(100,Math.round((totalStars-progressBase)/(progressTarget-progressBase)*100))):100;
+    const testNames=new Map((testTitlesResult.data??[]).map((x:any)=>[x.id,x.title]));
+    const gameNames=new Map((gameTitlesResult.data??[]).map((x:any)=>[x.id,x.title]));
+    const attempts=attemptsResult.data??[],games=gamesResult.data??[];
+    return {
+      profile:{id:profile.id,firstName:profile.first_name,lastName:profile.last_name,nickname:profile.nickname,className:classResult.data?.name??null,avatarPath:profile.avatar_path,joinedAt:profile.created_at},
+      totalStars,schoolRank,totalStudents:studentIds.size,
+      level:{name:currentLevel.name,requiredStars:Number(currentLevel.required_stars),nextName:nextLevel?.name??null,nextStars:nextLevel?Number(nextLevel.required_stars):null,progress:levelProgress,starsRemaining:nextLevel?Math.max(0,Number(nextLevel.required_stars)-totalStars):0},
+      followers:followersResult.count??0,following:followingResult.count??0,friends:friendsResult.count??0,
+      tests:{completed:attempts.filter((x:any)=>x.finished_at||x.status==='completed').length,inProgress:attempts.filter((x:any)=>x.status==='in_progress'&&!x.finished_at).map((x:any)=>({id:x.id,title:testNames.get(x.test_id)??'Test',startedAt:x.started_at,score:Number(x.score||0)}))},
+      games:{completed:games.filter((x:any)=>x.status==='completed').length,inProgress:games.filter((x:any)=>x.status==='active'||x.status==='waiting').map((x:any)=>({id:x.id,title:gameNames.get(x.game_id)??'O‘yin',startedAt:x.started_at,score:Number(x.score||0)}))},
+      starHistory:(starsResult.data??[]).slice(0,30).map((x:any)=>({id:x.id,amount:Number(x.amount),activityType:x.activity_type,reason:x.reason,createdAt:x.created_at})),
+    };
+  }
+
+  async socialOverview(initData:string) {
+    const user=await this.requireStudent(initData),userId=user.id;
+    const {data:requests,error:requestError}=await this.supabase.client.from('friend_requests')
+      .select('id,sender_id,receiver_id,status,created_at').or('sender_id.eq.'+userId+',receiver_id.eq.'+userId)
+      .in('status',['pending','accepted']).order('created_at',{ascending:false}).limit(300);
+    if(requestError) throw new Error('Do‘stlar ro‘yxatini yuklash amalga oshmadi.');
+    const relatedIds=[...new Set((requests??[]).flatMap((x:any)=>[x.sender_id,x.receiver_id]).filter((id:string)=>id!==userId))];
+    const [usersResult,membersResult]=await Promise.all([
+      relatedIds.length?this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at').in('id',relatedIds):Promise.resolve({data:[],error:null}),
+      this.supabase.client.from('chat_members').select('room_id,last_read_at').eq('user_id',userId),
+    ]);
+    if(usersResult.error||membersResult.error) throw new Error('Ijtimoiy profil ma’lumotlarini yuklash amalga oshmadi.');
+    const users=usersResult.data??[];
+    const classIds=[...new Set(users.map((x:any)=>x.class_id).filter(Boolean))];
+    const classesResult=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
+    if(classesResult.error) throw new Error('Sinflar ro‘yxatini yuklash amalga oshmadi.');
+    const classMap=new Map((classesResult.data??[]).map((x:any)=>[x.id,x.name]));
+    const userMap=new Map(users.map((x:any)=>[x.id,{id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null,lastSeenAt:x.last_seen_at}]));
+    const publicUser=(id:string)=>userMap.get(id)??{id,firstName:null,lastName:null,nickname:null,className:null,lastSeenAt:null};
+    const friends=(requests??[]).filter((x:any)=>x.status==='accepted').map((x:any)=>publicUser(x.sender_id===userId?x.receiver_id:x.sender_id));
+    const incoming=(requests??[]).filter((x:any)=>x.status==='pending'&&x.receiver_id===userId).map((x:any)=>({...x,user:publicUser(x.sender_id)}));
+    const outgoing=(requests??[]).filter((x:any)=>x.status==='pending'&&x.sender_id===userId).map((x:any)=>({...x,user:publicUser(x.receiver_id)}));
+    const roomIds=(membersResult.data??[]).map((x:any)=>x.room_id);
+    let chats:any[]=[];
+    if(roomIds.length){
+      const [roomsResult,allMembersResult,messagesResult]=await Promise.all([
+        this.supabase.client.from('chat_rooms').select('id,room_type,created_at').in('id',roomIds).eq('room_type','direct'),
+        this.supabase.client.from('chat_members').select('room_id,user_id,last_read_at').in('room_id',roomIds),
+        this.supabase.client.from('chat_messages').select('id,room_id,sender_id,body,message_type,created_at').in('room_id',roomIds).is('deleted_at',null).order('created_at',{ascending:false}).limit(500),
+      ]);
+      if(roomsResult.error||allMembersResult.error||messagesResult.error) throw new Error('Chatlar ro‘yxatini yuklash amalga oshmadi.');
+      const rooms=roomsResult.data??[],members=allMembersResult.data??[],messages=messagesResult.data??[];
+      const roomUserIds=[...new Set(members.map((x:any)=>x.user_id).filter((id:string)=>id!==userId))];
+      const extraUsers=roomUserIds.filter(id=>!userMap.has(id));
+      if(extraUsers.length){
+        const extra=await this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at').in('id',extraUsers);
+        if(extra.error) throw new Error('Chat ishtirokchilarini yuklash amalga oshmadi.');
+        for(const x of extra.data??[]) userMap.set(x.id,{id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:null,lastSeenAt:x.last_seen_at});
+      }
+      chats=rooms.map((room:any)=>{
+        const other=members.find((x:any)=>x.room_id===room.id&&x.user_id!==userId);
+        const mine=members.find((x:any)=>x.room_id===room.id&&x.user_id===userId);
+        const roomMessages=messages.filter((x:any)=>x.room_id===room.id);
+        const last=roomMessages[0]??null;
+        const unread=roomMessages.filter((x:any)=>x.sender_id!==userId&&(!mine?.last_read_at||new Date(x.created_at)>new Date(mine.last_read_at))).length;
+        return {id:room.id,user:other?userMap.get(other.user_id)??publicUser(other.user_id):null,lastMessage:last?{body:last.body,messageType:last.message_type,createdAt:last.created_at,senderId:last.sender_id}:null,unread};
+      }).sort((a:any,b:any)=>new Date(b.lastMessage?.createdAt??0).getTime()-new Date(a.lastMessage?.createdAt??0).getTime());
+    }
+    return {friends,incoming,outgoing,chats};
+  }
+
+  async searchSocialStudents(initData:string,search:string) {
+    const user=await this.requireStudent(initData);
+    const term=String(search??'').trim().replace(/[%_,()]/g,' ').replace(/\s+/g,' ').slice(0,50);
+    if(term.length<2) return [];
+    const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
+    if(adminError) throw new Error('Foydalanuvchi qidiruvi amalga oshmadi.');
+    const adminIds=(adminAccounts??[]).map((x:any)=>x.user_id);
+    let query=this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id')
+      .eq('registration_status','profile_completed').neq('id',user.id)
+      .or('first_name.ilike.%'+term+'%,last_name.ilike.%'+term+'%,nickname.ilike.%'+term+'%')
+      .order('first_name').limit(25);
+    if(adminIds.length) query=query.not('id','in','('+adminIds.join(',')+')');
+    const {data,error}=await query;
+    if(error) throw new Error('O‘quvchilarni qidirish amalga oshmadi.');
+    const classIds=[...new Set((data??[]).map((x:any)=>x.class_id).filter(Boolean))];
+    const classes=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
+    if(classes.error) throw new Error('Sinf ma’lumotlarini yuklash amalga oshmadi.');
+    const classMap=new Map((classes.data??[]).map((x:any)=>[x.id,x.name]));
+    const ids=(data??[]).map((x:any)=>x.id);
+    const [friendsResult,incomingResult,outgoingResult]=ids.length?await Promise.all([
+      this.supabase.client.from('friend_requests').select('sender_id,receiver_id,status').eq('status','accepted').or('sender_id.in.('+ids.join(',')+'),receiver_id.in.('+ids.join(',')+')'),
+      this.supabase.client.from('friend_requests').select('sender_id,receiver_id,status').eq('status','pending').eq('receiver_id',user.id).in('sender_id',ids),
+      this.supabase.client.from('friend_requests').select('sender_id,receiver_id,status').eq('status','pending').eq('sender_id',user.id).in('receiver_id',ids),
+    ]):[{data:[],error:null},{data:[],error:null},{data:[],error:null}];
+    const statusFor=(id:string)=>{
+      if((friendsResult.data??[]).some((x:any)=>(x.sender_id===user.id&&x.receiver_id===id)||(x.sender_id===id&&x.receiver_id===user.id))) return 'friend';
+      if((incomingResult.data??[]).some((x:any)=>x.sender_id===id)) return 'incoming';
+      if((outgoingResult.data??[]).some((x:any)=>x.receiver_id===id)) return 'sent';
+      return 'none';
+    };
+    return (data??[]).map((x:any)=>({id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null,relationship:statusFor(x.id)}));
+  }
+
+  async sendFriendRequest(initData:string,receiverId:string) {
+    const user=await this.requireStudent(initData);
+    if(!receiverId||receiverId===user.id) throw new BadRequestException('Do‘st tanlashda xatolik.');
+    const {data:target,error:targetError}=await this.supabase.client.from('app_users').select('id')
+      .eq('id',receiverId).eq('registration_status','profile_completed').maybeSingle();
+    if(targetError||!target) throw new NotFoundException('O‘quvchi topilmadi.');
+    const [outgoing,incoming]=await Promise.all([
+      this.supabase.client.from('friend_requests').select('id,status').eq('sender_id',user.id).eq('receiver_id',receiverId).in('status',['pending','accepted']).maybeSingle(),
+      this.supabase.client.from('friend_requests').select('id,status').eq('sender_id',receiverId).eq('receiver_id',user.id).in('status',['pending','accepted']).maybeSingle(),
+    ]);
+    if(outgoing.error||incoming.error) throw new Error('Do‘stlik so‘rovini tekshirish amalga oshmadi.');
+    if(outgoing.data?.status==='accepted'||incoming.data?.status==='accepted') return {success:true,status:'accepted'};
+    if(incoming.data?.status==='pending'){
+      const {error}=await this.supabase.client.from('friend_requests').update({status:'accepted',responded_at:new Date().toISOString()}).eq('id',incoming.data.id);
+      if(error) throw new Error('Qarshi taklifni tasdiqlash amalga oshmadi.');
+      await this.supabase.client.rpc('open_direct_chat',{p_user_a:user.id,p_user_b:receiverId});
+      return {success:true,status:'accepted'};
+    }
+    if(outgoing.data?.status==='pending') return {success:true,status:'pending'};
+    const {error}=await this.supabase.client.from('friend_requests').insert({sender_id:user.id,receiver_id:receiverId,status:'pending'});
+    if(error?.code==='23505') throw new ConflictException('Do‘stlik so‘rovi allaqachon yuborilgan.');
+    if(error) throw new Error('Do‘stlik so‘rovini yuborish amalga oshmadi.');
+    return {success:true,status:'pending'};
+  }
+
+  async respondFriendRequest(initData:string,requestId:string,decision:'accept'|'decline') {
+    const user=await this.requireStudent(initData);
+    if(!requestId||!['accept','decline'].includes(decision)) throw new BadRequestException('So‘rov ma’lumotlari noto‘g‘ri.');
+    const {data,error}=await this.supabase.client.from('friend_requests')
+      .update({status:decision==='accept'?'accepted':'declined',responded_at:new Date().toISOString()})
+      .eq('id',requestId).eq('receiver_id',user.id).eq('status','pending')
+      .select('id,sender_id,receiver_id,status').maybeSingle();
+    if(error) throw new Error('Do‘stlik so‘roviga javob berilmadi.');
+    if(!data) throw new NotFoundException('Kutilayotgan do‘stlik so‘rovi topilmadi.');
+    if(decision==='accept'){
+      const {error:chatError}=await this.supabase.client.rpc('open_direct_chat',{p_user_a:user.id,p_user_b:data.sender_id});
+      if(chatError) throw new Error('Do‘st qabul qilindi, lekin chat yaratilmadi.');
+    }
+    return {success:true,status:data.status};
+  }
+
+  async openSocialChat(initData:string,friendId:string) {
+    const user=await this.requireStudent(initData);
+    if(!friendId||friendId===user.id) throw new BadRequestException('Chat ishtirokchisi noto‘g‘ri.');
+    const {data,error}=await this.supabase.client.from('friend_requests').select('id')
+      .eq('status','accepted').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+friendId+'),and(sender_id.eq.'+friendId+',receiver_id.eq.'+user.id+')').maybeSingle();
+    if(error||!data) throw new ForbiddenException('Chat ochish uchun avval do‘stlikni tasdiqlang.');
+    const {data:roomId,error:roomError}=await this.supabase.client.rpc('open_direct_chat',{p_user_a:user.id,p_user_b:friendId});
+    if(roomError||!roomId) throw new Error('Chat yaratilmadi.');
+    return {roomId};
+  }
+
+  async chatMessages(initData:string,roomId:string) {
+    const user=await this.requireStudent(initData);
+    const {data:membership,error:memberError}=await this.supabase.client.from('chat_members').select('room_id')
+      .eq('room_id',roomId).eq('user_id',user.id).maybeSingle();
+    if(memberError||!membership) throw new ForbiddenException('Bu chatga kirish huquqi yo‘q.');
+    const {data,error}=await this.supabase.client.from('chat_messages')
+      .select('id,sender_id,message_type,body,created_at,edited_at,deleted_at')
+      .eq('room_id',roomId).order('created_at',{ascending:true}).limit(100);
+    if(error) throw new Error('Xabarlarni yuklash amalga oshmadi.');
+    await this.supabase.client.from('chat_members').update({last_read_at:new Date().toISOString()}).eq('room_id',roomId).eq('user_id',user.id);
+    const senderIds=[...new Set((data??[]).map((x:any)=>x.sender_id))];
+    const senders=senderIds.length?await this.supabase.client.from('app_users').select('id,first_name,last_name,nickname').in('id',senderIds):{data:[],error:null};
+    if(senders.error) throw new Error('Xabar mualliflarini yuklash amalga oshmadi.');
+    const senderMap=new Map((senders.data??[]).map((x:any)=>[x.id,{name:[x.first_name,x.last_name].filter(Boolean).join(' '),nickname:x.nickname}]));
+    return (data??[]).map((x:any)=>({...x,sender:senderMap.get(x.sender_id)??null,body:x.deleted_at?'Xabar o‘chirildi':x.body}));
+  }
+
+  async sendChatMessage(initData:string,roomId:string,body:string) {
+    const user=await this.requireStudent(initData);
+    const message=String(body??'').trim();
+    if(!roomId||!message||message.length>2000) throw new BadRequestException('Xabar 1–2000 belgi oralig‘ida bo‘lishi kerak.');
+    const [membership,room]=await Promise.all([
+      this.supabase.client.from('chat_members').select('room_id').eq('room_id',roomId).eq('user_id',user.id).maybeSingle(),
+      this.supabase.client.from('chat_rooms').select('id,room_type').eq('id',roomId).maybeSingle(),
+    ]);
+    if(membership.error||!membership.data||room.error||!room.data||room.data.room_type!=='direct')
+      throw new ForbiddenException('Bu chatga xabar yuborish huquqi yo‘q.');
+    const {data:members,error:membersError}=await this.supabase.client.from('chat_members').select('user_id').eq('room_id',roomId);
+    if(membersError||!members||members.length!==2) throw new ForbiddenException('Shaxsiy chat tarkibi noto‘g‘ri.');
+    const otherId=members.find((x:any)=>x.user_id!==user.id)?.user_id;
+    const {data:friend,error:friendError}=await this.supabase.client.from('friend_requests').select('id')
+      .eq('status','accepted').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+otherId+'),and(sender_id.eq.'+otherId+',receiver_id.eq.'+user.id+')').maybeSingle();
+    if(friendError||!friend) throw new ForbiddenException('Faqat tasdiqlangan do‘stga xabar yuborish mumkin.');
+    const {data,error}=await this.supabase.client.from('chat_messages').insert({room_id:roomId,sender_id:user.id,message_type:'text',body:message})
+      .select('id,sender_id,message_type,body,created_at').single();
+    if(error||!data) throw new Error('Xabar yuborilmadi.');
+    await this.supabase.client.from('chat_members').update({last_read_at:new Date().toISOString()}).eq('room_id',roomId).eq('user_id',user.id);
+    return data;
+  }
+
   async homeSummary(initData:string) {
     const auth=await this.authenticate(initData);
     if(auth.user.role!=='student'||!auth.user.profileComplete)
