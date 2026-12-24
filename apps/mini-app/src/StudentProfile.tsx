@@ -47,7 +47,7 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
  useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:'smooth',block:'end'});},[messages.length,activeRoom]);
  async function requestFriend(person:SocialPerson){
   setBusy(person.id);setChatError('');
-  try{await sendSocialFriendRequest(person.id);await refresh();setSearch(search);}
+  try{await sendSocialFriendRequest(person.id);await refresh();if(search.trim().length>=2)setResults(await searchSocialStudents(search.trim()));}
   catch(e){setChatError(e instanceof Error?e.message:'Do‘stlik so‘rovini yuborib bo‘lmadi.');}
   finally{setBusy('');}
  }
@@ -59,12 +59,12 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
  }
  async function startChat(person:SocialPerson){
   setBusy(person.id);setChatError('');
-  try{const result=await openSocialChat(person.id);setActiveRoom(result.roomId);setActivePerson(person);setMessages([]);setView('chats');}
+  try{const result=await openSocialChat(person.id);setActiveRoom(result.roomId);setActivePerson(person);setMessages([]);setView('chats');setSocial(await getSocialOverview());}
   catch(e){setChatError(e instanceof Error?e.message:'Chatni ochib bo‘lmadi.');}
   finally{setBusy('');}
  }
  async function openExistingChat(roomId:string,person:SocialPerson|null){
-  setActiveRoom(roomId);setActivePerson(person);setMessages([]);setChatError('');
+  setActiveRoom(roomId);setActivePerson(person);setMessages([]);setChatError('');setSocial(await getSocialOverview());
  }
  async function submitMessage(e:FormEvent){
   e.preventDefault();if(!activeRoom||!message.trim()||busy)return;
