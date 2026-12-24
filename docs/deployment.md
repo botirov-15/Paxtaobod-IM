@@ -32,6 +32,9 @@ Backend `SUPABASE_SECRET_KEY` ni birinchi, u bo‘lmasa `SUPABASE_SERVICE_ROLE_K
 ## Bot ishga tushirish
 Productionda webhook rejimi ishlatiladi: Telegram webhook URL `https://paxtaobod-mini-app.vercel.app/api/telegram/webhook` bo‘lishi kerak. `apps/bot/src/index.ts` long-polling rejimi faqat alohida lokal/worker ishga tushirish uchun. Bir bot tokeniga bir vaqtning o‘zida webhook va polling qo‘llamang.
 
+## Supabase migration tartibi
+Live Supabase migration history va repository migration fayllarining ayrim timestamplari tarixiy ravishda farq qiladi. Hozirgi DDL o‘zgarishlari faol Supabase loyihasiga qo‘llangan va migration history’da qayd etilgan. **Migration history to‘liq solishtirilmaguncha `supabase db push` ni avtomatik ishga tushirmang** — u eski fayllarni qayta bajarishga urinishi mumkin. Vercel deployning o‘zi database migration bajarmaydi.
+
 ## Xavfsizlik
 - Hech qachon token yoki Supabase secretni GitHub, frontend build yoki chatga yozmang.
 - Service credential faqat serverless/backend ichida ishlatiladi.
