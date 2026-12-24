@@ -621,7 +621,7 @@ export class TelegramAuthService {
     const [messagesResult,otherMemberResult]=await Promise.all([
       this.supabase.client.from('chat_messages').select('id,sender_id,message_type,body,created_at,edited_at,deleted_at')
         .eq('room_id',roomId).order('created_at',{ascending:false}).limit(100),
-      this.supabase.client.from('chat_members').select('last_read_at').eq('room_id',roomId).neq('user_id',user.id).maybeSingle(),
+      this.supabase.client.from('chat_members').select('last_read_at').eq('room_id',roomId).neq('user_id',user.id).limit(1).maybeSingle(),
     ]);
     const data=messagesResult.data;
     if(messagesResult.error||otherMemberResult.error) throw new Error('Xabarlarni yuklash amalga oshmadi.');
