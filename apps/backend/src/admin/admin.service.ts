@@ -393,12 +393,13 @@ async getZakovatCompetitionAdmin(initData:string,competitionId:string){
   await this.access(initData,['super_admin','content_manager','game_manager']);
   const {data:competition,error}=await this.supabase.client.from('zakovat_competitions').select('*').eq('id',competitionId).maybeSingle();
   if(error||!competition) throw new NotFoundException('Musobaqa topilmadi.');
-  const [questions,participants,answers]=await Promise.all([
+  const [questions,participants,answers,results]=await Promise.all([
     this.supabase.client.from('zakovat_questions').select('*').eq('competition_id',competitionId).order('sort_order'),
     this.supabase.client.from('zakovat_competition_teams').select('team_id,status').eq('competition_id',competitionId).eq('status','joined'),
     this.supabase.client.from('zakovat_answers').select('*').eq('competition_id',competitionId).order('submitted_at'),
+    this.supabase.client.from('zakovat_results').select('team_id,place,total_points,stars_per_member,awarded_at').eq('competition_id',competitionId).order('place'),
   ]);
-  if(questions.error||participants.error||answers.error) throw new Error('Musobaqa tafsilotlarini yuklash amalga oshmadi.');
+  if(questions.error||participants.error||answers.error||results.error) throw new Error('Musobaqa tafsilotlarini yuklash amalga oshmadi.');
   const teamIds=(participants.data??[]).map((x:any)=>x.team_id);
   const [teams,rounds]=await Promise.all([
     teamIds.length?this.supabase.client.from('zakovat_teams').select('id,name,captain_user_id').in('id',teamIds):{data:[],error:null},
@@ -409,7 +410,8 @@ async getZakovatCompetitionAdmin(initData:string,competitionId:string){
   const imageUrl=(path:string|null)=>path?this.supabase.client.storage.from('zakovat-question-images').getPublicUrl(path).data.publicUrl:null;
   return {competition,questions:(questions.data??[]).map((q:any)=>({...q,imageUrl:imageUrl(q.image_path)})),
     teams:(participants.data??[]).map((p:any)=>({...teamMap.get(p.team_id),status:p.status})),
-    rounds:rounds.data??[],answers:(answers.data??[]).map((a:any)=>({...a,team:teamMap.get(a.team_id)??null}))};
+    rounds:rounds.data??[],answers:(answers.data??[]).map((a:any)=>({...a,team:teamMap.get(a.team_id)??null})),
+    results:(results.data??[]).map((r:any)=>({...r,team:teamMap.get(r.team_id)??null}))};
 }
 
 async reviewZakovatAnswer(initData:string,answerId:string,isCorrect:boolean,points:number){
