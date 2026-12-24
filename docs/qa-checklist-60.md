@@ -7,19 +7,19 @@
 ## A. Supabase va ma’lumotlar bazasi
 
 1. [x] Faol Supabase project ref: `vlbgaajomjvzudlpvkqk`.
-2. [x] 45 ta public jadval mavjud.
-3. [x] 82 ta foreign key bog‘lanishi migratsiya hujjatida qayd etilgan.
-4. [x] 13 ta updated_at trigger migratsiyada mavjud.
-5. [x] 7 ta Storage bucket migratsiya/sozlama hujjatida qayd etilgan.
+2. [x] 56 ta public jadval mavjud.
+3. [x] 108 ta foreign key bog‘lanishi mavjud.
+4. [x] 17 ta database trigger mavjud.
+5. [x] 12 ta Storage bucket mavjud.
 6. [x] 7 ta sinf seed qilingan.
 7. [x] 6 ta admin role seed qilingan.
 8. [x] 5 ta daraja seed qilingan.
 9. [x] 8 ta o‘yin seed qilingan.
 10. [x] 64 ta yetishmayotgan FK indeksi qo‘shilgani avvalgi auditda qayd etilgan.
-11. [x] 45 jadvalning barchasida RLS yoqilgan.
+11. [x] 56 jadvalning barchasida RLS yoqilgan.
 12. [x] Hozirgi 45 jadvalda client policy soni 0; brauzer to‘g‘ridan-to‘g‘ri DBga kira olmaydi.
 13. [x] Vercel env ro‘yxatida server-only Supabase secret mavjud; production API query muvaffaqiyatli.
-14. [x] 2026-12-24 snapshot: 7 faol sinf, 8 o‘yin, 0 kitob, 0 test, 0 Zakovat musobaqasi, 0 yangilik.
+14. [x] 2026-12-25 snapshot: 7 faol sinf, 6 faol admin roli, 8 o‘yin, 10 test, 57 test savoli, 0 kitob, 0 Zakovat musobaqasi, 1 published yangilik.
 15. [x] 2026-12-24 snapshot: app_users=2; ulardan 1 ta faol admin hisobi.
 16. [x] Soxta kitob/test/yangilik/o‘quvchi seed qilinmagan.
 17. [ ] Har bir jadvalning nullable, default, unique, check va FK cheklovlari funksiyalar bo‘yicha tekshirilsin.
@@ -92,13 +92,13 @@
 72. [x] O‘quvchilar ro‘yxatidan faol admin hisoblari chiqariladi.
 73. [x] Ro‘yxatdan o‘tish arizalari uchun admin queue UI va API mavjud.
 74. [x] O‘quvchilar jadvalida tasdiqlangan, kutilayotgan va rad etilgan holatlar farqlanadi.
-75. [ ] Dashboard statistikasi real ma’lumot bilan to‘liq tekshirilsin.
+75. [x] Dashboard statistika endpointi real online, bugungi faollik va 500 yulduz natijalarini DBdan oladi; Telegram E2E tekshiruvi alohida qoladi.
 76. [ ] O‘quvchilar qidiruvi, sinf filtri va 100+ yozuv pagination tekshirilsin.
 77. [ ] Sinf yaratish, takroriy sinf, noto‘g‘ri format, faollashtirish/o‘chirish sinovlari.
 78. [ ] Admin role bo‘yicha har bir menyu va API ruxsati alohida tekshirilsin.
 79. [x] Registration approval/rejection amallari admin audit logga yoziladi.
 80. [ ] Admin arizalarining tasdiqlangan/rad etilgan tarixi va filter tablari.
-81. [ ] Kitob/test/media/zakovat/o‘yin/moderatsiya/statistika/admin CRUD backend bilan bog‘lansin.
+81. [x] Admin API: kitob, test, media inventari, Zakovat, o‘yin, moderatsiya, statistika, administratorlar va tizim sozlamalari server role tekshiruvi bilan ulangan; to‘liq E2E hali bajarilmagan.
 82. [ ] Admin panelning barcha 16 Stitch ekrani alohida taqqoslansin.
 
 ## F. O‘quvchi funksiyalari
@@ -135,17 +135,27 @@
 109. [ ] O‘quvchi va admin hisoblari bilan end-to-end regression.
 110. [ ] Production deploydan keyin API, bot va asosiy ekranlar qayta tekshirilsin.
 
-## H. Hozirgi tasdiqlangan bo‘shliqlar
+## H. 2026-12-25 holatidagi tasdiqlangan bo‘shliqlar
 
-- [!] O‘quvchi App.tsx: kitoblar va testlar bo‘sh placeholder; 8 o‘yin “Tez orada”; Zakovat bo‘sh; profil menyusidagi amallar disabled; ijtimoiy bo‘lim navigatsiyada yo‘q.
-- [!] AdminPanel.tsx: overview, students, classes, news va registration review bo‘limlari uchun API mavjud; zakovat, games, moderation, analytics, admins, media, settings hozir placeholder.
-- [!] Supabase jadvallari borligi ularning API va UI orqali ishlashini anglatmaydi.
-- [!] Production `/api/auth/news` 200 qaytaradi, ammo jadval bo‘sh; yangilik e’lon qilishning admin → student oqimi real Telegramda hali sinovdan o‘tmagan.
-- [!] Haqiqiy Telegram POST va ro‘yxatdan o‘tish jarayonlari end-to-end sinovdan o‘tmagan.
-- [x] 2026-12-24 commit `6ae0f53`: GitHub Actions build va dependency audit muvaffaqiyatli; Vercel production deployment READY.
-- [x] Production smoke test: bosh sahifa 200, classes 200, news 200, webhook GET 200.
-- [x] Yangi deployment uchun oxirgi 10 daqiqada Vercel runtime error/fatal/warning yozuvlari topilmadi.
-- [!] Vercel buildda npm’ning `cache-dir` unknown env config va esbuild install-script approval warninglari bor; build muvaffaqiyatli, npm audit 0 vulnerability.
-- [!] Root package-lock.json yo‘q; reproducible dependency lock hali bajarilmagan.
+- [x] Admin statistika bo‘limi real DB ko‘rsatkichlari bilan ulangan.
+- [x] Admin media bo‘limi kontent Storage omborlarini ko‘rsatadi; o‘quvchi shaxsiy chatlari va avatar omborlari chiqarilmaydi.
+- [x] Tizim sozlamalari: yangi ro‘yxatdan o‘tishni boshqarish, Zakovat qatnashuvini to‘xtatish/yoqish va yangilikning standart ochilish vaqtini sozlash.
+- [x] Administratorlar ro‘yxati, vakolatni bekor qilish va oxirgi Super Adminni saqlab qolish himoyasi.
+- [x] O‘quvchini bloklash/qayta ochish; admin hisoblarini o‘quvchi sifatida bloklashga yo‘l qo‘yilmaydi.
+- [x] Test yaratishda sinf va fan majburiy; server faol sinf/fanni tekshiradi; sinfsiz testni publish qilish bloklangan.
+- [x] Test urinishining muddati tugaganda abandoned holati transaction ichida saqlanadi.
+- [x] Zakovatda boshlanish vaqti, barcha raundlar tugashi va barcha jamoalar yakuniy jadvalga kiritilishi tekshiriladi.
+- [x] Zakovatda bitta faol jamoa va jamoada ko‘pi bilan 6 faol a’zo DB darajasida cheklanadi.
+- [x] Admin login urinishlari cheklanadi; har bir sessiya so‘rovida admin roli qayta tekshiriladi.
+- [x] Admin arizasini tasdiqlash/rad etish, rol berish va audit yozuvi bitta DB RPC tranzaksiyasida bajariladi.
+- [!] Supabase snapshot: 56 jadval, 108 FK, 17 trigger, 12 Storage bucket, 7 faol sinf, 6 admin roli, 8 o‘yin, 10 test/57 savol, 0 kitob, 1 published yangilik, 0 Zakovat musobaqasi.
+- [!] Testlarning 7 tasi published va sinfga biriktirilgan; 3 tasi fanli draft bo‘lib, hali sinf biriktirilmagan.
+- [!] Haqiqiy kitoblar hali yuklanmagan; kitoblar bo‘limi bo‘sh qoladi.
+- [!] Zakovat musobaqasi hali yaratilmagan; jamoa va jonli raundlar haqiqiy o‘quvchilar bilan E2E sinovdan o‘tmagan.
+- [!] Haqiqiy Telegram webhook POST, yangi o‘quvchi arizasi, admin tasdig‘i/rad etishi va bloklash oqimi sinovdan o‘tmagan.
+- [!] Production deployment hozircha b77ed1b commitida; main branchdagi undan keyingi o‘zgarishlar productionga chiqarilmagan.
+- [!] O‘quvchi/admin barcha Stitch ekranlarini vizual taqqoslash, turli ekran o‘lchamlari va Telegram WebView keyboard/safe-area sinovi qolgan.
+- [!] Admin media kutubxonasi hozircha ko‘rish/inventar rejimida; fayl o‘chirish funksiyasi qo‘shilmagan.
+- [!] O‘quvchilar ro‘yxatida 100 ta yozuv limiti bor; to‘liq pagination va sinf filtri UI hali qo‘shilmagan.
 
 **Tayyor deb belgilash qoidasi:** modulning Stitch ekrani, API, DB, role/security, loading/empty/error states va haqiqiy Telegram foydalanuvchi oqimi tekshirilmaguncha yakunlangan hisoblanmaydi.
