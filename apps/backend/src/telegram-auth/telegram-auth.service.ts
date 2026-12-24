@@ -666,6 +666,55 @@ export class TelegramAuthService {
     return {success:true,status:data.status};
   }
 
+  async studentGroups(initData:string) {
+    const user=await this.requireStudent(initData);
+    const memberships=await this.supabase.client.from('chat_members').select('room_id,last_read_at').eq('user_id',user.id);
+    if(memberships.error) throw new Error('Guruh chatlarini yuklash amalga oshmadi.');
+    const roomIds=(memberships.data??[]).map((x:any)=>x.room_id);
+    if(!roomIds.length) return [];
+    const [rooms,members,messages]=await Promise.all([
+      this.supabase.client.from('chat_rooms').select('id,group_name,created_by,created_at').eq('room_type','group').in('id',roomIds),
+      this.supabase.client.from('chat_members').select('room_id,user_id,last_read_at').in('room_id',roomIds),
+      this.supabase.client.from('chat_messages').select('id,room_id,sender_id,body,message_type,created_at').in('room_id',roomIds).is('deleted_at',null).order('created_at',{ascending:false}).limit(1000),
+    ]);
+    if(rooms.error||members.error||messages.error) throw new Error('Guruh chatlari ma’lumotlarini yuklash amalga oshmadi.');
+    const userIds=[...new Set((members.data??[]).map((x:any)=>x.user_id))];
+    const users=userIds.length?await this.supabase.client.from('app_users').select('id,first_name,last_name,nickname').in('id',userIds):{data:[],error:null};
+    if(users.error) throw new Error('Guruh a’zolarini yuklash amalga oshmadi.');
+    const userMap=new Map((users.data??[]).map((x:any)=>[x.id,x]));
+    return (rooms.data??[]).map((room:any)=>{
+      const roomMembers=(members.data??[]).filter((x:any)=>x.room_id===room.id);
+      const mine=roomMembers.find((x:any)=>x.user_id===user.id);
+      const roomMessages=(messages.data??[]).filter((x:any)=>x.room_id===room.id);
+      const last=roomMessages[0]??null;
+      return {id:room.id,name:room.group_name,createdBy:room.created_by,createdAt:room.created_at,memberCount:roomMembers.length,members:roomMembers.map((x:any)=>{const u:any=userMap.get(x.user_id);return{id:x.user_id,firstName:u?.first_name??null,lastName:u?.last_name??null,nickname:u?.nickname??null};}),lastMessage:last?{body:last.body,messageType:last.message_type,createdAt:last.created_at,senderId:last.sender_id}:null,unread:roomMessages.filter((x:any)=>x.sender_id!==user.id&&(!mine?.last_read_at||new Date(x.created_at)>new Date(mine.last_read_at))).length};
+    }).sort((a:any,b:any)=>new Date(b.lastMessage?.createdAt??b.createdAt).getTime()-new Date(a.lastMessage?.createdAt??a.createdAt).getTime());
+  }
+
+  async createStudentGroup(initData:string,name:string,memberIds:unknown) {
+    const user=await this.requireStudent(initData);
+    const groupName=String(name??'').trim().replace(/\\s+/g,' ');
+    if(groupName.length<2||groupName.length>50) throw new BadRequestException('Guruh nomi 2–50 belgi bo‘lishi kerak.');
+    const ids=[...new Set((Array.isArray(memberIds)?memberIds:[]).filter((id):id is string=>typeof id==='string'&&id!==user.id))];
+    if(ids.length<1||ids.length>19) throw new BadRequestException('Guruhga 1–19 nafar do‘st tanlang.');
+    const [users,friends,blocks]=await Promise.all([
+      this.supabase.client.from('app_users').select('id').in('id',ids).eq('registration_status','profile_completed'),
+      this.supabase.client.from('friend_requests').select('sender_id,receiver_id').eq('status','accepted').or('sender_id.eq.'+user.id+',receiver_id.eq.'+user.id),
+      this.supabase.client.from('user_blocks').select('blocker_id,blocked_id').or('blocker_id.eq.'+user.id+',blocked_id.eq.'+user.id),
+    ]);
+    if(users.error||friends.error||blocks.error) throw new Error('Guruh a’zolarini tekshirish amalga oshmadi.');
+    if((users.data??[]).length!==ids.length) throw new BadRequestException('Tanlangan o‘quvchilardan biri faol emas.');
+    const accepted=new Set((friends.data??[]).map((x:any)=>x.sender_id===user.id?x.receiver_id:x.sender_id));
+    if(ids.some(id=>!accepted.has(id))) throw new ForbiddenException('Guruhga faqat tasdiqlangan do‘stlaringizni qo‘sha olasiz.');
+    const blocked=new Set((blocks.data??[]).flatMap((x:any)=>[x.blocker_id,x.blocked_id]));
+    if(ids.some(id=>blocked.has(id))) throw new ForbiddenException('Bloklangan foydalanuvchini guruhga qo‘shib bo‘lmaydi.');
+    const room=await this.supabase.client.from('chat_rooms').insert({room_type:'group',group_name:groupName,created_by:user.id}).select('id').single();
+    if(room.error||!room.data) throw new Error('Guruh chatini yaratib bo‘lmadi.');
+    const added=await this.supabase.client.from('chat_members').insert([user.id,...ids].map(userId=>({room_id:room.data.id,user_id:userId})));
+    if(added.error){await this.supabase.client.from('chat_rooms').delete().eq('id',room.data.id);throw new Error('Guruh a’zolarini qo‘shib bo‘lmadi.');}
+    return {success:true,groupId:room.data.id,roomId:room.data.id};
+  }
+
   async openSocialChat(initData:string,friendId:string) {
     const user=await this.requireStudent(initData);
     if(!friendId||friendId===user.id) throw new BadRequestException('Chat ishtirokchisi noto‘g‘ri.');
