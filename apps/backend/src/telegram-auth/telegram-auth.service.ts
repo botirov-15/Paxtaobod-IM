@@ -852,6 +852,204 @@ export class TelegramAuthService {
     return {newsId,liked,likesCount:count.count??0};
   }
 
+  async openStudentSupport(initData:string){
+    const user=await this.requireStudent(initData);
+    let {data:conversation,error}=await this.supabase.client.from('admin_support_conversations').select('id,room_id,status,subject,updated_at').eq('student_id',user.id).maybeSingle();
+    if(error)throw new Error('Administrator bilan suhbatni tekshirish amalga oshmadi.');
+    if(!conversation){
+      const room=await this.supabase.client.from('chat_rooms').insert({room_type:'admin_support'}).select('id').single();
+      if(room.error||!room.data)throw new Error('Murojaat chatini yaratib bo‘lmadi.');
+      const created=await this.supabase.client.from('admin_support_conversations').insert({student_id:user.id,room_id:room.data.id}).select('id,room_id,status,subject,updated_at').single();
+      if(created.error||!created.data){await this.supabase.client.from('chat_rooms').delete().eq('id',room.data.id);const retry=await this.supabase.client.from('admin_support_conversations').select('id,room_id,status,subject,updated_at').eq('student_id',user.id).maybeSingle();if(retry.error||!retry.data)throw new Error('Murojaat suhbatini yaratib bo‘lmadi.');conversation=retry.data;}else conversation=created.data;
+    }
+    const admins=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
+    if(admins.error)throw new Error('Administratorlar ro‘yxatini yuklash amalga oshmadi.');
+    const memberIds=[...new Set([user.id,...(admins.data??[]).map((x:any)=>x.user_id).filter(Boolean)])];
+    const membership=await this.supabase.client.from('chat_members').upsert(memberIds.map(userId=>({room_id:conversation!.room_id,user_id:userId})),{onConflict:'room_id,user_id',ignoreDuplicates:true});
+    if(membership.error)throw new Error('Murojaat chatiga a’zolarni qo‘shib bo‘lmadi.');
+    return conversation;
+  }
+
+  async studentSupportMessages(initData:string){
+    const user=await this.requireStudent(initData);
+    const {data:conversation,error}=await this.supabase.client.from('admin_support_conversations').select('id,room_id,status,subject,updated_at').eq('student_id',user.id).maybeSingle();
+    if(error)throw new Error('Murojaat suhbatini yuklash amalga oshmadi.');
+    if(!conversation)return {conversation:null,messages:[]};
+    const messages=await this.chatMessages(initData,conversation.room_id);
+    return {conversation,messages};
+  }
+
+  async sendStudentSupportMessage(initData:string,body:string){
+    const user=await this.requireStudent(initData),message=String(body??'').trim();
+    if(!message||message.length>3000)throw new BadRequestException('Xabar 1–3000 belgi oralig‘ida bo‘lishi kerak.');
+    const {data:conversation,error}=await this.supabase.client.from('admin_support_conversations').select('id,room_id,status').eq('student_id',user.id).maybeSingle();
+    if(error||!conversation)throw new NotFoundException('Avval administratorga murojaat chatini oching.');
+    if(conversation.status!=='open')throw new ForbiddenException('Murojaat yopilgan. Yangi murojaat ochish uchun administratorga murojaat qiling.');
+    const inserted=await this.supabase.client.from('chat_messages').insert({room_id:conversation.room_id,sender_id:user.id,message_type:'text',body:message}).select('id,created_at').single();
+    if(inserted.error||!inserted.data)throw new Error('Murojaat xabari yuborilmadi.');
+    await this.supabase.client.from('admin_support_conversations').update({updated_at:new Date().toISOString()}).eq('id',conversation.id);
+    const admins=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
+    if(!admins.error&&admins.data?.length)await this.supabase.client.from('notifications').insert(admins.data.map((x:any)=>({user_id:x.user_id,type:'admin_support_message',title:'Yangi murojaat',body:'O‘quvchi administratorga yangi xabar yubordi.',payload:{conversationId:conversation.id}})));
+    return {success:true,id:inserted.data.id,created_at:inserted.data.created_at};
+  }
+
+  async editChatMessage(initData:string,messageId:string,body:string){
+    const user=await this.requireStudent(initData),message=String(body??'').trim();
+    if(!messageId||!message||message.length>2000)throw new BadRequestException('Xabar matni noto‘g‘ri.');
+    const {data,error}=await this.supabase.client.from('chat_messages').update({body,edited_at:new Date().toISOString()})
+      .eq('id',messageId).eq('sender_id',user.id).eq('message_type','text').is('deleted_at',null)
+      .gte('created_at',new Date(Date.now()-15*60*1000).toISOString()).select('id,body,edited_at').maybeSingle();
+    if(error||!data)throw new NotFoundException('Xabarni tahrirlash mumkin emas yoki 15 daqiqalik muddat o‘tgan.');
+    return data;
+  }
+
+  async deleteChatMessage(initData:string,messageId:string){
+    const user=await this.requireStudent(initData);
+    if(!messageId)throw new BadRequestException('Xabar tanlanmagan.');
+    const {data,error}=await this.supabase.client.from('chat_messages').update({deleted_at:new Date().toISOString(),body:null,file_path:null})
+      .eq('id',messageId).eq('sender_id',user.id).is('deleted_at',null).select('id').maybeSingle();
+    if(error||!data)throw new NotFoundException('Xabarni o‘chirish amalga oshmadi.');
+    return {success:true,id:data.id};
+  }
+
+  async forwardChatMessage(initData:string,roomId:string,messageId:string){
+    const user=await this.requireStudent(initData);
+    const [membership,source]=await Promise.all([
+      this.supabase.client.from('chat_members').select('room_id').eq('room_id',roomId).eq('user_id',user.id).maybeSingle(),
+      this.supabase.client.from('chat_messages').select('id,room_id,message_type,body,file_path,deleted_at').eq('id',messageId).maybeSingle(),
+    ]);
+    if(membership.error||!membership.data||source.error||!source.data||source.data.room_id!==roomId||source.data.deleted_at)throw new ForbiddenException('Xabarni yo‘naltirishga ruxsat yo‘q.');
+    const inserted=await this.supabase.client.from('chat_messages').insert({room_id:roomId,sender_id:user.id,message_type:source.data.message_type,body:source.data.body,file_path:source.data.file_path,forwarded_from_id:source.data.id}).select('id').single();
+    if(inserted.error||!inserted.data)throw new Error('Xabarni yo‘naltirib bo‘lmadi.');
+    return {success:true,id:inserted.data.id};
+  }
+
+  async reportChatMessage(initData:string,messageId:string,reason:string,details=''){
+    const user=await this.requireStudent(initData);
+    if(!messageId||!reason.trim())throw new BadRequestException('Shikoyat sababini tanlang.');
+    const {data:message,error}=await this.supabase.client.from('chat_messages').select('id,room_id,sender_id').eq('id',messageId).maybeSingle();
+    if(error||!message)throw new NotFoundException('Xabar topilmadi.');
+    const membership=await this.supabase.client.from('chat_members').select('room_id').eq('room_id',message.room_id).eq('user_id',user.id).maybeSingle();
+    if(membership.error||!membership.data)throw new ForbiddenException('Bu xabar ustidan shikoyat qilish huquqi yo‘q.');
+    const {data,error:insertError}=await this.supabase.client.from('reports').insert({reporter_id:user.id,reported_user_id:message.sender_id,message_id:message.id,reason:reason.trim().slice(0,120),details:String(details).trim().slice(0,1000)||null}).select('id').single();
+    if(insertError||!data)throw new Error('Shikoyat yuborilmadi.');
+    return {success:true,id:data.id};
+  }
+
+  async blockSocialUser(initData:string,blockedUserId:string){
+    const user=await this.requireStudent(initData);
+    if(!blockedUserId||blockedUserId===user.id)throw new BadRequestException('Foydalanuvchi tanlanmagan.');
+    const target=await this.supabase.client.from('app_users').select('id').eq('id',blockedUserId).eq('registration_status','profile_completed').maybeSingle();
+    if(target.error||!target.data)throw new NotFoundException('O‘quvchi topilmadi.');
+    const {error}=await this.supabase.client.from('user_blocks').upsert({blocker_id:user.id,blocked_id:blockedUserId},{onConflict:'blocker_id,blocked_id',ignoreDuplicates:true});
+    if(error)throw new Error('Foydalanuvchini bloklab bo‘lmadi.');
+    return {success:true};
+  }
+
+  async unblockSocialUser(initData:string,blockedUserId:string){
+    const user=await this.requireStudent(initData);
+    const {error}=await this.supabase.client.from('user_blocks').delete().eq('blocker_id',user.id).eq('blocked_id',blockedUserId);
+    if(error)throw new Error('Blokdan chiqarish amalga oshmadi.');
+    return {success:true};
+  }
+
+  async studentPosts(initData:string){
+    const user=await this.requireStudent(initData);
+    const [postsResult,blocksResult]=await Promise.all([
+      this.supabase.client.from('student_posts').select('id,author_id,caption,image_path,created_at').eq('status','published').order('created_at',{ascending:false}).limit(60),
+      this.supabase.client.from('user_blocks').select('blocker_id,blocked_id').or('blocker_id.eq.'+user.id+',blocked_id.eq.'+user.id),
+    ]);
+    if(postsResult.error||blocksResult.error)throw new Error('O‘quvchilar postlarini yuklash amalga oshmadi.');
+    const blockedIds=new Set((blocksResult.data??[]).flatMap((x:any)=>[x.blocker_id,x.blocked_id]));
+    const posts=(postsResult.data??[]).filter((x:any)=>!blockedIds.has(x.author_id));
+    const authorIds=[...new Set(posts.map((x:any)=>x.author_id))];
+    if(!authorIds.length)return [];
+    const [usersResult,likesResult,myLikesResult,commentsResult]=await Promise.all([
+      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id').in('id',authorIds),
+      this.supabase.client.from('student_post_likes').select('post_id').in('post_id',posts.map((x:any)=>x.id)),
+      this.supabase.client.from('student_post_likes').select('post_id').eq('user_id',user.id).in('post_id',posts.map((x:any)=>x.id)),
+      this.supabase.client.from('student_post_comments').select('post_id').in('post_id',posts.map((x:any)=>x.id)).is('deleted_at',null),
+    ]);
+    if(usersResult.error||likesResult.error||myLikesResult.error||commentsResult.error)throw new Error('Postlar statistikalarini yuklash amalga oshmadi.');
+    const classIds=[...new Set((usersResult.data??[]).map((x:any)=>x.class_id).filter(Boolean))];
+    const classes=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
+    if(classes.error)throw new Error('Post mualliflari sinfini yuklash amalga oshmadi.');
+    const classMap=new Map((classes.data??[]).map((x:any)=>[x.id,x.name]));
+    const userMap=new Map((usersResult.data??[]).map((x:any)=>[x.id,x]));
+    const likesMap=new Map<string,number>(),commentsMap=new Map<string,number>();
+    for(const x of likesResult.data??[])likesMap.set(x.post_id,(likesMap.get(x.post_id)??0)+1);
+    for(const x of commentsResult.data??[])commentsMap.set(x.post_id,(commentsMap.get(x.post_id)??0)+1);
+    const liked=new Set((myLikesResult.data??[]).map((x:any)=>x.post_id));
+    return await Promise.all(posts.map(async(post:any)=>{
+      const author:any=userMap.get(post.author_id),signed=await this.supabase.client.storage.from('student-posts').createSignedUrl(post.image_path,3600);
+      return {...post,imageUrl:signed.error?null:signed.data.signedUrl,likedByMe:liked.has(post.id),likesCount:likesMap.get(post.id)??0,commentsCount:commentsMap.get(post.id)??0,
+        author:author?{id:author.id,firstName:author.first_name,lastName:author.last_name,nickname:author.nickname,className:classMap.get(author.class_id)??null}:null};
+    }));
+  }
+
+  async createStudentPost(initData:string,input:{caption?:string;fileBase64?:string;fileName?:string;mimeType?:string}){
+    const user=await this.requireStudent(initData),caption=String(input.caption??'').trim();
+    const mimeType=String(input.mimeType??''),allowed=['image/jpeg','image/png','image/webp'];
+    if(caption.length>500)throw new BadRequestException('Post matni 500 belgidan oshmasligi kerak.');
+    if(!allowed.includes(mimeType)||typeof input.fileBase64!=='string'||!input.fileBase64||input.fileBase64.length>12*1024*1024||!/^[A-Za-z0-9+/]+={0,2}$/.test(input.fileBase64))throw new BadRequestException('JPEG, PNG yoki WebP formatidagi rasm tanlang.');
+    const bytes=Buffer.from(input.fileBase64,'base64');
+    if(!bytes.length||bytes.length>8*1024*1024)throw new BadRequestException('Rasm hajmi 8 MB dan oshmasligi kerak.');
+    const ext=mimeType==='image/jpeg'?'jpg':mimeType==='image/png'?'png':'webp',path=user.id+'/'+randomUUID()+'.'+ext;
+    const upload=await this.supabase.client.storage.from('student-posts').upload(path,bytes,{contentType:mimeType,upsert:false});
+    if(upload.error)throw new Error('Post rasmini yuklash amalga oshmadi.');
+    const inserted=await this.supabase.client.from('student_posts').insert({author_id:user.id,caption,image_path:path}).select('id').single();
+    if(inserted.error||!inserted.data){await this.supabase.client.storage.from('student-posts').remove([path]);throw new Error('Postni saqlash amalga oshmadi.');}
+    return {success:true,id:inserted.data.id};
+  }
+
+  async deleteStudentPost(initData:string,postId:string){
+    const user=await this.requireStudent(initData);
+    const {data,error}=await this.supabase.client.from('student_posts').update({status:'removed',updated_at:new Date().toISOString()}).eq('id',postId).eq('author_id',user.id).select('id').maybeSingle();
+    if(error||!data)throw new NotFoundException('Post topilmadi yoki uni o‘chirish mumkin emas.');
+    return {success:true,id:data.id};
+  }
+
+  async toggleStudentPostLike(initData:string,postId:string){
+    const user=await this.requireStudent(initData);
+    const {data:post,error:postError}=await this.supabase.client.from('student_posts').select('id,author_id,status').eq('id',postId).eq('status','published').maybeSingle();
+    if(postError||!post)throw new NotFoundException('Post topilmadi.');
+    if(post.author_id===user.id)throw new BadRequestException('O‘z postingizga layk bosish shart emas.');
+    const block=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+post.author_id+'),and(blocker_id.eq.'+post.author_id+',blocked_id.eq.'+user.id+')').maybeSingle();
+    if(block.error||block.data)throw new ForbiddenException('Bu post bilan o‘zaro aloqa cheklangan.');
+    const existing=await this.supabase.client.from('student_post_likes').select('post_id').eq('post_id',postId).eq('user_id',user.id).maybeSingle();
+    if(existing.error)throw new Error('Layk holatini tekshirish amalga oshmadi.');
+    let liked=false;
+    if(existing.data){const removed=await this.supabase.client.from('student_post_likes').delete().eq('post_id',postId).eq('user_id',user.id);if(removed.error)throw new Error('Laykni bekor qilib bo‘lmadi.');}
+    else{const added=await this.supabase.client.from('student_post_likes').insert({post_id:postId,user_id:user.id});if(added.error)throw new Error('Layk qo‘yilmadi.');liked=true;if(post.author_id!==user.id)await this.supabase.client.from('notifications').insert({user_id:post.author_id,type:'student_post_like',title:'Postingizga layk bosildi',body:'Bir o‘quvchi postingizga layk bosdi.',payload:{postId}});}
+    const count=await this.supabase.client.from('student_post_likes').select('post_id',{count:'exact',head:true}).eq('post_id',postId);
+    if(count.error)throw new Error('Layklar sonini hisoblash amalga oshmadi.');
+    return {postId,liked,likesCount:count.count??0};
+  }
+
+  async studentPostComments(initData:string,postId:string){
+    const user=await this.requireStudent(initData);
+    const {data:post,error:postError}=await this.supabase.client.from('student_posts').select('id').eq('id',postId).eq('status','published').maybeSingle();
+    if(postError||!post)throw new NotFoundException('Post topilmadi.');
+    const {data,error}=await this.supabase.client.from('student_post_comments').select('id,user_id,body,created_at').eq('post_id',postId).is('deleted_at',null).order('created_at',{ascending:true}).limit(100);
+    if(error)throw new Error('Izohlarni yuklash amalga oshmadi.');
+    const ids=[...new Set((data??[]).map((x:any)=>x.user_id))];
+    const users=ids.length?await this.supabase.client.from('app_users').select('id,first_name,last_name,nickname').in('id',ids):{data:[],error:null};
+    if(users.error)throw new Error('Izoh mualliflarini yuklash amalga oshmadi.');
+    const map=new Map((users.data??[]).map((x:any)=>[x.id,x]));
+    return (data??[]).map((x:any)=>{const author:any=map.get(x.user_id);return {...x,author:{id:x.user_id,name:[author?.first_name,author?.last_name].filter(Boolean).join(' ')||author?.nickname||'O‘quvchi',nickname:author?.nickname??null},mine:x.user_id===user.id};});
+  }
+
+  async addStudentPostComment(initData:string,postId:string,body:string){
+    const user=await this.requireStudent(initData),message=String(body??'').trim();
+    if(!message||message.length>1000)throw new BadRequestException('Izoh 1–1000 belgi oralig‘ida bo‘lishi kerak.');
+    const {data:post,error}=await this.supabase.client.from('student_posts').select('id,author_id').eq('id',postId).eq('status','published').maybeSingle();
+    if(error||!post)throw new NotFoundException('Post topilmadi.');
+    const inserted=await this.supabase.client.from('student_post_comments').insert({post_id:postId,user_id:user.id,body:message}).select('id').single();
+    if(inserted.error||!inserted.data)throw new Error('Izohni saqlash amalga oshmadi.');
+    if(post.author_id!==user.id)await this.supabase.client.from('notifications').insert({user_id:post.author_id,type:'student_post_comment',title:'Postingizga izoh yozildi',body:'Bir o‘quvchi postingizga izoh yozdi.',payload:{postId,commentId:inserted.data.id}});
+    return {success:true,id:inserted.data.id};
+  }
+
   async studentNotifications(initData:string){
     const user=await this.requireStudent(initData);
     const {data,error}=await this.supabase.client.from('notifications').select('id,type,title,body,payload,created_at').eq('user_id',user.id).is('read_at',null).order('created_at',{ascending:false}).limit(20);
