@@ -1,9 +1,9 @@
 import {useEffect,useRef,useState} from 'react';
 import type {FormEvent} from 'react';
 import WebApp from '@twa-dev/sdk';
-import {Award,BookOpen,Check,ChevronRight,Gamepad2,MessageCircle,RefreshCw,Search,Send,ShieldCheck,Star,Trophy,UserPlus,Users,LogOut,ArrowLeft,Medal,Settings2,Pin,WifiOff,Heart} from 'lucide-react';
+import {Award,BookOpen,Check,ChevronRight,Gamepad2,MessageCircle,RefreshCw,Search,Send,ShieldCheck,Star,Trophy,UserPlus,Users,LogOut,ArrowLeft,Medal,Settings2,Pin,WifiOff,Heart,ImagePlus,Mic,Square} from 'lucide-react';
 import type {AppUser,StudentProfileSummary,SocialOverview,SocialPerson,ChatMessage,ZakovatOverview,ZakovatTeam} from './lib/api';
-import {getStudentProfile,getSocialOverview,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,openSocialChat,getSocialChatMessages,sendSocialChatMessage,getStudentZakovat} from './lib/api';
+import {getStudentProfile,getSocialOverview,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,openSocialChat,getSocialChatMessages,sendSocialChatMessage,sendSocialChatMedia,getStudentZakovat} from './lib/api';
 
 type View='overview'|'activity'|'friends'|'chats';
 export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigate:(tab:'tests'|'games')=>void}){
@@ -25,6 +25,12 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
  const [teamOverview,setTeamOverview]=useState<ZakovatOverview|null>(null);
  const [activeTeamId,setActiveTeamId]=useState('');
  const [teamLoading,setTeamLoading]=useState(false);
+ const [mediaBusy,setMediaBusy]=useState(false);
+ const [recording,setRecording]=useState(false);
+ const mediaInputRef=useRef<HTMLInputElement|null>(null);
+ const recorderRef=useRef<MediaRecorder|null>(null);
+ const streamRef=useRef<MediaStream|null>(null);
+ const voiceChunksRef=useRef<BlobPart[]>([]);
  const [messages,setMessages]=useState<ChatMessage[]>([]);
  const [message,setMessage]=useState('');
  const [chatError,setChatError]=useState('');
@@ -73,6 +79,33 @@ useEffect(()=>{
  async function openExistingChat(roomId:string,person:SocialPerson|null){
   setActiveRoom(roomId);setActivePerson(person);setActiveTeamId('');setChatViewMode('private');setMessages([]);setChatError('');
   try{setSocial(await getSocialOverview());}catch(e){setChatError(e instanceof Error?e.message:'Chatlar ro‘yxatini yangilab bo‘lmadi.');}
+ }
+ async function sendMediaFile(file:File,messageType:'image'|'voice'){
+  if(!activeRoom||mediaBusy)return;
+  const allowed=messageType==='image'?['image/jpeg','image/png','image/webp']:['audio/webm','audio/ogg','audio/mpeg'];
+  const maxBytes=messageType==='image'?5*1024*1024:8*1024*1024;
+  if(!allowed.includes(file.type)||file.size>maxBytes){setChatError(messageType==='image'?'Rasm JPEG, PNG yoki WebP bo‘lishi va 5 MB dan oshmasligi kerak.':'Ovozli xabar WebM, OGG yoki MP3 bo‘lishi va 8 MB dan oshmasligi kerak.');return;}
+  setMediaBusy(true);setChatError('');
+  try{
+   const bytes=new Uint8Array(await file.arrayBuffer());let binary='';
+   for(let offset=0;offset<bytes.length;offset+=0x8000)binary+=String.fromCharCode(...bytes.subarray(offset,Math.min(offset+0x8000,bytes.length)));
+   await sendSocialChatMedia(activeRoom,btoa(binary),file.name,file.type,messageType);
+   setMessages(await getSocialChatMessages(activeRoom));
+  }catch(e){setChatError(e instanceof Error?e.message:'Media xabar yuborilmadi.');}
+  finally{setMediaBusy(false);}
+ }
+ async function toggleVoiceRecording(){
+  if(recording){recorderRef.current?.stop();setRecording(false);return;}
+  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){setChatError('Bu qurilmada ovoz yozish qo‘llab-quvvatlanmaydi.');return;}
+  try{
+   const stream=await navigator.mediaDevices.getUserMedia({audio:true});streamRef.current=stream;
+   const mimeType=MediaRecorder.isTypeSupported('audio/webm')?'audio/webm':MediaRecorder.isTypeSupported('audio/ogg')?'audio/ogg':'';
+   const recorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream);
+   recorderRef.current=recorder;voiceChunksRef.current=[];
+   recorder.ondataavailable=event=>{if(event.data.size>0)voiceChunksRef.current.push(event.data);};
+   recorder.onstop=()=>{stream.getTracks().forEach(track=>track.stop());streamRef.current=null;const blob=new Blob(voiceChunksRef.current,{type:recorder.mimeType||'audio/webm'});const extension=blob.type.includes('ogg')?'ogg':'webm';void sendMediaFile(new File([blob],'voice-message.'+extension,{type:blob.type}),'voice');};
+   recorder.start();setRecording(true);setChatError('');
+  }catch(e){streamRef.current?.getTracks().forEach(track=>track.stop());streamRef.current=null;setRecording(false);setChatError(e instanceof Error?e.message:'Mikrofonga ruxsat berilmadi.');}
  }
  async function submitMessage(e:FormEvent){
   e.preventDefault();if(!activeRoom||!message.trim()||busy)return;
