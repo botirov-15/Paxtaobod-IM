@@ -10,6 +10,15 @@ function dailyShuffle<T>(items:T[],seed:string):T[]{
   for(let i=result.length-1;i>0;i--){state=(Math.imul(state,1664525)+1013904223)>>>0;const j=state%(i+1);[result[i],result[j]]=[result[j],result[i]];}
   return result;
 }
+function transformSudoku(puzzle:number[][],solution:number[][],seed:string){
+  const digits=dailyShuffle([1,2,3,4,5,6,7,8,9],seed+':digits');
+  const bandOrder=dailyShuffle([0,1,2],seed+':bands');
+  const rowOrder=bandOrder.flatMap(band=>dailyShuffle([0,1,2],seed+':rows:'+band).map(row=>band*3+row));
+  const stackOrder=dailyShuffle([0,1,2],seed+':stacks');
+  const columnOrder=stackOrder.flatMap(stack=>dailyShuffle([0,1,2],seed+':cols:'+stack).map(col=>stack*3+col));
+  const transform=(grid:number[][])=>rowOrder.map(row=>columnOrder.map(col=>{const value=grid[row][col];return value===0?0:digits[value-1];}));
+  return {puzzle:transform(puzzle),solution:transform(solution)};
+}
 @Injectable()
 export class TelegramAuthService {
   constructor(private readonly supabase:SupabaseService) {}
@@ -361,9 +370,9 @@ export class TelegramAuthService {
       answerKey.explanations=Object.fromEntries(selected.map((q:any)=>[q.id,q.explanation??'']));
     } else if(config.type==='sudoku') {
       if(!Array.isArray(config.puzzle)||!Array.isArray(config.solution)) throw new BadRequestException('Sudoku topshirig‘i sozlanmagan.');
-      challenge.puzzle=config.puzzle;answerKey.solution=config.solution;
-      if(level==='easy')challenge.instructions=(config.instructions??'')+' Oson daraja: boshlang‘ich kataklar soni o‘zgartirilmaydi.';
-      if(level==='hard')challenge.instructions=(config.instructions??'')+' Qiyin daraja: yechimni topishda ko‘proq mantiqiy rejalashtirish talab qilinadi.';
+      const transformed=transformSudoku(config.puzzle,config.solution,seed);challenge.puzzle=transformed.puzzle;answerKey.solution=transformed.solution;
+      if(level==='easy')challenge.instructions=(config.instructions??'')+' Oson daraja: kunlik yangi doska, boshlang‘ich kataklar saqlanadi.';
+      if(level==='hard')challenge.instructions=(config.instructions??'')+' Qiyin daraja: kunlik yangi doska va mustaqil yechim talab qilinadi.';
     } else if(config.type==='word_search') {
       if(!Array.isArray(config.grid)||!Array.isArray(config.words)) throw new BadRequestException('So‘z qidirish topshirig‘i sozlanmagan.');
       challenge.grid=config.grid;
