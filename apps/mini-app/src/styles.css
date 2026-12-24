@@ -424,3 +424,4 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .admin-registration-actions>div>button.reject{background:#fff;color:#9B3F35;border-color:#D9B7AD}
 .admin-registration-actions button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:620px){.admin-registration-card{align-items:stretch;flex-direction:column}.admin-registration-actions{justify-content:stretch}.admin-registration-actions>button,.admin-registration-actions>div{flex:1}.admin-registration-actions>div>input{flex:1;min-width:0;max-width:none}}
+.admin-status.rejected{background:#F8E9E5;color:#9B3F35;border-color:#E7C7BF}
