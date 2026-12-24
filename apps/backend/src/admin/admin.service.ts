@@ -91,6 +91,67 @@ async createNews(initData:string,input:{title?:string;body?:string;mediaItems?:{
 }
 async publishNews(initData:string,id:string,published:boolean){await this.access(initData,['super_admin','content_manager']);if(!id)throw new BadRequestException('Yangilik ID kiritilmagan.');const {data:existing,error:readError}=await this.supabase.client.from('news_posts').select('id,visibility_delay_hours').eq('id',id).maybeSingle();if(readError||!existing)throw new NotFoundException('Yangilik topilmadi.');const publishedAt=published?new Date():null;const visibleAt=publishedAt?new Date(publishedAt.getTime()+Math.max(0,Math.min(48,Number(existing.visibility_delay_hours??48)))*3600000):null;const {data,error}=await this.supabase.client.from('news_posts').update({status:published?'published':'draft',published_at:publishedAt?.toISOString()??null,visible_at:visibleAt?.toISOString()??null}).eq('id',id).select('id,title,status,published_at,visible_at,visibility_delay_hours').single();if(error?.code==='PGRST116')throw new NotFoundException('Yangilik topilmadi.');if(error||!data)throw new Error('Yangilik holatini o‘zgartirib bo‘lmadi.');return data;}
 
+async supportConversations(initData:string){
+  const admin=await this.access(initData,['super_admin','student_manager','moderator']);
+  const {data:conversations,error}=await this.supabase.client.from('admin_support_conversations').select('id,student_id,room_id,status,subject,created_at,updated_at,closed_at').order('updated_at',{ascending:false}).limit(100);
+  if(error)throw new Error('Murojaatlar ro‘yxatini yuklash amalga oshmadi.');
+  if(!conversations?.length)return [];
+  const adminAccounts=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
+  if(adminAccounts.error)throw new Error('Administratorlar ro‘yxatini yuklash amalga oshmadi.');
+  const adminIds=[...new Set([admin.id,...(adminAccounts.data??[]).map((x:any)=>x.user_id).filter(Boolean)])];
+  await this.supabase.client.from('chat_members').upsert(conversations.flatMap((x:any)=>adminIds.map(userId=>({room_id:x.room_id,user_id:userId}))),{onConflict:'room_id,user_id',ignoreDuplicates:true});
+  const studentIds=[...new Set(conversations.map((x:any)=>x.student_id))],roomIds=conversations.map((x:any)=>x.room_id);
+  const [students,messages,members]=await Promise.all([
+    this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,telegram_username,class_id').in('id',studentIds),
+    this.supabase.client.from('chat_messages').select('id,room_id,sender_id,body,message_type,created_at').in('room_id',roomIds).is('deleted_at',null).order('created_at',{ascending:false}).limit(500),
+    this.supabase.client.from('chat_members').select('room_id,last_read_at').in('room_id',roomIds).eq('user_id',admin.id),
+  ]);
+  if(students.error||messages.error||members.error)throw new Error('Murojaat tafsilotlarini yuklash amalga oshmadi.');
+  const classIds=[...new Set((students.data??[]).map((x:any)=>x.class_id).filter(Boolean))];
+  const classes=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
+  if(classes.error)throw new Error('Sinf ma’lumotlarini yuklash amalga oshmadi.');
+  const classMap=new Map((classes.data??[]).map((x:any)=>[x.id,x.name])),studentMap=new Map((students.data??[]).map((x:any)=>[x.id,x]));
+  return conversations.map((conv:any)=>{
+    const student:any=studentMap.get(conv.student_id),roomMessages=(messages.data??[]).filter((x:any)=>x.room_id===conv.room_id),last=roomMessages[0]??null;
+    const readAt=members.data?.find((x:any)=>x.room_id===conv.room_id)?.last_read_at;
+    const unread=roomMessages.filter((x:any)=>x.sender_id===conv.student_id&&(!readAt||new Date(x.created_at)>new Date(readAt))).length;
+    return {...conv,student:student?{id:student.id,firstName:student.first_name,lastName:student.last_name,nickname:student.nickname,telegramUsername:student.telegram_username,className:classMap.get(student.class_id)??null}:null,lastMessage:last?{body:last.body,messageType:last.message_type,createdAt:last.created_at,senderId:last.sender_id}:null,unread};
+  });
+}
+async supportMessages(initData:string,conversationId:string){
+  const admin=await this.access(initData,['super_admin','student_manager','moderator']);
+  const {data:conv,error}=await this.supabase.client.from('admin_support_conversations').select('id,room_id,student_id,status,subject').eq('id',conversationId).maybeSingle();
+  if(error||!conv)throw new NotFoundException('Murojaat topilmadi.');
+  const membership=await this.supabase.client.from('chat_members').upsert({room_id:conv.room_id,user_id:admin.id},{onConflict:'room_id,user_id',ignoreDuplicates:true});
+  if(membership.error)throw new Error('Murojaatga ulanish amalga oshmadi.');
+  const [messages,student]=await Promise.all([
+    this.supabase.client.from('chat_messages').select('id,sender_id,message_type,body,file_path,reply_to_id,forwarded_from_id,edited_at,deleted_at,created_at').eq('room_id',conv.room_id).order('created_at',{ascending:true}).limit(200),
+    this.supabase.client.from('app_users').select('id,first_name,last_name,nickname').eq('id',conv.student_id).maybeSingle(),
+  ]);
+  if(messages.error||student.error)throw new Error('Murojaat xabarlarini yuklash amalga oshmadi.');
+  await this.supabase.client.from('chat_members').update({last_read_at:new Date().toISOString()}).eq('room_id',conv.room_id).eq('user_id',admin.id);
+  const data=await Promise.all((messages.data??[]).map(async(x:any)=>{let mediaUrl:string|null=null;if(x.file_path){const signed=await this.supabase.client.storage.from('chat-media').createSignedUrl(x.file_path,3600);if(!signed.error)mediaUrl=signed.data.signedUrl;}return {...x,mediaUrl,sender:{name:x.sender_id===conv.student_id?[student.data?.first_name,student.data?.last_name].filter(Boolean).join(' '):'Administrator'}};}));
+  return {conversation:conv,student:student.data,messages:data};
+}
+async sendSupportReply(initData:string,conversationId:string,body:string){
+  const admin=await this.access(initData,['super_admin','student_manager','moderator']),message=String(body??'').trim();
+  if(!conversationId||!message||message.length>3000)throw new BadRequestException('Javob 1–3000 belgi oralig‘ida bo‘lishi kerak.');
+  const {data:conv,error}=await this.supabase.client.from('admin_support_conversations').select('id,room_id,student_id,status').eq('id',conversationId).maybeSingle();
+  if(error||!conv)throw new NotFoundException('Murojaat topilmadi.');
+  if(conv.status!=='open')throw new BadRequestException('Yopilgan murojaatga javob yuborib bo‘lmaydi.');
+  const inserted=await this.supabase.client.from('chat_messages').insert({room_id:conv.room_id,sender_id:admin.id,message_type:'text',body:message}).select('id,created_at').single();
+  if(inserted.error||!inserted.data)throw new Error('Administrator javobi yuborilmadi.');
+  await this.supabase.client.from('admin_support_conversations').update({updated_at:new Date().toISOString()}).eq('id',conversationId);
+  await this.supabase.client.from('notifications').insert({user_id:conv.student_id,type:'admin_support_reply',title:'Administrator javob berdi',body:'Murojaatingizga yangi javob keldi.',payload:{conversationId}});
+  return {success:true,id:inserted.data.id,created_at:inserted.data.created_at};
+}
+async setSupportStatus(initData:string,conversationId:string,status:'open'|'closed'){
+  await this.access(initData,['super_admin','student_manager','moderator']);
+  if(!conversationId||!['open','closed'].includes(status))throw new BadRequestException('Murojaat holati noto‘g‘ri.');
+  const {data,error}=await this.supabase.client.from('admin_support_conversations').update({status,closed_at:status==='closed'?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq('id',conversationId).select('id,status').maybeSingle();
+  if(error||!data)throw new NotFoundException('Murojaat topilmadi.');
+  return data;
+}
 async registrationRequests(initData:string){
   await this.access(initData,['super_admin','student_manager']);
   const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
