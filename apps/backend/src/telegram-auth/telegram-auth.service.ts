@@ -542,11 +542,13 @@ export class TelegramAuthService {
       .in('status',['pending','accepted']).order('created_at',{ascending:false}).limit(300);
     if(requestError) throw new Error('Do‘stlar ro‘yxatini yuklash amalga oshmadi.');
     const relatedIds=[...new Set((requests??[]).flatMap((x:any)=>[x.sender_id,x.receiver_id]).filter((id:string)=>id!==userId))];
-    const [usersResult,membersResult]=await Promise.all([
+    const [usersResult,membersResult,blocksResult]=await Promise.all([
       relatedIds.length?this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at').in('id',relatedIds):Promise.resolve({data:[],error:null}),
       this.supabase.client.from('chat_members').select('room_id,last_read_at').eq('user_id',userId),
+      this.supabase.client.from('user_blocks').select('blocker_id,blocked_id').or('blocker_id.eq.'+userId+',blocked_id.eq.'+userId),
     ]);
-    if(usersResult.error||membersResult.error) throw new Error('Ijtimoiy profil ma’lumotlarini yuklash amalga oshmadi.');
+    if(usersResult.error||membersResult.error||blocksResult.error) throw new Error('Ijtimoiy profil ma’lumotlarini yuklash amalga oshmadi.');
+    const blockedIds=new Set((blocksResult.data??[]).flatMap((x:any)=>[x.blocker_id,x.blocked_id]));
     const users=usersResult.data??[];
     const classIds=[...new Set(users.map((x:any)=>x.class_id).filter(Boolean))];
     const classesResult=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
@@ -554,9 +556,9 @@ export class TelegramAuthService {
     const classMap=new Map((classesResult.data??[]).map((x:any)=>[x.id,x.name]));
     const userMap=new Map(users.map((x:any)=>[x.id,{id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null,lastSeenAt:x.last_seen_at}]));
     const publicUser=(id:string)=>userMap.get(id)??{id,firstName:null,lastName:null,nickname:null,className:null,lastSeenAt:null};
-    const friends=(requests??[]).filter((x:any)=>x.status==='accepted').map((x:any)=>publicUser(x.sender_id===userId?x.receiver_id:x.sender_id));
-    const incoming=(requests??[]).filter((x:any)=>x.status==='pending'&&x.receiver_id===userId).map((x:any)=>({...x,user:publicUser(x.sender_id)}));
-    const outgoing=(requests??[]).filter((x:any)=>x.status==='pending'&&x.sender_id===userId).map((x:any)=>({...x,user:publicUser(x.receiver_id)}));
+    const friends=(requests??[]).filter((x:any)=>x.status==='accepted').map((x:any)=>publicUser(x.sender_id===userId?x.receiver_id:x.sender_id)).filter((x:any)=>!blockedIds.has(x.id));
+    const incoming=(requests??[]).filter((x:any)=>x.status==='pending'&&x.receiver_id===userId&&!blockedIds.has(x.sender_id)).map((x:any)=>({...x,user:publicUser(x.sender_id)}));
+    const outgoing=(requests??[]).filter((x:any)=>x.status==='pending'&&x.sender_id===userId&&!blockedIds.has(x.receiver_id)).map((x:any)=>({...x,user:publicUser(x.receiver_id)}));
     const roomIds=(membersResult.data??[]).map((x:any)=>x.room_id);
     let chats:any[]=[];
     if(roomIds.length){
@@ -580,8 +582,8 @@ export class TelegramAuthService {
         const roomMessages=messages.filter((x:any)=>x.room_id===room.id);
         const last=roomMessages[0]??null;
         const unread=roomMessages.filter((x:any)=>x.sender_id!==userId&&(!mine?.last_read_at||new Date(x.created_at)>new Date(mine.last_read_at))).length;
-        return {id:room.id,user:other?userMap.get(other.user_id)??publicUser(other.user_id):null,lastMessage:last?{body:last.body,messageType:last.message_type,createdAt:last.created_at,senderId:last.sender_id}:null,unread};
-      }).sort((a:any,b:any)=>new Date(b.lastMessage?.createdAt??0).getTime()-new Date(a.lastMessage?.createdAt??0).getTime());
+        return {id:room.id,otherId:other?.user_id,user:other?userMap.get(other.user_id)??publicUser(other.user_id):null,lastMessage:last?{body:last.body,messageType:last.message_type,createdAt:last.created_at,senderId:last.sender_id}:null,unread};
+      }).filter((chat:any)=>!chat.otherId||!blockedIds.has(chat.otherId)).map(({otherId,...chat}:any)=>chat).sort((a:any,b:any)=>new Date(b.lastMessage?.createdAt??0).getTime()-new Date(a.lastMessage?.createdAt??0).getTime());
     }
     return {friends,incoming,outgoing,chats};
   }
