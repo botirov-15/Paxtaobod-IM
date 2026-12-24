@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {FormEvent} from 'react';
-import {Heart,MessageCircle,ImagePlus,Send,Trash2,RefreshCw,LoaderCircle,ArrowLeft} from 'lucide-react';
-import {addStudentPostComment,createStudentPost,deleteStudentPost,getStudentPostComments,getStudentPosts,toggleStudentPostLike} from './lib/api';
+import {Heart,MessageCircle,ImagePlus,Send,Trash2,RefreshCw,LoaderCircle,ArrowLeft,Flag} from 'lucide-react';
+import {addStudentPostComment,createStudentPost,deleteStudentPost,getStudentPostComments,getStudentPosts,toggleStudentPostLike,reportStudentPost} from './lib/api';
 import type {StudentPost,StudentPostComment} from './lib/api';
 
 export default function StudentPosts({userId,onBack}:{userId:string;onBack:()=>void}){
@@ -13,6 +13,7 @@ export default function StudentPosts({userId,onBack}:{userId:string;onBack:()=>v
  async function like(post:StudentPost){setBusy(post.id);try{const result=await toggleStudentPostLike(post.id);setPosts(items=>items.map(x=>x.id===post.id?{...x,likedByMe:result.liked,likesCount:result.likesCount}:x));}catch(e){setError(e instanceof Error?e.message:'Layk saqlanmadi.');}finally{setBusy('');}}
  async function openComments(postId:string){setCommentsPost(postId);setComment('');try{setComments(await getStudentPostComments(postId));}catch(e){setError(e instanceof Error?e.message:'Izohlar yuklanmadi.');}}
  async function submitComment(e:FormEvent){e.preventDefault();if(!commentsPost||!comment.trim())return;setBusy('comment');try{await addStudentPostComment(commentsPost,comment);setComment('');setComments(await getStudentPostComments(commentsPost));setPosts(items=>items.map(x=>x.id===commentsPost?{...x,commentsCount:x.commentsCount+1}:x));}catch(e){setError(e instanceof Error?e.message:'Izoh yuborilmadi.');}finally{setBusy('');}}
+ async function report(postId:string){const reason=window.prompt('Shikoyat sababini kiriting','Nojo‘ya yoki maktab qoidalariga zid post');if(!reason?.trim())return;try{await reportStudentPost(postId,reason.trim());setError('Shikoyat administratorga yuborildi.');}catch(e){setError(e instanceof Error?e.message:'Shikoyat yuborilmadi.');}}
  async function remove(postId:string){if(!window.confirm('Postni o‘chirishni tasdiqlaysizmi?'))return;setBusy(postId);try{await deleteStudentPost(postId);setPosts(items=>items.filter(x=>x.id!==postId));}catch(e){setError(e instanceof Error?e.message:'Post o‘chirilmadi.');}finally{setBusy('');}}
  return <section className="student-posts-page">
   <header className="student-posts-header"><button type="button" onClick={onBack}><ArrowLeft size={17}/> Profil</button><div><small>MAKTAB IJTIMOIY TARMOĞI</small><h2>O‘quvchilar postlari</h2></div><button type="button" aria-label="Yangilash" onClick={()=>void refresh()}><RefreshCw size={16}/></button></header>
@@ -22,7 +23,7 @@ export default function StudentPosts({userId,onBack}:{userId:string;onBack:()=>v
    <header><span className="student-post-avatar">{(post.author?.firstName??'O')[0]}</span><div><b>{[post.author?.firstName,post.author?.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{post.author?.nickname??'o‘quvchi'} · {post.author?.className??'Maktab o‘quvchisi'}</small></div><time>{new Date(post.created_at).toLocaleDateString('uz-UZ',{day:'numeric',month:'short'})}</time>{post.author_id===userId&&<button type="button" className="student-post-delete" disabled={busy===post.id} aria-label="Postni o‘chirish" onClick={()=>void remove(post.id)}><Trash2 size={15}/></button>}</header>
    {post.imageUrl?<img className="student-post-image" src={post.imageUrl} alt="O‘quvchi joylagan post rasmi"/>:<div className="student-post-image-missing">Rasm vaqtincha ochilmadi</div>}
    {post.caption&&<p className="student-post-caption">{post.caption}</p>}
-   <footer><button type="button" className={post.likedByMe?'liked':''} disabled={busy===post.id} onClick={()=>void like(post)}><Heart size={18} fill={post.likedByMe?'currentColor':'none'}/>{post.likesCount}</button><button type="button" onClick={()=>void openComments(post.id)}><MessageCircle size={18}/>{post.commentsCount} izoh</button></footer>
+   <footer><button type="button" className={post.likedByMe?'liked':''} disabled={busy===post.id} onClick={()=>void like(post)}><Heart size={18} fill={post.likedByMe?'currentColor':'none'}/>{post.likesCount}</button><button type="button" onClick={()=>void openComments(post.id)}><MessageCircle size={18}/>{post.commentsCount} izoh</button>{post.author_id!==userId&&<button type="button" onClick={()=>void report(post.id)}><Flag size={16}/> Shikoyat</button>}</footer>
    {commentsPost===post.id&&<div className="student-post-comments"><div className="student-post-comments-title"><b>Izohlar</b><button type="button" onClick={()=>setCommentsPost('')}>Yopish</button></div>{comments.map(item=><p key={item.id}><b>{item.author.name}:</b> {item.body}</p>)}{!comments.length&&<small>Hali izoh yo‘q. Birinchi bo‘lib yozing.</small>}<form onSubmit={submitComment}><input value={comment} onChange={e=>setComment(e.target.value)} maxLength={1000} placeholder="Izoh yozing…"/><button type="submit" disabled={!comment.trim()||busy==='comment'}><Send size={15}/></button></form></div>}
   </article>)}</div>}
  </section>;
