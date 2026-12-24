@@ -10,7 +10,14 @@ async function getApp() {
   if (cachedApp) return cachedApp;
 
   const expressApp = express();
+  // A PDF of up to 3 MB is sent as base64 JSON (about 4 MB).
+  // Nest's default 100 KB parser limit rejects this upload with HTTP 413.
+  // Keep the limit below Vercel's 4.5 MB request-body ceiling.
+  expressApp.use(express.json({ limit: '4.4mb' }));
+  expressApp.use(express.urlencoded({ extended: true, limit: '4.4mb' }));
+
   const app = await NestFactory.create(AppModule, new ExpressAdapter(expressApp), {
+    bodyParser: false,
     logger: ['error', 'warn'],
   });
 
