@@ -248,6 +248,90 @@ export class TelegramAuthService {
     return data;
   }
 
+
+  async listGames(initData:string) {
+    const auth=await this.authenticate(initData);
+    if(auth.user.role!=='student'||!auth.user.profileComplete) throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
+    const {data,error}=await this.supabase.client.from('games').select('id,code,title,description,icon_path,reward_config').eq('is_enabled',true).order('title',{ascending:true});
+    if(error) throw new Error('O‘yinlar ro‘yxatini yuklash amalga oshmadi.');
+    return (data??[]).map(game=>({id:game.id,code:game.code,title:game.title,description:game.description,iconPath:game.icon_path,rewardStars:Number((game.reward_config as any)?.base_stars??10)}));
+  }
+  async startGame(initData:string,gameId:string) {
+    const auth=await this.authenticate(initData);
+    if(auth.user.role!=='student'||!auth.user.profileComplete) throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
+    if(!gameId) throw new BadRequestException('O‘yin tanlanmagan.');
+    const {data:game,error}=await this.supabase.client.from('games').select('id,code,title,config').eq('id',gameId).eq('is_enabled',true).maybeSingle();
+    if(error||!game) throw new NotFoundException('Faol o‘yin topilmadi.');
+    const config=game.config as Record<string,any>;
+    const challenge:Record<string,any>={type:config.type,instructions:config.instructions??''};
+    const answerKey:Record<string,any>={};
+    if(config.type==='quiz'||config.type==='math') {
+      const questions=Array.isArray(config.questions)?config.questions:[];
+      if(questions.length<5) throw new BadRequestException('Bu o‘yin savollari hali tayyor emas.');
+      challenge.questions=questions.map((q:any)=>({id:q.id,question:q.question,options:q.options}));
+      answerKey.answers=Object.fromEntries(questions.map((q:any)=>[q.id,q.correctIndex]));
+      answerKey.explanations=Object.fromEntries(questions.map((q:any)=>[q.id,q.explanation??'']));
+    } else if(config.type==='sudoku') {
+      if(!Array.isArray(config.puzzle)||!Array.isArray(config.solution)) throw new BadRequestException('Sudoku topshirig‘i sozlanmagan.');
+      challenge.puzzle=config.puzzle;answerKey.solution=config.solution;
+    } else if(config.type==='word_search') {
+      if(!Array.isArray(config.grid)||!Array.isArray(config.words)) throw new BadRequestException('So‘z qidirish topshirig‘i sozlanmagan.');
+      challenge.grid=config.grid;challenge.words=config.words;answerKey.words=config.words;
+    } else if(config.type==='board_puzzle') {
+      if(!Array.isArray(config.board)||!config.answer) throw new BadRequestException('Doskali topshiriq sozlanmagan.');
+      challenge.board=config.board;challenge.prompt=config.prompt??'To‘g‘ri katakni tanlang.';answerKey.answer=config.answer;
+    } else throw new BadRequestException('O‘yin turi qo‘llab-quvvatlanmaydi.');
+    const {data:session,error:sessionError}=await this.supabase.client.from('game_sessions').insert({game_id:game.id,created_by:auth.user.id,mode:'solo',status:'active',result:{challenge,answerKey},started_at:new Date().toISOString()}).select('id').single();
+    if(sessionError||!session) throw new Error('O‘yin sessiyasini boshlash amalga oshmadi.');
+    const {error:playerError}=await this.supabase.client.from('game_session_players').insert({session_id:session.id,user_id:auth.user.id,player_role:'player',score:0});
+    if(playerError){await this.supabase.client.from('game_sessions').delete().eq('id',session.id);throw new Error('O‘yin ishtirokchisini ro‘yxatga olish amalga oshmadi.');}
+    return {sessionId:session.id,game:{id:game.id,code:game.code,title:game.title},challenge};
+  }
+  async finishGame(initData:string,sessionId:string,submission:any) {
+    const auth=await this.authenticate(initData);
+    if(auth.user.role!=='student'||!auth.user.profileComplete) throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
+    if(!sessionId||!submission||typeof submission!=='object'||Array.isArray(submission)) throw new BadRequestException('O‘yin javobi noto‘g‘ri formatda.');
+    const {data:session,error:sessionError}=await this.supabase.client.from('game_sessions').select('id,game_id,status,result').eq('id',sessionId).eq('created_by',auth.user.id).maybeSingle();
+    if(sessionError||!session) throw new NotFoundException('O‘yin sessiyasi topilmadi.');
+    if(session.status==='completed'){
+      const {data:existing}=await this.supabase.client.from('star_transactions').select('amount').eq('idempotency_key','game_session:'+sessionId).maybeSingle();
+      return {sessionId,score:session.result?.score??0,correctCount:session.result?.correctCount??0,totalCount:session.result?.totalCount??0,rewardStars:existing?.amount??0,alreadyCompleted:true};
+    }
+    if(session.status!=='active') throw new ConflictException('O‘yin sessiyasi faol emas.');
+    const stored=session.result as Record<string,any>,challenge=stored.challenge as Record<string,any>,key=stored.answerKey as Record<string,any>;
+    const {data:game,error:gameError}=await this.supabase.client.from('games').select('code,reward_config').eq('id',session.game_id).maybeSingle();
+    if(gameError||!game) throw new NotFoundException('O‘yin topilmadi.');
+    let correct=0,total=1;const review:Record<string,any>={};
+    if(challenge.type==='quiz'||challenge.type==='math'){
+      const questions=challenge.questions as {id:string;question:string;options:string[]}[],answers=Array.isArray(submission.answers)?submission.answers:[];
+      if(answers.length>questions.length) throw new BadRequestException('Javoblar soni ortiqcha.');
+      const selected=new Map<string,number>();
+      for(const item of answers){if(typeof item?.questionId!=='string'||!Number.isInteger(item?.selectedOptionIndex)||selected.has(item.questionId))throw new BadRequestException('Javoblardan biri noto‘g‘ri.');selected.set(item.questionId,item.selectedOptionIndex);}
+      total=questions.length;
+      review.answers=questions.map(q=>{const choice=selected.get(q.id)??-1,right=Number(key.answers[q.id]),isCorrect=choice===right&&choice>=0&&choice<q.options.length;if(isCorrect)correct++;return {questionId:q.id,selectedOptionIndex:choice<0?null:choice,correctOptionIndex:right,isCorrect,explanation:key.explanations[q.id]??''};});
+    } else if(challenge.type==='sudoku'){
+      const grid=submission.grid;
+      if(!Array.isArray(grid)||grid.length!==9||grid.some((row:any)=>!Array.isArray(row)||row.length!==9))throw new BadRequestException('Sudoku javobi 9×9 katakdan iborat bo‘lishi kerak.');
+      const puzzle=challenge.puzzle as number[][],solution=key.solution as number[][];total=0;
+      for(let r=0;r<9;r++)for(let col=0;col<9;col++)if(puzzle[r][col]===0){total++;const value=Number(grid[r][col]);if(Number.isInteger(value)&&value===solution[r][col])correct++;}
+      review.solution=solution;review.correctCells=correct;
+    } else if(challenge.type==='word_search'){
+      const words=key.words as string[],found=Array.isArray(submission.foundWords)?submission.foundWords:[];
+      if(found.length>words.length)throw new BadRequestException('Topilgan so‘zlar ro‘yxati noto‘g‘ri.');
+      const normalized=new Set(found.filter((v:any)=>typeof v==='string').map((v:string)=>v.trim().toUpperCase()));
+      correct=words.filter(word=>normalized.has(word)).length;total=words.length;review.words=words;review.foundWords=words.filter(word=>normalized.has(word));
+    } else if(challenge.type==='board_puzzle'){
+      const chosen=typeof submission.selectedSquare==='string'?submission.selectedSquare.toLowerCase():'';
+      if(!/^[a-h][1-8]$/.test(chosen))throw new BadRequestException('Doskadagi katak noto‘g‘ri.');
+      correct=chosen===key.answer?1:0;total=1;review.correctSquare=key.answer;review.selectedSquare=chosen;
+    } else throw new BadRequestException('O‘yin natijasi turi noto‘g‘ri.');
+    const score=Math.round(correct/total*100),baseStars=Math.max(0,Math.min(20,Number((game.reward_config as any)?.base_stars??10))),reward=Math.floor(baseStars*correct/total);
+    const summary={score,correctCount:correct,totalCount:total,review};
+    const {data:result,error}=await this.supabase.client.rpc('finish_game_session',{p_session_id:sessionId,p_user_id:auth.user.id,p_score:score,p_correct_count:correct,p_total_count:total,p_reward:reward,p_summary:summary});
+    if(error)throw new BadRequestException(error.message||'O‘yin natijasini saqlash amalga oshmadi.');
+    return {...result,review};
+  }
+
   async listPublishedNews() {
     const {data,error}=await this.supabase.client.from('news_posts')
       .select('id,title,body,image_paths,published_at')
