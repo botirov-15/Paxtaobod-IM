@@ -1260,3 +1260,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .admin-moderation-list article>footer{display:flex;justify-content:flex-end;gap:7px}
 .admin-moderation-list article>footer button{display:flex;align-items:center;gap:5px;min-height:36px;padding:7px 10px;border:1px solid #D8C69B;border-radius:8px;background:#FDFBF4;color:#174B36;font:800 9px Inter}
 .admin-moderation-list article>footer button:last-child{border-color:#174B36;background:#174B36;color:#F6F3E9}
+
+.profile-creative-section{display:grid;gap:10px;margin-top:16px}
+.profile-creative-section .profile-section-heading{margin-bottom:0}
+.profile-creative-section .profile-section-heading>button{min-height:34px;padding:6px 10px;border:1px solid #D8C69B;border-radius:9px;background:#174B36;color:#F6F3E9;font:800 9px Manrope}
+.profile-creative-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.profile-creative-grid>button{display:grid;gap:6px;overflow:hidden;padding:0 0 8px;border:1px solid #D8C69B;border-radius:11px;background:#fff;text-align:left}
+.profile-creative-grid>button img{width:100%;height:125px;object-fit:cover}
+.profile-creative-grid>button span{display:grid;place-items:center;height:125px;background:#E7EBDD;color:#174B36}
+.profile-creative-grid>button small{display:-webkit-box;overflow:hidden;padding:0 8px;color:#526254;font:700 9px/1.4 Inter;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.profile-creative-empty{grid-column:1/-1;display:grid;justify-items:center;gap:7px;padding:18px;border:1px dashed #D8C69B;border-radius:11px;background:#FCFBF7;color:#858B7D;text-align:center}
+.profile-creative-empty b{color:#174B36;font:800 10px Manrope}
+.profile-creative-empty small{color:#858B7D;font:500 8px Inter}
+.profile-creative-empty button{min-height:36px;padding:6px 10px;border:0;border-radius:8px;background:#174B36;color:#F6F3E9;font:800 9px Manrope}
+.student-post-tabs{display:flex;gap:6px;padding:4px;border:1px solid #E6DECE;border-radius:10px;background:#F5F2E9}
+.student-post-tabs button{flex:1;min-height:36px;border:0;border-radius:8px;background:transparent;color:#657365;font:800 9px Inter}
+.student-post-tabs button.active{background:#174B36;color:#F6F3E9}
