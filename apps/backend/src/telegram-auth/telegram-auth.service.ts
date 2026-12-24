@@ -618,16 +618,20 @@ export class TelegramAuthService {
     const {data:membership,error:memberError}=await this.supabase.client.from('chat_members').select('room_id')
       .eq('room_id',roomId).eq('user_id',user.id).maybeSingle();
     if(memberError||!membership) throw new ForbiddenException('Bu chatga kirish huquqi yo‘q.');
-    const {data,error}=await this.supabase.client.from('chat_messages')
-      .select('id,sender_id,message_type,body,created_at,edited_at,deleted_at')
-      .eq('room_id',roomId).order('created_at',{ascending:false}).limit(100);
-    if(error) throw new Error('Xabarlarni yuklash amalga oshmadi.');
+    const [messagesResult,otherMemberResult]=await Promise.all([
+      this.supabase.client.from('chat_messages').select('id,sender_id,message_type,body,created_at,edited_at,deleted_at')
+        .eq('room_id',roomId).order('created_at',{ascending:false}).limit(100),
+      this.supabase.client.from('chat_members').select('last_read_at').eq('room_id',roomId).neq('user_id',user.id).maybeSingle(),
+    ]);
+    const data=messagesResult.data;
+    if(messagesResult.error||otherMemberResult.error) throw new Error('Xabarlarni yuklash amalga oshmadi.');
     await this.supabase.client.from('chat_members').update({last_read_at:new Date().toISOString()}).eq('room_id',roomId).eq('user_id',user.id);
+    const otherReadAt=otherMemberResult.data?.last_read_at?new Date(otherMemberResult.data.last_read_at).getTime():0;
     const senderIds=[...new Set((data??[]).map((x:any)=>x.sender_id))];
     const senders=senderIds.length?await this.supabase.client.from('app_users').select('id,first_name,last_name,nickname').in('id',senderIds):{data:[],error:null};
     if(senders.error) throw new Error('Xabar mualliflarini yuklash amalga oshmadi.');
     const senderMap=new Map((senders.data??[]).map((x:any)=>[x.id,{name:[x.first_name,x.last_name].filter(Boolean).join(' '),nickname:x.nickname}]));
-    return (data??[]).reverse().map((x:any)=>({...x,sender:senderMap.get(x.sender_id)??null,body:x.deleted_at?'Xabar o‘chirildi':x.body}));
+    return (data??[]).reverse().map((x:any)=>({...x,sender:senderMap.get(x.sender_id)??null,body:x.deleted_at?'Xabar o‘chirildi':x.body,isRead:x.sender_id===user.id&&otherReadAt>=new Date(x.created_at).getTime()}));
   }
 
   async sendChatMessage(initData:string,roomId:string,body:string) {
