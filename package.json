@@ -16,6 +16,7 @@
     "security:audit": "npm audit --json > .npm-audit.json || node scripts/print-audit.cjs",
     "build:workspaces": "npm run build --workspace @paxtaobod/mini-app && npm run build --workspace @paxtaobod/backend && npm run build --workspace @paxtaobod/bot",
     "build": "npm run security:audit && npm run build:workspaces",
-    "typecheck": "npm run typecheck --workspace @paxtaobod/mini-app && npm run typecheck --workspace @paxtaobod/backend && npm run typecheck --workspace @paxtaobod/bot"
+    "typecheck": "npm run typecheck --workspace @paxtaobod/mini-app && npm run typecheck --workspace @paxtaobod/backend && npm run typecheck --workspace @paxtaobod/bot",
+    "typecheck:api": "tsc --noEmit -p tsconfig.api.json"
   }
 }
