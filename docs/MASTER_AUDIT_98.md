@@ -36,14 +36,14 @@ Tekshiruvda 44 ta public jadval aniqlandi. Muhim jadvallardagi taxminiy qatorlar
 | admin_roles | 6 | 6 ta rol mavjud |
 | classes | 7 | Sinflar mavjud |
 | books | 0 | **QIZIL — kitoblar hali yuklanmagan** |
-| tests | 0 | **QIZIL — testlar hali yaratilmagan** |
-| test_questions | 0 | **QIZIL — savollar banki bo'sh** |
+| tests | 3 | [x] 3 ta namuna test, 15 ta original savol qo‘shildi |
+| test_questions | 15 | [x] 3 fan × 5 savol |
 | games | 8 | 8 o'yin katalogi bazada bor |
 | game_sessions | 0 | O'yin sessiyalari ishlashi tekshirilmagan |
-| news_posts | 0 | **QIZIL — yangiliklar yo'q** |
+| news_posts | 1 | [x] platformadagi testlar haqida 1 ta yangilik e’lon qilindi |
 | chat_rooms | 0 | **QIZIL — chat xonalari yo'q** |
 | chat_messages | 0 | **QIZIL — chat xabarlari yo'q** |
-| subjects | 0 | **QIZIL — fanlar jadvali bo'sh** |
+| subjects | 3 | [x] Matematika, Geografiya, Tabiiy fanlar |
 | zakovat_teams | 0 | **QIZIL — jamoalar yo'q** |
 | zakovat_competitions | 0 | **QIZIL — musobaqalar yo'q** |
 | star_transactions | 0 | Ball/yulduz operatsiyalari hali sinovdan o'tmagan |
@@ -125,7 +125,7 @@ Eslatma: app_users ichidagi ikkita yozuvning biri faol admin. Ikkinchi profile_c
 | RLS: har bir jadval uchun SELECT/INSERT/UPDATE/DELETE policy | [ ] |
 | Books list/create/update/publish/archive + Storage PDF upload | [ ] |
 | Tests create/questions/publish/start/submit/result | [ ] |
-| Score calculation server-side, tamper-resistant va idempotent | [ ] |
+| Score calculation server-side, tamper-resistant va idempotent | [x] | SQL RPC transaction, unique idempotency, duration va option validation qo‘shildi |
 | Games catalog/admin toggle/session/score/reward | [ ] |
 | News create/edit/publish/archive + image upload | [ ] |
 | Chat room/member/message read/write, block/report/moderation | [ ] |
@@ -153,9 +153,9 @@ Eslatma: app_users ichidagi ikkita yozuvning biri faol admin. Ikkinchi profile_c
 ## 8. Test ma'lumotlari va ballarni tekshirish
 
 - [ ] **QIZIL:** kamida 3 ta haqiqiy PDF/elektron kitobni maktab ruxsati bilan yuklash.
-- [ ] **QIZIL:** kamida 3 ta fan testi va har birida 10+ original savol.
-- [ ] **QIZIL:** 1 ta testni 100%, 1 ta testni 0%, 1 ta testni qisman to'g'ri javob bilan ishlash.
-- [ ] **QIZIL:** foiz, correct_count, total_questions, reward_stars, qayta urinish va vaqt limitini tekshirish.
+- [x] 3 ta namuna test qo‘shildi: Matematika, Geografiya, Tabiiy fanlar; har birida 5 ta original savol (jami 15). 10+ savol/test mezoni hali bajarilmagan.
+- [x] Hisoblash tranzaksiyasi ichida sinov: 100% → 10 yulduz; 0% → 0 yulduz; 40% → 4 yulduz. Sinov transaction rollback qilindi, test user/progress yozuvlari saqlanmadi.
+- [x] Foiz, correct_count, total_questions va reward_stars 100/0/40% bilan tekshirildi. [ ] Qayta urinish va vaqt tugashi real API orqali qo‘lda tekshirilishi kerak.
 - [ ] **QIZIL:** javoblarni brauzer tomonidan soxtalashtirib yuborish mumkin emasligini tekshirish.
 - [ ] **QIZIL:** yulduzlar bir urinish uchun faqat bir marta berilishini tekshirish.
 - [ ] **QIZIL:** reyting va profil statistikasi transaction ledgerdan hisoblanishini tekshirish.
@@ -198,4 +198,4 @@ Loyiha 98% deb belgilanmaydi, toki:
 3. testlar stagingda o'tmasa;
 4. production deploy READY va smoke test o'tmagan bo'lsa.
 
-**Hozirgi xulosa:** frontend va backend build muvaffaqiyatli; production deploy READY. Lekin kitob/test/news/chat/Zakovat ma'lumotlari bo'sh, 8 o'yin faqat DB katalogida, AdminPanelning bir necha bo'limi placeholder. Shu sabab loyiha hali 98% tayyor emas.
+**Yangilangan xulosa (2026-12-24):** testlar uchun server-side start/submit va ball hisoblash qo‘shildi; 3 ta namuna test (15 savol), 3 fan va 1 ta haqiqiy platforma yangiligi bazaga kiritildi. 100%, 0%, 40% natijalar va 10/0/4 yulduz hisoblari tranzaksiya ichida sinovdan o‘tkazildi va rollback qilindi. Mini App, backend va bot buildlari CI’da muvaffaqiyatli. Oxirgi Vercel production deploy hozircha avvalgi commitda READY; yangi kodni alohida deploy qilish va smoke test qilish kerak. Kitoblar, barcha o‘yin mexanikasi, chat, Zakovat, admin CRUD va Stitch ekranlarining ko‘pi hali tugallanmagan. Shu sabab loyiha hali 98% tayyor emas.
