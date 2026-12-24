@@ -592,7 +592,7 @@ export class TelegramAuthService {
 
   async searchSocialStudents(initData:string,search:string) {
     const user=await this.requireStudent(initData);
-    const term=String(search??'').trim().replace(/[^a-zA-Z0-9_ -]/g,' ').replace(/\s+/g,' ').slice(0,50);
+    const term=String(search??'').trim().replace(/[^\p{L}\p{N}_ -]/gu,' ').replace(/\s+/g,' ').slice(0,50);
     if(term.length<2) return [];
     const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
     if(adminError) throw new Error('Foydalanuvchi qidiruvi amalga oshmadi.');
