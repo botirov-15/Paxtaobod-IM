@@ -74,34 +74,41 @@
 15. `admin_statistika_va_tahlil/code.html`
 16. `admin_zakovat_yulduzlar_va_sertifikatlar/code.html`
 
-## 4. Hozirgi kod bo‘yicha tasdiqlangan bo‘shliqlar
+## 4. Hozirgi kod bo‘yicha tasdiqlangan holat va bo‘shliqlar
 
 ### Student App
-- `App.tsx` navigatsiyada faqat home/books/tests/games/profile; Zakovat alohida pastki tab emas, ijtimoiy bo‘lim yo‘q.
-- Kitoblar: placeholder, kitoblar ro‘yxati API yo‘q.
-- Testlar: placeholder, test olish/topshirish/natija API yo‘q.
-- O‘yinlar: 8 ta nom, hammasi “Tez orada”; o‘yin mexanikasi yo‘q.
-- Zakovat: bo‘sh holat, musobaqa/jamoa API yo‘q.
-- Profil: asosiy maydonlar; yutuqlar, yulduzlar tarixi va murojaat tugmalari disabled.
-- Bosh sahifa statistikasi “—” ko‘rsatadi; real statistika bilan bog‘lanmagan.
+- Xush kelibsiz sahifasi Stitch dizayniga mos.
+- Ro‘yxatdan o‘tish endi 4 bosqich: shaxsiy ma’lumotlar → maktab/sinf → tasdiqlash → holat.
+- Ariza yuborilgach `registration_pending`; admin tasdiqlasa `profile_completed`; rad etsa `registration_rejected`.
+- Rad etish sababi saqlanadi va o‘quvchiga ko‘rsatiladi; rad etilgan arizani qayta yuborish mumkin.
+- Hali haqiqiy Telegram akkauntlarida end-to-end tasdiqlanmagan; profil rasmi yuklash yo‘q.
+- Navigatsiyada faqat home/books/tests/games/profile; ijtimoiy bo‘lim yo‘q.
+- Kitoblar va testlar placeholder; real student API yo‘q.
+- O‘yinlar 8 ta nom bilan ko‘rsatilgan, hammasi “Tez orada”; o‘yin mexanikasi yo‘q.
+- Zakovat bo‘sh; jamoa/musobaqa API yo‘q.
+- Profil yutuqlar, yulduzlar tarixi va murojaat menyulari disabled.
+- Bosh sahifa statistikasi “—”; real statistika bilan bog‘lanmagan.
 
 ### Admin App
-- Haqiqiy API: overview, students, classes, news.
+- API bilan ishlaydigan bo‘limlar: overview, students, classes, news, registration review.
+- Registration queue faqat super_admin/student_manager server-side ruxsati bilan ishlaydi.
+- Tasdiqlash/rad etish admin audit logga yoziladi.
 - Placeholder: zakovat, games, moderation, analytics, admins, media, settings.
 - Kitob/test/assignment CRUD hali yo‘q.
-- Stitch’dagi 16 ekran 11 ta umumiy bo‘limga birlashtirilgan, ayrim ekranning mustaqil flow’i yo‘q.
+- Stitch’dagi 16 ekran 11 ta umumiy bo‘limga birlashtirilgan; ayrim ekranlarning mustaqil flow’i yo‘q.
 
 ### Backend / database
 - Telegram initData HMAC tekshiruvi mavjud.
 - Admin API serverda role tekshiradi.
 - 45 jadvalda RLS yoqilgan, 0 client policy; browser to‘g‘ridan-to‘g‘ri DBga kira olmaydi.
+- Registration status constraint pending/rejected holatlarini qabul qiladi; rejection reason ustuni qo‘shilgan.
 - Production smoke test: `/api/auth/classes` 200, `/api/auth/news` 200, webhook GET 200.
 - DB snapshot: 7 faol sinf, 8 o‘yin, 0 kitob, 0 test, 0 Zakovat musobaqasi, 0 yangilik; app_users 2, 1 faol admin.
-- Haqiqiy Telegram login, webhook POST, profile, admin CRUD va modul flow’lari hali end-to-end tasdiqlanmagan.
+- Haqiqiy Telegram login, webhook POST, admin CRUD va qolgan modul flow’lari hali end-to-end tasdiqlanmagan.
 
 ## 5. Ish tartibi va bajarilish sharti
 
-1. Kirish, role va ro‘yxatdan o‘tish oqimini yakunlash.
+1. Kirish, role va ro‘yxatdan o‘tish oqimini yakunlash. **Kodga kiritildi; haqiqiy Telegram E2E sinovi qolgan.**
 2. Admin sinf/o‘quvchi boshqaruvini yakunlash.
 3. Kitob + PDF + mutolaa progressi + kitob testi.
 4. Testlar + savollar banki + topshiriqlar + natijalar + yulduzlar.
