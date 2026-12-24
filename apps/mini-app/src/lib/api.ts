@@ -71,7 +71,7 @@ export interface SocialPerson{id:string;firstName:string|null;lastName:string|nu
 export interface SocialRequest{id:string;sender_id:string;receiver_id:string;status:string;created_at:string;user:SocialPerson;}
 export interface SocialChat{id:string;user:SocialPerson|null;lastMessage:{body:string|null;messageType:string;createdAt:string;senderId:string}|null;unread:number;}
 export interface SocialOverview{friends:SocialPerson[];incoming:SocialRequest[];outgoing:SocialRequest[];chats:SocialChat[];}
-export interface ChatMessage{id:string;sender_id:string;message_type:string;body:string|null;created_at:string;edited_at:string|null;deleted_at:string|null;sender:{name:string;nickname:string|null}|null;}
+export interface ChatMessage{id:string;sender_id:string;message_type:string;body:string|null;created_at:string;edited_at:string|null;deleted_at:string|null;isRead:boolean;sender:{name:string;nickname:string|null}|null;}
 export async function getStudentProfile(){return post<StudentProfileSummary>('/api/auth/profile/summary',{initData:WebApp.initData});}
 export async function getSocialOverview(){return post<SocialOverview>('/api/auth/social/overview',{initData:WebApp.initData});}
 export async function searchSocialStudents(search:string){return post<SocialPerson[]>('/api/auth/social/search',{initData:WebApp.initData,search});}
