@@ -34,12 +34,13 @@ Paxtaobod ixtisoslashgan maktabi uchun Telegram ichida ishlaydigan ta’lim va i
 - Yangi foydalanuvchi Telegram ID orqali `app_users` jadvaliga yoziladi; o‘quvchi profili 4 bosqichli jarayonda to‘ldiriladi va administrator tasdig‘idan keyin faollashadi.
 - Soxta o‘quvchi yoki kontent yozuvlari seed qilinmaydi.
 
-## Hozirgi tasdiqlangan holat (2026-12-24)
-- Production deploy READY; commit `6ae0f5316e8ca2b95cf7c9d1a500d220cd15d904`.
-- Production smoke test: bosh sahifa HTTP 200, `/api/auth/classes` HTTP 200 (7 faol sinf), `/api/auth/news` HTTP 200 (hozir bo‘sh), webhook GET HTTP 200.
+## Hozirgi tasdiqlangan holat (2026-12-25)
+- Oxirgi tasdiqlangan production deploy READY; commit `b77ed1b51623b1d3bc05d28c2d2a21c51357006b`. `main` branchdagi undan keyingi o‘zgarishlar hali productionga chiqarilmagan.
+- Oxirgi production smoke test: bosh sahifa HTTP 200, `/api/auth/classes` HTTP 200 (7 faol sinf), `/api/auth/news` HTTP 200, webhook GET HTTP 200. Haqiqiy Telegram webhook POST alohida tekshirilmagan.
 - GitHub Actions: mini-app, backend va bot build muvaffaqiyatli; dependency security audit muvaffaqiyatli.
-- Supabase: 7 faol sinf, 8 o‘yin, 0 kitob, 0 test, 0 Zakovat musobaqasi, 0 yangilik. `app_users` ichida 2 hisob mavjud; ulardan 1 tasi faol admin.
+- Supabase: 56 public jadval, 108 FK, 17 trigger, 12 Storage bucket; 7 faol sinf, 6 faol admin roli, 8 o‘yin, 10 test/57 savol, 0 kitob, 1 published yangilik, 0 Zakovat musobaqasi. `app_users` ichida 2 hisob; 1 faol admin.
 - Ro‘yxatdan o‘tishning 4 bosqichli UI, ariza yuborish holati, admin tasdig‘i/rad etishi va rad etish sababi saqlanishi kodga kiritildi. Haqiqiy Telegram akkauntlari bilan E2E sinov hali alohida bajariladi.
-- Kitob, test, o‘yin, Zakovat, ijtimoiy tarmoq va admin modullarining katta qismi hali to‘liq end-to-end tayyor emas. Ekran maketi yoki jadval mavjudligi funksiyaning ishlashini anglatmaydi.
+- Admin panelga statistika, media inventari, tizim sozlamalari, administrator vakolatlarini boshqarish va o‘quvchini bloklash/qayta ochish amallari qo‘shildi. Test yaratish sinf+fan bo‘yicha tekshiriladi; Zakovat jadvali va a’zolik cheklovlari kuchaytirildi.
+- Oxirgi `main` commit: `26e75f77fc1e11e644d3dcf4c679a2225c27388d`; GitHub CI va dependency security audit muvaffaqiyatli. Bu kod buildini tasdiqlaydi, Telegram E2E emas.
 
 Batafsil ish holati va tekshiruvlar: [docs/qa-checklist-60.md](docs/qa-checklist-60.md).
