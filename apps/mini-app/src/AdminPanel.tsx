@@ -79,7 +79,7 @@ export default function AdminPanel({ role }: { role: string }) {
       if (canManageNews) jobs.push(getAdminNews().then(setNews));
       if (role === 'super_admin') jobs.push(getAdminAccessRequests().then(result => {
         setAdminAccessRequests(result.requests); setAdminRoles(result.roles);
-        if (result.roles.length && !result.roles.some(item => item.code === adminRoleChoice)) setAdminRoleChoice(result.roles[0].code);
+        setAdminRoleChoice(current => result.roles.some(item => item.code === current) ? current : result.roles[0]?.code ?? '');
       }));
       await Promise.all(jobs);
     } catch (e) {
@@ -87,7 +87,7 @@ export default function AdminPanel({ role }: { role: string }) {
     } finally {
       setLoading(false);
     }
-  }, [canManage, canManageNews, query]);
+  }, [canManage, canManageNews, query, role]);
 
   useEffect(() => { void load(); }, [load]);
 
