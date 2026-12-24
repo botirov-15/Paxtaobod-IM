@@ -9,6 +9,8 @@ export async function getAdminClasses(){return post<AdminClass[]>('/api/admin/cl
 export async function createAdminClass(name:string){return post<AdminClass>('/api/admin/classes/create',{initData:WebApp.initData,name});}
 export async function toggleAdminClass(classId:string,isActive:boolean){return post<Pick<AdminClass,'id'|'name'|'is_active'>>('/api/admin/classes/toggle',{initData:WebApp.initData,classId,isActive});}
 
+export interface HomeSummary{stars:number;completedTests:number;weeklyRank:number|null;weeklyParticipants:number;}
+export async function getHomeSummary(){return post<HomeSummary>('/api/auth/home-summary',{initData:WebApp.initData});}
 export interface SchoolNews{id:string;title:string;body:string;image_paths?:string[];published_at:string|null;status?:'draft'|'published';created_at?:string;}
 export async function getPublishedNews(){const r=await fetch(API+'/api/auth/news');const data=await r.json().catch(()=>null) as unknown;if(!r.ok)throw new Error('Yangiliklarni yuklash amalga oshmadi.');if(!Array.isArray(data))throw new Error('Yangiliklar javobi noto‘g‘ri formatda.');return data as SchoolNews[];}
 export async function getAdminNews(){return post<SchoolNews[]>('/api/admin/news',{initData:WebApp.initData});}
