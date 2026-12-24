@@ -247,3 +247,49 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @keyframes admin-spin{to{transform:rotate(360deg)}}
 @media(max-width:1050px){.admin-workspace{grid-template-columns:220px minmax(0,1fr)}.admin-kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.admin-overview-grid{grid-template-columns:1fr}.admin-class-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.admin-workspace{display:block}.admin-sidebar{position:relative;height:auto;padding:12px}.admin-brand{padding:0 4px 12px}.admin-sidebar-caption,.admin-sidebar-footer{display:none}.admin-side-nav{display:flex;gap:7px;overflow-x:auto;padding:10px 0 2px}.admin-nav-group{display:contents}.admin-nav-group>small{display:none}.admin-nav-group>button{width:auto;min-width:max-content;min-height:38px;padding:0 11px;background:#ffffff12;font-size:10px}.admin-nav-group>button.active{background:#F6F3E9}.admin-topbar{height:58px;padding:0 14px}.admin-role-chip{display:none}.admin-content{padding:20px 13px 35px}.admin-page-title{align-items:start}.admin-date{display:none}.admin-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.admin-kpi{padding:13px}.admin-kpi>b{font-size:21px}.admin-welcome{min-height:140px;padding:20px}.admin-welcome h2{font-size:21px}.admin-panel-card{padding:15px}.admin-quick-grid{grid-template-columns:1fr}.admin-class-grid{grid-template-columns:1fr}.admin-news-form{grid-template-columns:1fr}.admin-create-class input{max-width:none}.admin-news-list article{align-items:start;flex-direction:column}.admin-top-actions{gap:7px}.admin-exit{padding:8px 10px}}
+
+
+/* Stitch-aligned student home */
+.shell{max-width:520px;background:#F6F3E9}
+.shell main{padding:12px 16px 34px}
+.top{height:76px;padding:12px 18px}
+.brand .mark{width:40px;height:40px;border-radius:9px}
+.brand b{font-size:14px;letter-spacing:1.2px}
+.brand small{font-size:11px}
+.stitch-hero{height:250px;position:relative;overflow:hidden;border:1px solid #D8C69B;border-radius:19px;background:#174B36;box-shadow:0 5px 18px rgba(23,75,54,.09)}
+.stitch-hero-image{width:100%;height:100%;object-fit:cover;display:block}
+.stitch-hero-overlay{position:absolute;inset:0;padding:22px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:8px;background:linear-gradient(0deg,rgba(23,75,54,.98) 0%,rgba(23,75,54,.78) 48%,rgba(23,75,54,.13) 100%);color:#F6F3E9}
+.stitch-hero-overlay>small{font:700 10px Manrope,sans-serif;letter-spacing:1.8px;color:#E7D6AE}
+.stitch-hero-overlay h1{font:800 32px/1.1 Manrope,sans-serif;margin:0;color:#fff}
+.stitch-hero-overlay p{font:400 12px/1.55 Inter,sans-serif;color:rgba(255,255,255,.9);max-width:290px;margin:0}
+.stitch-hero-overlay button{margin-top:5px;border:0;border-radius:999px;background:#F6F3E9;color:#174B36;min-height:39px;padding:0 17px;display:flex;align-items:center;gap:7px;font:700 12px Manrope,sans-serif}
+.stitch-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:15px 0 25px}
+.stitch-stats article{min-width:0;min-height:112px;padding:12px 10px;background:#fff;border:1px solid #D8C69B;border-radius:14px;display:flex;flex-direction:column;align-items:flex-start;gap:7px;box-shadow:0 3px 12px rgba(23,75,54,.035)}
+.stitch-stats .stat-icon{width:29px;height:29px;border-radius:9px;background:#E7EBDD;color:#174B36;display:grid;place-items:center}
+.stitch-stats .stat-icon.gold{background:#F4E8C9;color:#9A741E}
+.stitch-stats .stat-icon.amber{background:#F4E1B4;color:#806022}
+.stitch-stats article>b{font:800 19px Manrope,sans-serif;color:#263B30;line-height:1.1}
+.stitch-stats article>small{font:500 9px/1.35 Inter,sans-serif;color:#858B7D}
+.stitch-section{margin:25px 0 0}
+.stitch-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;color:#174B36}
+.stitch-section-heading h2{font:800 18px Manrope,sans-serif;color:#263B30;margin:0}
+.stitch-section-heading>button{border:0;background:transparent;color:#174B36;display:flex;align-items:center;gap:3px;font:700 10px Manrope,sans-serif}
+.stitch-feature-list{display:grid;gap:10px}
+.stitch-feature{width:100%;min-height:88px;padding:11px 13px;display:flex;align-items:center;gap:13px;text-align:left;background:#fff;border:1px solid #D8C69B;border-radius:15px;color:#263B30;box-shadow:0 3px 12px rgba(23,75,54,.035);transition:transform .18s ease,background .18s ease}
+.stitch-feature:active{transform:scale(.985);background:#FDFBF5}
+.stitch-feature>img,.stitch-feature-icon{width:62px;height:62px;flex:0 0 62px;object-fit:cover;border:1px solid #D8C69B;border-radius:10px}
+.stitch-feature-icon{display:grid;place-items:center;background:#174B36;color:#F6F3E9;border-color:#174B36}
+.stitch-feature>span:not(.stitch-feature-icon){min-width:0;flex:1;display:flex;flex-direction:column;gap:5px}
+.stitch-feature b{font:700 14px Manrope,sans-serif;color:#263B30}
+.stitch-feature small{font:400 10px/1.45 Inter,sans-serif;color:#858B7D}
+.stitch-feature>svg:last-child{width:17px;height:17px;flex:0 0 auto;color:#174B36}
+.stitch-news .heading{margin-bottom:12px}
+.stitch-news .empty{border-style:solid}
+.stitch-news .news-card{background:#fff;border:1px solid #D8C69B;border-radius:15px;padding:15px}
+.stitch-news .news-card small{font-size:10px;color:#858B7D}
+.stitch-news .news-card b{display:block;font:700 14px/1.4 Manrope,sans-serif;margin:7px 0;color:#263B30}
+.stitch-news .news-card p{font:400 11px/1.55 Inter,sans-serif;color:#68746A;margin:0}
+.nav{width:min(488px,calc(100% - 24px));min-height:68px;border-radius:18px;border-color:#D8C69B;box-shadow:0 8px 28px rgba(23,75,54,.13)}
+.nav button{font-size:9px}
+@media(min-width:700px){.shell main{padding:14px 22px 36px}.top{padding-inline:22px}.stitch-hero{height:275px}.stitch-hero-overlay{padding:25px}.stitch-stats{gap:12px}.stitch-feature-list{gap:11px}}
+@media(max-width:360px){.shell main{padding-inline:12px}.stitch-hero{height:230px}.stitch-hero-overlay{padding:17px}.stitch-hero-overlay h1{font-size:28px}.stitch-stats{gap:6px}.stitch-stats article{padding:10px 8px}.stitch-stats article>small{font-size:8px}.stitch-feature{gap:10px;padding:10px}.stitch-feature>img,.stitch-feature-icon{width:54px;height:54px;flex-basis:54px}}
