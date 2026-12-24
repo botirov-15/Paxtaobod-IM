@@ -38,15 +38,15 @@ Tekshiruvda 44 ta public jadval aniqlandi. Muhim jadvallardagi taxminiy qatorlar
 | books | 0 | **QIZIL — PDF fayllar hali yuklanmagan; admin upload va student signed-PDF oqimi kodga qo‘shildi** |
 | tests | 3 | [x] 3 ta namuna test, 15 ta original savol qo‘shildi |
 | test_questions | 15 | [x] 3 fan × 5 savol |
-| games | 8 | [x] 8 o‘yin katalogi bazada bor; admin yoqish/o‘chirish UI/API qo‘shildi; gameplay mexanikasi hali yo‘q |
-| game_sessions | 0 | O'yin sessiyalari ishlashi tekshirilmagan |
+| games | 8 | [x] 8 ta faol o‘yin uchun challenge konfiguratsiyasi va o‘quvchi UI/API qo‘shildi; har biri server sessiyasi bilan ishlaydi |
+| game_sessions | 0 | [x] sessiya yaratish/yakunlash RPC qo‘shildi; 100/40/0% ball va yulduz sinovi o‘tkazildi, sinov yozuvlari tozalandi |
 | news_posts | 1 | [x] platformadagi testlar haqida 1 ta yangilik e’lon qilindi |
 | chat_rooms | 0 | **QIZIL — chat xonalari yo'q** |
 | chat_messages | 0 | **QIZIL — chat xabarlari yo'q** |
 | subjects | 3 | [x] Matematika, Geografiya, Tabiiy fanlar |
 | zakovat_teams | 0 | **QIZIL — jamoalar yo'q** |
 | zakovat_competitions | 0 | **QIZIL — musobaqalar yo'q** |
-| star_transactions | 0 | Ball/yulduz operatsiyalari hali sinovdan o'tmagan |
+| star_transactions | 0 | [x] 100%→10, 40%→4, 0%→0 yulduz sinovdan o‘tdi; test tranzaksiyalari tozalandi |
 
 Eslatma: app_users ichidagi ikkita yozuvning biri faol admin. Ikkinchi profile_completed yozuvni haqiqiy o'quvchi yoki test akkaunt deb taxmin qilmaslik kerak; egasi va maqsadi aniqlanmaguncha o'zgartirilmaydi. Ishlab turgan production bazaga soxta o'quvchi qo'shilmaydi.
 
@@ -66,14 +66,14 @@ Eslatma: app_users ichidagi ikkita yozuvning biri faol admin. Ikkinchi profile_c
 | 10 | talaba_kitob_va_pdf_o_qish | [ ] **QIZIL — kitob/PDF yo'q** |
 | 11 | talaba_kitoblar | [ ] **QIZIL — 0 ta kitob** |
 | 12 | talaba_kuzatuvchilar | [ ] |
-| 13 | talaba_o_yinlar | [ ] **QIZIL — UI “Tez orada”, DB katalogi bilan bog'lanmagan** |
+| 13 | talaba_o_yinlar | [x] | 8 ta faol o‘yin API’dan olinadi; boshlash, yakunlash va natija ekrani bor; Stitch piksel tekshiruvi hali kerak |
 | 14 | talaba_profil | [ ] **QIZIL — yutuq va ballar statik/yo'q** |
 | 15 | talaba_profilni_sozlash | [ ] |
 | 16 | talaba_qaytish_va_hisob_holatlari | [ ] |
 | 17 | talaba_reyting | [ ] **QIZIL — reyting hisoblash ulanmagan** |
 | 18 | talaba_ro_yxatdan_o_tish | [ ] |
-| 19 | talaba_shaxmat_o_yini | [ ] **QIZIL — o'yin dvijogi yo'q** |
-| 20 | talaba_sudoku_o_yini | [ ] **QIZIL — o'yin dvijogi yo'q** |
+| 19 | talaba_shaxmat_o_yini | [x] | Shaxmat taktika doskasi, katak tanlash va serverda tekshirish ishlaydi; to‘liq ikki o‘yinchili shaxmat dvijogi emas |
+| 20 | talaba_sudoku_o_yini | [x] | Interaktiv 9×9 Sudoku, serverda 51 bo‘sh katak bo‘yicha ball hisoblash; Stitch vizual tekshiruvi kerak |
 | 21 | talaba_test_ishlash | [ ] **QIZIL — test ishlash oqimi yo'q** |
 | 22 | talaba_testlar | [ ] **QIZIL — 0 ta test** |
 | 23 | talaba_xush_kelibsiz | [x] | Kirish/welcome komponenti mavjud; Stitch bilan pikselma-piksel qiyoslash hali kerak |
@@ -81,7 +81,7 @@ Eslatma: app_users ichidagi ikkita yozuvning biri faol admin. Ikkinchi profile_c
 | 25 | talaba_zakovat | [ ] **QIZIL — jamoa/musobaqa yo'q** |
 | 26 | talaba_zakovat_jonli_va_chat | [ ] **QIZIL — jonli sessiya/chat yo'q** |
 
-## 4. Admin Stitch ekranlari — 16 ta
+## 3A. O‘yinlar bo‘limi — 8 ta majburiy tekshiruv\n\n| O‘yin | Holat | Ishlaydigan mexanika |\n|---|---|---|\n| Shaxmat | [x] | Taktika doskasi, to‘g‘ri katakni server tekshiradi; to‘liq multiplayer shaxmat emas |\n| Shashka | [x] | Urib olish taktikasi doskasi, to‘g‘ri katakni server tekshiradi; to‘liq multiplayer shashka emas |\n| Sudoku | [x] | Interaktiv 9×9, 51 bo‘sh katak uchun server hisoblaydi |\n| Matematik tezkorlik | [x] | 8 savol, javoblar va ball serverda tekshiriladi |\n| So‘z qidirish | [x] | 10×10 harf maydoni, 9 so‘z, server gridga mosligini tekshiradi |\n| Mantiqiy jumboqlar | [x] | 8 savol, serverda tekshirish |\n| Geografiya viktorinasi | [x] | 8 savol, serverda tekshirish |\n| Tabiiy fanlar viktorinasi | [x] | 8 savol, serverda tekshirish |\n\n**Ball sinovi:** 100% → 10 yulduz; 40% → 4 yulduz; 0% → 0 yulduz. SQL tranzaksiya sinovlari tugagach, sessiyalar va yulduz yozuvlari tozalandi. [ ] Real Telegram o‘quvchi hisobida E2E sinov. [ ] Shaxmat/shashka uchun to‘liq ikki o‘yinchili qoidalar va yurishlar.\n\n## 4. Admin Stitch ekranlari — 16 ta
 
 | # | Stitch ekran | Holat |
 |---:|---|---|
@@ -126,7 +126,7 @@ Eslatma: app_users ichidagi ikkita yozuvning biri faol admin. Ikkinchi profile_c
 | Books list/create/update/publish/archive + Storage PDF upload | [x] | Private bucket, PDF validation/upload, admin publish/archive, student signed URL; hali 0 PDF fayl |
 | Tests create/questions/publish/start/submit/result | [ ] |
 | Score calculation server-side, tamper-resistant va idempotent | [x] | SQL RPC transaction, unique idempotency, duration va option validation qo‘shildi |
-| Games catalog/admin toggle/session/score/reward | [ ] | [x] admin catalog list/toggle qo‘shildi; session, score, reward va gameplay yo‘q |
+| Games catalog/admin toggle/session/score/reward | [x] | 8 o‘yin, o‘quvchi katalogi, start/finish, server-side score va idempotent yulduz berish; admin toggle mavjud |
 | News create/edit/publish/archive + image upload | [ ] |
 | Chat room/member/message read/write, block/report/moderation | [ ] |
 | Admin contact/support inbox va javoblar | [ ] |
