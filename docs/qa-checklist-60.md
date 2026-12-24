@@ -15,13 +15,13 @@ Holat belgilari: [x] tekshiruvdan o'tgan, [ ] bajarilmagan, [!] xato yoki bloklo
 10. [x] Yangi bazada 45 jadval, 82 FK, 13 trigger va 7 bucket tekshirildi.
 11. [x] RLS va grantlar tekshirildi: anon/authenticated SELECT huquqiga ega emas, service_role huquqi bor.
 12. [x] Storage bucket nomlari, maxfiylik va fayl limitlari tekshirildi.
-13. [x] 64 ta indeks yetishmayotgan FK uchun indeks qo'shildi; FK indeks linter ogohlantirishi bartaraf etildi.
+13. [x] 64 ta yetishmayotgan FK indeksi qo'shildi; unindexed FK linter ogohlantirishi bartaraf etildi.
 
 ## 2. Vercel va backend
 14. [x] Production bosh sahifa HTTP 200 qaytarishi tekshirildi.
-15. [!] /api/auth/classes hali HTTP 500: backend publishable/anon kalitni qabul qilmayapti.
+15. [!] /api/auth/classes hali HTTP 500: backend kaliti publishable/anon turida.
 16. [x] SUPABASE_URL Vercel Production/Preview/Development uchun yangi loyiha URL'iga yangilandi.
-17. [ ] SUPABASE_SERVICE_ROLE_KEY o'rniga yangi loyiha sb_secret_ kalitini Vercel'ga maxfiy kiritish.
+17. [ ] Vercel'dagi SUPABASE_SERVICE_ROLE_KEY qiymatini yangi loyiha sb_secret_ kalitiga almashtirish.
 18. [ ] Backend health va /api/auth/classes javobini 200 bilan qayta tekshirish.
 19. [ ] Telegram initData imzosini tekshirish.
 20. [ ] Xatoli so'rovlar uchun aniq HTTP status va xavfsiz xabarlarni tekshirish.
@@ -79,7 +79,7 @@ Holat belgilari: [x] tekshiruvdan o'tgan, [ ] bajarilmagan, [!] xato yoki bloklo
 60. [ ] Supabase issues, Vercel runtime errors va yakuniy regressiya tekshiruvi.
 
 ## Hozirgi bloklovchi masalalar
-- Vercel'dagi SUPABASE_SERVICE_ROLE_KEY qiymati publishable/anon kalit; backend uchun yangi loyiha sb_secret_ kaliti kerak. Kalitni chatga yubormaslik kerak — Supabase Dashboard'dan olib Vercel Environment Variables ichiga maxfiy qo'shiladi.
-- Build auditida 1 critical va 1 low npm vulnerability ko'rinmoqda. NestJS va Vite yangilandi; aniq qolgan paketlar uchun audit tafsiloti chiqarilmoqda.
+- Vercel'dagi SUPABASE_SERVICE_ROLE_KEY qiymati publishable/anon kalit; backend uchun yangi loyiha sb_secret_ kaliti kerak. Uni chatga yubormasdan, Supabase Dashboard'dan olib Vercel Environment Variables ichiga sensitive sifatida kiritish kerak.
+- Vite 7.3.8 va esbuild 0.28.2 bilan production build muvaffaqiyatli bo'ldi; npm audit 0 vulnerabilities ko'rsatdi.
 - Kitob, test, o'yin, Zakovat va yangiliklar modullari to'liq ishlab turishi hali isbotlanmagan.
 - Eski Supabase loyiha o'chirilmagan, zaxira sifatida INACTIVE holatda saqlanmoqda.
