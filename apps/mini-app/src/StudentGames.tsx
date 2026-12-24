@@ -54,7 +54,39 @@ export default function StudentGames(){
  {!active?<><div className="page-hero games-hero"><span className="page-hero-icon"><Gamepad2 size={28}/></span><small className="eyebrow">MANTIQ VA TAFAKKUR</small><h1>Bilim va tafakkur o‘yinlari</h1><p>O‘ynang, bilimingizni sinang va natijangizga qarab yulduzlar to‘plang.</p><div className="page-hero-meta"><span><Gamepad2 size={14}/> {games.length} ta faol o‘yin</span><span><Star size={14}/> 15 gacha yulduz</span></div></div>
  <div className="games-heading"><div><small className="eyebrow">O‘YINLAR TO‘PLAMI</small><h2>O‘zingizga mosini tanlang</h2></div><button className="test-reload" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/></button></div>
  {error&&<p className="form-error">{error}</p>}
- {loading?<div className="empty-state-card"><LoaderCircle className="admin-spin"/> O‘yinlar yuklanmoqda…</div>:games.length===0?<div className="empty-state-card"><Gamepad2 size={30}/><b>Faol o‘yinlar topilmadi</b><p>Administrator o‘yinlarni faollashtirgach, ular shu yerda ko‘rinadi.</p></div>:<div className="game-grid">{games.map(game=>{const m=meta[game.code]??{description:game.description??'Bilim va mantiq mashqi',icon:Gamepad2,tag:'O‘YIN'};const Icon=m.icon;return <button type="button" className="game-tile game-tile-active" key={game.id} disabled={busy} onClick={()=>setSelectedGame(game)}><span className="game-tile-icon"><Icon size={23}/></span><span className="game-tile-copy"><small>{m.tag}</small><b>{game.title}</b><em>{m.description}</em><span className="game-tile-reward"><Star size={13}/> {game.rewardStars} gacha yulduz</span></span><ChevronRight className="game-tile-arrow" size={17}/></button>;})</div>}{selectedGame&&<div className="game-difficulty-overlay"><section className="game-difficulty-panel"><button type="button" className="game-difficulty-close" onClick={()=>setSelectedGame(null)}>×</button><small className="eyebrow">O‘YIN DARAJASI</small><h2>{selectedGame.title}</h2><p>Darajani tanlang. Qiyinlik oshgani sari yulduz mukofoti ham oshadi.</p><div className="game-difficulty-options"><button type="button" disabled={busy} onClick={()=>void begin(selectedGame,'easy')}><span>Oson</span><b><Star size={14}/> {selectedGame.difficultyRewards.easy}</b><small>5 ta savol yoki yengil topshiriq</small></button><button type="button" disabled={busy} onClick={()=>void begin(selectedGame,'medium')}><span>O‘rtacha</span><b><Star size={14}/> {selectedGame.difficultyRewards.medium}</b><small>Muvozanatli topshiriq</small></button><button type="button" disabled={busy} onClick={()=>void begin(selectedGame,'hard')}><span>Qiyin</span><b><Star size={14}/> {selectedGame.difficultyRewards.hard}</b><small>Ko‘proq savol, yuqoriroq mukofot</small></button></div><small className="game-daily-note">Savol tanlovi har kuni yangilanadi. O‘yin urinishlari cheklanmagan.</small></section></div>}</>
+ {loading ? (
+  <div className="empty-state-card"><LoaderCircle className="admin-spin"/> O‘yinlar yuklanmoqda…</div>
+ ) : games.length===0 ? (
+  <div className="empty-state-card"><Gamepad2 size={30}/><b>Faol o‘yinlar topilmadi</b><p>Administrator o‘yinlarni faollashtirgach, ular shu yerda ko‘rinadi.</p></div>
+ ) : (
+  <div className="game-grid">
+   {games.map(game=>{
+    const m=meta[game.code]??{description:game.description??'Bilim va mantiq mashqi',icon:Gamepad2,tag:'O‘YIN'};
+    const Icon=m.icon;
+    return <button type="button" className="game-tile game-tile-active" key={game.id} disabled={busy} onClick={()=>setSelectedGame(game)}>
+     <span className="game-tile-icon"><Icon size={23}/></span>
+     <span className="game-tile-copy"><small>{m.tag}</small><b>{game.title}</b><em>{m.description}</em><span className="game-tile-reward"><Star size={13}/> {game.rewardStars} gacha yulduz</span></span>
+     <ChevronRight className="game-tile-arrow" size={17}/>
+    </button>;
+   })}
+  </div>
+ )}
+ {selectedGame ? (
+  <div className="game-difficulty-overlay">
+   <section className="game-difficulty-panel">
+    <button type="button" className="game-difficulty-close" onClick={()=>setSelectedGame(null)}>×</button>
+    <small className="eyebrow">O‘YIN DARAJASI</small>
+    <h2>{selectedGame.title}</h2>
+    <p>Darajani tanlang. Qiyinlik oshgani sari yulduz mukofoti ham oshadi.</p>
+    <div className="game-difficulty-options">
+     <button type="button" disabled={busy} onClick={()=>void begin(selectedGame,'easy')}><span>Oson</span><b><Star size={14}/> {selectedGame.difficultyRewards.easy}</b><small>5 ta savol yoki yengil topshiriq</small></button>
+     <button type="button" disabled={busy} onClick={()=>void begin(selectedGame,'medium')}><span>O‘rtacha</span><b><Star size={14}/> {selectedGame.difficultyRewards.medium}</b><small>Muvozanatli topshiriq</small></button>
+     <button type="button" disabled={busy} onClick={()=>void begin(selectedGame,'hard')}><span>Qiyin</span><b><Star size={14}/> {selectedGame.difficultyRewards.hard}</b><small>Ko‘proq savol, yuqoriroq mukofot</small></button>
+    </div>
+    <small className="game-daily-note">Savol tanlovi har kuni yangilanadi. O‘yin urinishlari cheklanmagan.</small>
+   </section>
+  </div>
+ ) : null}</>
  :<><div className="game-play-top"><button type="button" className="game-back" onClick={()=>{setActive(null);setResult(null);setError('');}}><ArrowLeft size={17}/> O‘yinlar</button><span><Clock3 size={14}/> {active.difficulty==='hard'?'Qiyin':active.difficulty==='easy'?'Oson':'O‘rtacha'} daraja · {active.rewardStars} ★ gacha</span></div>
  <div className="game-play-title"><small className="eyebrow">{meta[active.game.code]?.tag??'O‘YIN'}</small><h1>{active.game.title}</h1><p>{challenge?.instructions}</p></div>
  {error&&<p className="form-error">{error}</p>}
