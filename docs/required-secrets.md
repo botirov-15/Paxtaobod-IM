@@ -5,7 +5,7 @@ Qiymatlarni faqat Vercel Project → Settings → Environment Variables orqali b
 | O‘zgaruvchi | Manba | Vazifasi | Saqlash |
 |---|---|---|---|
 | `TELEGRAM_BOT_TOKEN` | BotFather | Telegram initData tekshiruvi va webhook bot | Sensitive |
-| `TELEGRAM_WEBHOOK_SECRET` | Random 64-character hex secret | Telegram webhook `X-Telegram-Bot-Api-Secret-Token` tekshiruvi | Sensitive |
+| `TELEGRAM_WEBHOOK_SECRET` | Tasodifiy URL-safe 40–64 belgili secret | Telegram webhook `X-Telegram-Bot-Api-Secret-Token` tekshiruvi | Sensitive |
 | `SUPABASE_SECRET_KEY` | Supabase Dashboard → API Keys | Backend DB/Storage | Sensitive |
 | `SUPABASE_SERVICE_ROLE_KEY` | Legacy service_role key, faqat zarurat bo‘lsa | `SUPABASE_SECRET_KEY` bo‘lmasa backend fallback | Sensitive |
 | `SUPABASE_URL` | Faol Supabase project | Backend DB manzili | Plain |
