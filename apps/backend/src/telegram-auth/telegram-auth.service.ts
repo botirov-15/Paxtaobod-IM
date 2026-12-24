@@ -640,16 +640,25 @@ export class TelegramAuthService {
     if(!roomId||!message||message.length>2000) throw new BadRequestException('Xabar 1–2000 belgi oralig‘ida bo‘lishi kerak.');
     const [membership,room]=await Promise.all([
       this.supabase.client.from('chat_members').select('room_id').eq('room_id',roomId).eq('user_id',user.id).maybeSingle(),
-      this.supabase.client.from('chat_rooms').select('id,room_type').eq('id',roomId).maybeSingle(),
+      this.supabase.client.from('chat_rooms').select('id,room_type,team_id').eq('id',roomId).maybeSingle(),
     ]);
-    if(membership.error||!membership.data||room.error||!room.data||room.data.room_type!=='direct')
+    if(membership.error||!membership.data||room.error||!room.data)
       throw new ForbiddenException('Bu chatga xabar yuborish huquqi yo‘q.');
-    const {data:members,error:membersError}=await this.supabase.client.from('chat_members').select('user_id').eq('room_id',roomId);
-    if(membersError||!members||members.length!==2) throw new ForbiddenException('Shaxsiy chat tarkibi noto‘g‘ri.');
-    const otherId=members.find((x:any)=>x.user_id!==user.id)?.user_id;
-    const {data:friend,error:friendError}=await this.supabase.client.from('friend_requests').select('id')
-      .eq('status','accepted').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+otherId+'),and(sender_id.eq.'+otherId+',receiver_id.eq.'+user.id+')').maybeSingle();
-    if(friendError||!friend) throw new ForbiddenException('Faqat tasdiqlangan do‘stga xabar yuborish mumkin.');
+    if(room.data.room_type==='team'){
+      const [teamMembership,team]=await Promise.all([
+        this.supabase.client.from('zakovat_team_members').select('id').eq('team_id',room.data.team_id).eq('user_id',user.id).eq('status','active').maybeSingle(),
+        this.supabase.client.from('zakovat_teams').select('id,status').eq('id',room.data.team_id).maybeSingle(),
+      ]);
+      if(teamMembership.error||!teamMembership.data||team.error||team.data?.status!=='approved')
+        throw new ForbiddenException('Faqat tasdiqlangan Zakovat jamoasi a’zolari chatga yozishi mumkin.');
+    } else if(room.data.room_type==='direct'){
+      const {data:members,error:membersError}=await this.supabase.client.from('chat_members').select('user_id').eq('room_id',roomId);
+      if(membersError||!members||members.length!==2) throw new ForbiddenException('Shaxsiy chat tarkibi noto‘g‘ri.');
+      const otherId=members.find((x:any)=>x.user_id!==user.id)?.user_id;
+      const {data:friend,error:friendError}=await this.supabase.client.from('friend_requests').select('id')
+        .eq('status','accepted').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+otherId+'),and(sender_id.eq.'+otherId+',receiver_id.eq.'+user.id+')').maybeSingle();
+      if(friendError||!friend) throw new ForbiddenException('Faqat tasdiqlangan do‘stga xabar yuborish mumkin.');
+    } else throw new ForbiddenException('Ushbu chat turi qo‘llab-quvvatlanmaydi.');
     const {data,error}=await this.supabase.client.from('chat_messages').insert({room_id:roomId,sender_id:user.id,message_type:'text',body:message})
       .select('id,sender_id,message_type,body,created_at').single();
     if(error||!data) throw new Error('Xabar yuborilmadi.');
