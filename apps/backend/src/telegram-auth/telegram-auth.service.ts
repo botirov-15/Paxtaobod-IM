@@ -742,6 +742,17 @@ export class TelegramAuthService {
     return data??[];
   }
 
+  async studentNotifications(initData:string){
+    const user=await this.requireStudent(initData);
+    const {data,error}=await this.supabase.client.from('notifications').select('id,type,title,body,payload,created_at').eq('user_id',user.id).is('read_at',null).order('created_at',{ascending:false}).limit(20);
+    if(error)throw new Error('Bildirishnomalarni yuklash amalga oshmadi.');return data??[];
+  }
+  async markStudentNotificationRead(initData:string,notificationId:string){
+    const user=await this.requireStudent(initData);if(!notificationId)throw new BadRequestException('Bildirishnoma tanlanmagan.');
+    const {data,error}=await this.supabase.client.from('notifications').update({read_at:new Date().toISOString()}).eq('id',notificationId).eq('user_id',user.id).select('id').maybeSingle();
+    if(error||!data)throw new NotFoundException('Bildirishnoma topilmadi.');return{success:true,id:data.id};
+  }
+
   async zakovatOverview(initData:string) {
     const user=await this.requireStudent(initData);
     const [optResult,membersResult,invitesResult,competitionsResult]=await Promise.all([
