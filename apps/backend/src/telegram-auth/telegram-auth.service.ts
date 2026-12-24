@@ -249,7 +249,14 @@ export class TelegramAuthService {
       .select('id,attempt_number,status').eq('test_id',testId).eq('user_id',auth.user.id)
       .order('attempt_number',{ascending:false}).limit(1).maybeSingle();
     if(existingError) throw new Error('Test urinishlarini tekshirish amalga oshmadi.');
-    if(existing?.status==='in_progress') return {attemptId:existing.id,attemptNumber:existing.attempt_number};
+    if(existing?.status==='in_progress') {
+      const {data:questions,error:questionsError}=await this.supabase.client.from('test_questions')
+        .select('id,question_text,image_path,options,explanation,sort_order')
+        .eq('test_id',testId).order('sort_order',{ascending:true});
+      if(questionsError||!questions?.length)
+        throw new Error('Davom etayotgan test savollarini yuklash amalga oshmadi.');
+      return {attemptId:existing.id,attemptNumber:existing.attempt_number,questions};
+    }
     if(existing&& !test.allow_retry) throw new ConflictException('Bu testni avval topshirgansiz. Qayta ishlashga ruxsat berilmagan.');
     const attemptNumber=(existing?.attempt_number??0)+1;
     const {data:attempt,error:insertError}=await this.supabase.client.from('test_attempts')
