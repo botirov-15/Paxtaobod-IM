@@ -1111,6 +1111,8 @@ export class TelegramAuthService {
     if(!message||message.length>1000)throw new BadRequestException('Izoh 1–1000 belgi oralig‘ida bo‘lishi kerak.');
     const {data:post,error}=await this.supabase.client.from('student_posts').select('id,author_id').eq('id',postId).eq('status','published').maybeSingle();
     if(error||!post)throw new NotFoundException('Post topilmadi.');
+    const block=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+post.author_id+'),and(blocker_id.eq.'+post.author_id+',blocked_id.eq.'+user.id+')').maybeSingle();
+    if(block.error||block.data)throw new ForbiddenException('Bu postga izoh yozish cheklangan.');
     const inserted=await this.supabase.client.from('student_post_comments').insert({post_id:postId,user_id:user.id,body:message}).select('id').single();
     if(inserted.error||!inserted.data)throw new Error('Izohni saqlash amalga oshmadi.');
     if(post.author_id!==user.id)await this.supabase.client.from('notifications').insert({user_id:post.author_id,type:'student_post_comment',title:'Postingizga izoh yozildi',body:'Bir o‘quvchi postingizga izoh yozdi.',payload:{postId,commentId:inserted.data.id}});
