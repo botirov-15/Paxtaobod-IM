@@ -336,7 +336,7 @@ export class TelegramAuthService {
     if(auth.user.role!=='student'||!auth.user.profileComplete) throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
     if(!gameId) throw new BadRequestException('O‘yin tanlanmagan.');
     const level=['easy','medium','hard'].includes(difficulty)?difficulty:'medium';
-    const {data:game,error}=await this.supabase.client.from('games').select('id,code,title,config').eq('id',gameId).eq('is_enabled',true).maybeSingle();
+    const {data:game,error}=await this.supabase.client.from('games').select('id,code,title,config,reward_config').eq('id',gameId).eq('is_enabled',true).maybeSingle();
     if(error||!game) throw new NotFoundException('Faol o‘yin topilmadi.');
     const {data:existingSession,error:existingError}=await this.supabase.client.from('game_sessions')
       .select('id,result').eq('game_id',game.id).eq('created_by',auth.user.id).eq('status','active').maybeSingle();
