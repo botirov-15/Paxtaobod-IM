@@ -26,10 +26,20 @@ async function updateTelegramActivity(update: any): Promise<void> {
   if(!url||!key)return;
   try{
     const supabase=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+    const lastSeenAt=new Date().toISOString();
+    const {error:activityError}=await supabase.from('telegram_bot_activity').upsert({
+      telegram_id:String(from.id),
+      first_name:from.first_name??null,
+      last_name:from.last_name??null,
+      username:from.username??null,
+      last_seen_at:lastSeenAt,
+      last_update_type:update?.callback_query?'callback_query':'message',
+    },{onConflict:'telegram_id'});
+    if(activityError)console.error('Telegram bot activity tracking failed:',activityError.message);
     const {error}=await supabase.from('app_users')
-      .update({last_seen_at:new Date().toISOString()})
+      .update({last_seen_at:lastSeenAt})
       .eq('telegram_id',String(from.id));
-    if(error)console.error('Telegram activity tracking failed:',error.message);
+    if(error)console.error('Mini App user activity tracking failed:',error.message);
   }catch(error){
     console.error('Telegram activity tracking failed:',error);
   }
