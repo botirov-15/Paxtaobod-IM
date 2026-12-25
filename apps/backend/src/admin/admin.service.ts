@@ -18,21 +18,41 @@ import {BadRequestException,ForbiddenException,Injectable,NotFoundException} fro
   const todayStart=new Date(tashkentNow.getTime()-5*60*60*1000).toISOString();
   let base=this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at',{count:'exact'}).eq('registration_status','profile_completed');
   base=excludeAdmins(base);
-  const [totalResult,onlineResult,todayResult,onlineListResult,milestonesResult]=await Promise.all([
+  const [totalResult,botTotalResult,onlineResult,todayResult,onlineListResult,milestonesResult]=await Promise.all([
     base,
-    excludeAdmins(this.supabase.client.from('app_users').select('id',{count:'exact',head:true}).eq('registration_status','profile_completed').gte('last_seen_at',onlineSince)),
-    excludeAdmins(this.supabase.client.from('app_users').select('id',{count:'exact',head:true}).eq('registration_status','profile_completed').gte('last_seen_at',todayStart)),
-    excludeAdmins(this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at').eq('registration_status','profile_completed').gte('last_seen_at',onlineSince).order('last_seen_at',{ascending:false}).limit(30)),
+    this.supabase.client.from('telegram_bot_activity').select('telegram_id',{count:'exact',head:true}),
+    this.supabase.client.from('telegram_bot_activity').select('telegram_id',{count:'exact',head:true}).gte('last_seen_at',onlineSince),
+    this.supabase.client.from('telegram_bot_activity').select('telegram_id',{count:'exact',head:true}).gte('last_seen_at',todayStart),
+    this.supabase.client.from('telegram_bot_activity').select('telegram_id,first_name,last_name,username,last_seen_at')
+      .gte('last_seen_at',onlineSince).order('last_seen_at',{ascending:false}).limit(30),
     this.supabase.client.rpc('get_first_500_star_achievers')
   ]);
-  if(totalResult.error||onlineResult.error||todayResult.error||onlineListResult.error||milestonesResult.error)throw new Error('Faollik va yulduzlar marrasi ma’lumotlarini yuklash amalga oshmadi.');
-  const classIds=[...new Set((onlineListResult.data??[]).map((x:any)=>x.class_id).filter(Boolean))];
+  if(totalResult.error||botTotalResult.error||onlineResult.error||todayResult.error||onlineListResult.error||milestonesResult.error)
+    throw new Error('Faollik va yulduzlar marrasi ma’lumotlarini yuklash amalga oshmadi.');
+  const telegramIds=(onlineListResult.data??[]).map((x:any)=>String(x.telegram_id));
+  const registeredUsers=telegramIds.length
+    ?await this.supabase.client.from('app_users').select('id,telegram_id,first_name,last_name,nickname,class_id').in('telegram_id',telegramIds)
+    :{data:[],error:null};
+  if(registeredUsers.error)throw new Error('Faol foydalanuvchilar profillarini yuklash amalga oshmadi.');
+  const classIds=[...new Set((registeredUsers.data??[]).map((x:any)=>x.class_id).filter(Boolean))];
   const classes=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
-  if(classes.error)throw new Error('Onlayn o‘quvchilar sinflarini yuklash amalga oshmadi.');
+  if(classes.error)throw new Error('Onlayn foydalanuvchilar sinflarini yuklash amalga oshmadi.');
   const classMap=new Map((classes.data??[]).map((x:any)=>[x.id,x.name]));
-  const onlineStudents=(onlineListResult.data??[]).map((x:any)=>({id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null,lastSeenAt:x.last_seen_at}));
+  const userMap=new Map((registeredUsers.data??[]).map((x:any)=>[String(x.telegram_id),x]));
+  const onlineStudents=(onlineListResult.data??[]).map((x:any)=>{
+    const registered:any=userMap.get(String(x.telegram_id));
+    return {
+      id:registered?.id??'telegram-'+String(x.telegram_id),
+      firstName:registered?.first_name??x.first_name,
+      lastName:registered?.last_name??x.last_name,
+      nickname:registered?.nickname??x.username,
+      className:registered?.class_id?classMap.get(registered.class_id)??null:null,
+      lastSeenAt:x.last_seen_at
+    };
+  });
   const first500Achievers=(milestonesResult.data??[]).map((x:any)=>({userId:x.user_id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:x.class_name,starsAtMilestone:Number(x.stars_at_milestone),achievedAt:x.achieved_at}));
-  return {...Object.fromEntries(counts),totalStudents:totalResult.count??0,onlineNow:onlineResult.count??0,todayActive:todayResult.count??0,onlineStudents,first500Achievers};
+  return {...Object.fromEntries(counts),telegram_bot_users:botTotalResult.count??0,totalStudents:totalResult.count??0,
+    onlineNow:onlineResult.count??0,todayActive:todayResult.count??0,onlineStudents,first500Achievers};
 }async setStudentAccess(initData:string,userId:string,status:'blocked'|'profile_completed'){const admin=await this.access(initData,['super_admin','student_manager']);if(!userId||!['blocked','profile_completed'].includes(status))throw new BadRequestException('O‘quvchi holati noto‘g‘ri.');const {data,error}=await this.supabase.client.rpc('admin_set_student_access',{p_user_id:userId,p_admin_id:admin.id,p_status:status});if(error)throw new BadRequestException(error.message||'O‘quvchi kirish holatini yangilash amalga oshmadi.');return data;}async students(initData:string,input:{search?:string;classId?:string;offset?:number}){
   await this.access(initData,['super_admin','student_manager']);
   const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
