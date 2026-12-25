@@ -337,7 +337,7 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
           <div className="admin-live-grid">
             <section className="admin-panel-card admin-live-card">
               <div className="admin-panel-heading"><div><small>MINI APP FAOLLIGI</small><h2>Hozir platformada faol</h2></div><span className="admin-online-count"><i/>{stats?.onlineNow??0} online</span></div>
-              <div className="admin-live-kpis"><article><b>{stats?.totalStudents??'—'}</b><small>Tasdiqlangan o‘quvchilar</small></article><article><b>{stats?.todayActive??'—'}</b><small>Bugun kirganlar</small></article></div><small className="admin-live-note">Onlayn — oxirgi 5 daqiqada Mini App bilan aloqada bo‘lgan o‘quvchilar.</small>
+              <div className="admin-live-kpis"><article><b>{stats?.totalStudents??'—'}</b><small>Tasdiqlangan o‘quvchilar</small></article><article><b>{stats?.todayActive??'—'}</b><small>Bugun kirganlar</small></article></div><small className="admin-live-note">Onlayn — oxirgi 5 daqiqada Telegram bot yoki Mini App bilan aloqada bo‘lgan o‘quvchilar.</small>
               <div className="admin-online-list">{(stats?.onlineStudents??[]).map(student=><article key={student.id}><span className="admin-online-dot"/><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{student.nickname??'nickname yo‘q'} · {student.className??'Sinf yo‘q'}</small></div><time>{new Date(student.lastSeenAt).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}</time></article>)}{!stats?.onlineStudents?.length&&<p className="admin-live-empty">Hozir faol o‘quvchi ko‘rinmayapti.</p>}</div>
             </section>
             <section className="admin-panel-card admin-milestone-card">
