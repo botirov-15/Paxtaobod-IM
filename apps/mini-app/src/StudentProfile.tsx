@@ -190,6 +190,8 @@ useEffect(()=>{
     <article><span><Gamepad2 size={17}/></span><b>{profile.games.completed}</b><small>Yakunlangan o‘yin</small></article><article><span><BookOpen size={17}/></span><b>{profile.booksRead}</b><small>O‘qilgan kitob</small></article>
    </div>
    <div className="profile-follow-stats"><button type="button" onClick={()=>void loadFollows('followers')}><b>{profile.followers}</b><small>Kuzatuvchilar</small></button><button type="button" onClick={()=>void loadFollows('following')}><b>{profile.following}</b><small>Kuzatilmoqda</small></button><button type="button" onClick={()=>{setFollowTab('friends');setView('friends');}}><b>{profile.friends}</b><small>Do‘stlar</small></button></div>
+   {profile.profile.bio&&<p className="profile-bio-text">{profile.profile.bio}</p>}
+   {profile.profile.selectedBadges.length>0&&<div className="profile-selected-badges">{profile.profile.selectedBadges.map(id=>{const item=profile.achievements.find(x=>x.id===id);return item?.achievement?<span key={id}>{item.achievement.title}</span>:null;})}</div>}
    <button type="button" className="profile-stat-expand" onClick={()=>setDetails(!details)}>{details?'Statistikani yopish':'Batafsil statistikani ko‘rish'} <ChevronRight size={17} className={details?'rotate':''}/></button>
    {details&&<div className="profile-detail-card">
     <div><span>O‘quvchilar orasidagi o‘rin</span><b>#{profile.schoolRank} / {profile.totalStudents}</b></div>

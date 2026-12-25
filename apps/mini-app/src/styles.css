@@ -1595,3 +1595,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .student-news-empty b{color:#174B36;font:800 13px Manrope}
 .student-news-empty p{margin:0;color:#778074;font:500 10px/1.5 Inter}
 .student-news-empty.compact{padding:18px}
+
+.profile-bio-text{margin:0;padding:0 3px;color:#657066;font:500 11px/1.5 Inter;white-space:pre-line}
+.profile-selected-badges{display:flex;flex-wrap:wrap;gap:6px}
+.profile-selected-badges span{padding:6px 10px;border:1px solid #D8C69B;border-radius:999px;background:#F7E4BA;color:#795B1D;font:700 9px Manrope}
