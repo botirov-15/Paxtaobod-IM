@@ -27,6 +27,7 @@ export async function toggleAdminClass(classId:string,isActive:boolean){return p
 
 export interface StudentNotification{id:string;type:string;title:string;body:string|null;payload:Record<string,unknown>;created_at:string;}
 export async function getStudentNotifications(){return post<StudentNotification[]>('/api/auth/notifications',{initData:WebApp.initData});}
+export async function markAllStudentNotificationsRead(){return post<{success:true;markedCount:number}>('/api/auth/notifications/read-all',{initData:WebApp.initData});}
 export async function markStudentNotificationRead(notificationId:string){return post<{success:true;id:string}>('/api/auth/notifications/read',{initData:WebApp.initData,notificationId});}
 export type RankingPeriod='weekly'|'overall'|'class';
 export interface StudentRankEntry{userId:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;totalStars:number;weeklyStars:number;levelName:string;schoolRank:number;completedTests:number;completedGames:number;rank:number;}

@@ -1418,6 +1418,13 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const {data,error}=await this.supabase.client.from('notifications').select('id,type,title,body,payload,created_at').eq('user_id',user.id).is('read_at',null).order('created_at',{ascending:false}).limit(20);
     if(error)throw new Error('Bildirishnomalarni yuklash amalga oshmadi.');return data??[];
   }
+  async markAllStudentNotificationsRead(initData:string){
+    const user=await this.requireStudent(initData);
+    const {data,error}=await this.supabase.client.from('notifications').update({read_at:new Date().toISOString()}).eq('user_id',user.id).is('read_at',null).select('id');
+    if(error)throw new Error('Barcha bildirishnomalarni o‘qilgan deb belgilash amalga oshmadi.');
+    return {success:true,markedCount:data?.length??0};
+  }
+
   async markStudentNotificationRead(initData:string,notificationId:string){
     const user=await this.requireStudent(initData);if(!notificationId)throw new BadRequestException('Bildirishnoma tanlanmagan.');
     const {data,error}=await this.supabase.client.from('notifications').update({read_at:new Date().toISOString()}).eq('id',notificationId).eq('user_id',user.id).select('id').maybeSingle();

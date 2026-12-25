@@ -1,7 +1,7 @@
 import {useEffect,useState} from 'react';
 import {ArrowLeft,Bell,BookOpen,CalendarDays,CheckCheck,ChevronRight,Gamepad2,Heart,MessageCircle,RefreshCw,Trophy} from 'lucide-react';
 import type {SchoolNews,StudentNotification} from './lib/api';
-import {getPublishedNews,getStudentNotifications,markStudentNotificationRead,toggleStudentNewsLike} from './lib/api';
+import {getPublishedNews,getStudentNotifications,markAllStudentNotificationsRead,markStudentNotificationRead,toggleStudentNewsLike} from './lib/api';
 
 const fallbackImage='https://raw.githubusercontent.com/botirov-15/Paxtaobod-IM/main/talaba_yangiliklar_va_bildirishnomalar/images/image_1.png';
 const dateLabel=(value:string|null|undefined)=>value?new Date(value).toLocaleDateString('uz-UZ',{day:'numeric',month:'long',year:'numeric'}):'Maktab yangiligi';
@@ -36,7 +36,7 @@ export default function StudentNews({onBack}:{onBack:()=>void}){
  }
  async function markAll(){
   setReadBusy('all');
-  try{await Promise.all(notifications.map(item=>markStudentNotificationRead(item.id)));setNotifications([]);}
+  try{await markAllStudentNotificationsRead();setNotifications([]);}
   catch(e){setError(e instanceof Error?e.message:'Barcha bildirishnomalarni belgilash amalga oshmadi.');}
   finally{setReadBusy('');}
  }
