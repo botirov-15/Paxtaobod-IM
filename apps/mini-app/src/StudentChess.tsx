@@ -44,8 +44,8 @@ function chooseAiMove(game:Chess,difficulty:GameDifficulty):MoveData|null{
  return pool[Math.floor(Math.random()*pool.length)]?.move??moves[0];
 }
 
-export default function StudentChess({difficulty,onFinish}:{difficulty:GameDifficulty;onFinish:(pgn:string)=>Promise<void>}){
- const gameRef=useRef<Chess>(new Chess());
+export default function StudentChess({difficulty,startFen,onFinish}:{difficulty:GameDifficulty;startFen?:string;onFinish:(pgn:string)=>Promise<void>}){
+ const gameRef=useRef<Chess>(new Chess(startFen));
  const aiTimer=useRef<number|undefined>(undefined);
  const [fen,setFen]=useState(gameRef.current.fen());
  const [selected,setSelected]=useState<Square|null>(null);
