@@ -548,6 +548,46 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     return auth.user;
   }
 
+  async studentRanking(initData:string,period:'weekly'|'overall'|'class'='weekly') {
+    const user=await this.requireStudent(initData);
+    if(!['weekly','overall','class'].includes(period))throw new BadRequestException('Reyting turi noto‘g‘ri.');
+    const weekStart=new Date();
+    weekStart.setHours(0,0,0,0);
+    weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
+    const [rankingResult,usersResult,weeklyResult]=await Promise.all([
+      this.supabase.client.rpc('get_student_rankings'),
+      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id').eq('registration_status','profile_completed').limit(5000),
+      this.supabase.client.from('star_transactions').select('user_id,amount').gte('created_at',weekStart.toISOString()).limit(50000),
+    ]);
+    if(rankingResult.error||usersResult.error||weeklyResult.error)throw new Error('Maktab reytingini yuklash amalga oshmadi.');
+    const rankRows=rankingResult.data??[];
+    const rankMap=new Map(rankRows.map((row:any)=>[row.user_id,row]));
+    const classIds=[...new Set((usersResult.data??[]).map((row:any)=>row.class_id).filter(Boolean))];
+    const classResult=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
+    if(classResult.error)throw new Error('Reyting uchun sinf ma’lumotlari yuklanmadi.');
+    const classMap=new Map((classResult.data??[]).map((row:any)=>[row.id,row.name]));
+    const weeklyTotals=new Map<string,number>();
+    for(const row of weeklyResult.data??[])weeklyTotals.set(row.user_id,(weeklyTotals.get(row.user_id)??0)+Number(row.amount??0));
+    let entries=(usersResult.data??[]).filter((row:any)=>rankMap.has(row.id)).map((row:any)=>{
+      const rank:any=rankMap.get(row.id);
+      return {userId:row.id,firstName:row.first_name,lastName:row.last_name,nickname:row.nickname,className:classMap.get(row.class_id)??null,classId:row.class_id,totalStars:Number(rank.total_stars??0),weeklyStars:weeklyTotals.get(row.id)??0,levelName:rank.level_name??'Boshlovchi',schoolRank:Number(rank.school_rank??0),completedTests:Number(rank.completed_tests??0),completedGames:Number(rank.completed_games??0),rank:Number(rank.school_rank??0)};
+    });
+    if(period==='class')entries=entries.filter((entry:any)=>entry.classId===user.classId);
+    if(period==='weekly')entries.sort((a:any,b:any)=>b.weeklyStars-a.weeklyStars||b.totalStars-a.totalStars||String(a.nickname??'').localeCompare(String(b.nickname??'')));
+    else entries.sort((a:any,b:any)=>b.totalStars-a.totalStars||String(a.nickname??'').localeCompare(String(b.nickname??'')));
+    if(period!=='overall'){
+      let previous:number|null=null,currentRank=0;
+      entries=entries.map((entry:any,index:number)=>{
+        const value=period==='weekly'?entry.weeklyStars:entry.totalStars;
+        if(previous===null||value!==previous)currentRank=index+1;
+        previous=value;
+        return {...entry,rank:currentRank};
+      });
+    } else entries=entries.map((entry:any)=>({...entry,rank:entry.schoolRank}));
+    const me=entries.find((entry:any)=>entry.userId===user.id)??null;
+    return {period,className:classMap.get(user.classId)??null,weekStartsAt:weekStart.toISOString(),entries:entries.slice(0,100),me};
+  }
+
   async studentProfile(initData:string) {
     const user=await this.requireStudent(initData);
     const userId=user.id;
