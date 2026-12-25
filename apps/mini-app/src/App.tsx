@@ -12,17 +12,12 @@ const navTabs=tabs;const currentNews=news[newsIndex]??news[0];const currentNewsM
 </section>
 <section className="stitch-stats" aria-label="O‘quvchi statistikasi" aria-live="polite">
   <article><div className="stat-icon gold"><Star size={19}/></div><b>{homeSummaryStatus==='loading'?'…':homeSummaryStatus==='error'?'—':homeSummary?.stars??0}</b><small>Yig‘ilgan yulduzlar</small></article>
-  <article><div className="stat-icon"><Brain size={19}/></div><b>{homeSummaryStatus==='loading'?'…':homeSummaryStatus==='error'?'—':homeSummary?.completedTests??0}</b><small>Yakunlangan testlar</small></article>
-
+  <article><div className="stat-icon"><GraduationCap size={19}/></div><b>{homeSummaryStatus==='loading'?'…':homeSummaryStatus==='error'?'—':homeSummary?.levelName??'Boshlovchi'}</b><small>Hozirgi daraja</small></article>
+  <article><div className="stat-icon amber"><Trophy size={19}/></div><b>{homeSummaryStatus==='loading'?'…':homeSummaryStatus==='error'?'—':homeSummary?.weeklyRank?'#'+homeSummary.weeklyRank:'—'}</b><small>Haftalik o‘rin</small></article>
 </section>
-<button type="button" className="home-ranking-card" onClick={()=>go('profile')} aria-label="Maktab reytingi va shaxsiy natijalarni ochish">
-  <span className="home-ranking-icon"><Trophy size={24}/></span>
-  <span className="home-ranking-copy"><small>O‘Z NATIJANGIZNI KO‘RING</small><b>Maktab reytingi</b><em>{homeSummaryStatus==='loading'?'Reyting yuklanmoqda…':homeSummary?.weeklyRank?('Haftalik reytingda #'+homeSummary.weeklyRank+' o‘rindasiz'):'O‘rningiz va yutuqlaringizni ko‘ring'}</em></span>
-  <span className="home-ranking-arrow"><ChevronRight size={20}/></span>
-</button>
 {homeSummaryStatus==='error'&&<div className="home-data-error" role="alert"><span>{homeSummaryError||'Statistikalar yuklanmadi.'}</span><button onClick={refreshHomeSummary}>Qayta urinish</button></div>}
 <section className="stitch-section">
-  <div className="stitch-section-heading"><h2>Asosiy bo‘limlar</h2><button onClick={()=>go('tests')}>Bilimni sinash <ChevronRight size={15}/></button></div>
+  <div className="stitch-section-heading"><h2>Asosiy bo‘limlar</h2><button onClick={()=>go('profile')}>Reyting <ChevronRight size={15}/></button></div>
   <div className="stitch-feature-list">
     <button className="stitch-feature stitch-feature-zakovat" onClick={()=>go('zakovat')}>
       <span className="stitch-feature-icon"><Trophy size={27}/></span>
@@ -35,10 +30,6 @@ const navTabs=tabs;const currentNews=news[newsIndex]??news[0];const currentNewsM
     <button className="stitch-feature" onClick={()=>go('books')}>
       <img src="https://raw.githubusercontent.com/botirov-15/Paxtaobod-IM/main/talaba_bosh_sahifa/images/image_4.png" alt="Raqamli kutubxona"/>
       <span><b>Kitoblar</b><small>Darsliklar, badiiy asarlar va mutolaa</small></span><ChevronRight/>
-    </button>
-    <button className="stitch-feature" onClick={()=>go('tests')}>
-      <span className="stitch-feature-icon"><Brain size={27}/></span>
-      <span><b>Testlar</b><small>Fanlar bo‘yicha bilimingizni sinang</small></span><ChevronRight/>
     </button>
   </div>
 </section>
