@@ -917,14 +917,15 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     tashkentNow.setUTCDate(tashkentNow.getUTCDate()-daysSinceMonday);
     tashkentNow.setUTCHours(0,0,0,0);
     const weekStart=new Date(tashkentNow.getTime()-5*60*60*1000).toISOString();
-    const [starsResult,testsResult,studentsResult,adminsResult,weekStarsResult]=await Promise.all([
+    const [starsResult,testsResult,studentsResult,adminsResult,weekStarsResult,levelsResult]=await Promise.all([
       this.supabase.client.from('star_transactions').select('amount').eq('user_id',userId).limit(10000),
       this.supabase.client.from('test_attempts').select('id',{count:'exact',head:true}).eq('user_id',userId).not('finished_at','is',null),
       this.supabase.client.from('app_users').select('id').eq('registration_status','profile_completed').limit(5000),
       this.supabase.client.from('admin_accounts').select('user_id').eq('status','active').limit(1000),
       this.supabase.client.from('star_transactions').select('user_id,amount').gte('created_at',weekStart).limit(10000),
+      this.supabase.client.from('levels').select('name,required_stars,sort_order').eq('is_active',true).order('sort_order'),
     ]);
-    if(starsResult.error||testsResult.error||studentsResult.error||adminsResult.error||weekStarsResult.error)
+    if(starsResult.error||testsResult.error||studentsResult.error||adminsResult.error||weekStarsResult.error||levelsResult.error)
       throw new Error('Bosh sahifa statistikalarini yuklash amalga oshmadi.');
     const totalStars=(starsResult.data??[]).reduce((sum,row)=>sum+Number(row.amount||0),0);
     const adminIds=new Set((adminsResult.data??[]).map(row=>row.user_id));
@@ -938,7 +939,9 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const ranked=[...weeklyScores.entries()].filter(([,score])=>score>0)
       .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
     const rankIndex=ranked.findIndex(([id])=>id===userId);
-    return {stars:totalStars,completedTests:testsResult.count??0,weeklyRank:rankIndex>=0?rankIndex+1:null,weeklyParticipants:ranked.length};
+    const levels=levelsResult.data??[];
+    const currentLevel=[...levels].reverse().find((level:any)=>totalStars>=Number(level.required_stars))??levels[0]??{name:'Boshlovchi'};
+    return {stars:totalStars,levelName:currentLevel.name,completedTests:testsResult.count??0,weeklyRank:rankIndex>=0?rankIndex+1:null,weeklyParticipants:ranked.length};
   }
 
   async listPublishedNews() {
