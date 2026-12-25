@@ -20,21 +20,7 @@ jobs:
           node-version: 22
       - name: Install dependencies without lifecycle scripts
         run: npm install --ignore-scripts
-      - name: Report npm audit findings
+      - name: Audit dependencies and fail on vulnerabilities
         run: |
-          npm audit --json > npm-audit.json || true
-          node - <<'NODE'
-          const audit = require('./npm-audit.json');
-          const meta = audit.metadata?.vulnerabilities ?? {};
-          console.log('AUDIT_TOTALS', JSON.stringify(meta));
-          for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
-            console.log('AUDIT_PACKAGE', JSON.stringify({
-              name,
-              severity: item.severity,
-              isDirect: item.isDirect,
-              range: item.range,
-              via: item.via,
-              fixAvailable: item.fixAvailable
-            }));
-          }
-          NODE
+          npm audit --json > .npm-audit.json || true
+          node scripts/print-audit.cjs
