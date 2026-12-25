@@ -1,4 +1,39 @@
 
+/* Stitch parity: administrator overview dashboard */
+.admin-kpi-grid-stitch{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.admin-kpi-grid-stitch .admin-kpi{min-height:116px;padding:17px;border-radius:19px;display:grid;grid-template-columns:32px 1fr;column-gap:10px;align-content:start}
+.admin-kpi-grid-stitch .admin-kpi>span{grid-row:1/3;width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:#E7EBDD;color:#174B36}
+.admin-kpi-grid-stitch .admin-kpi>b{font:800 29px/1.05 Manrope;color:#263B30}
+.admin-kpi-grid-stitch .admin-kpi>small{margin-top:5px;color:#405047;font:600 11px Inter}
+.admin-kpi-grid-stitch .admin-kpi>em{grid-column:1/-1;margin-top:10px;color:#68746A;font:400 10px Inter;font-style:normal}
+.admin-kpi-grid-stitch .admin-kpi.featured{background:#174B36;border-color:#174B36}
+.admin-kpi-grid-stitch .admin-kpi.featured>span{background:#ffffff1c;color:#C6FDDF}
+.admin-kpi-grid-stitch .admin-kpi.featured>b,.admin-kpi-grid-stitch .admin-kpi.featured>small{color:#fff}
+.admin-kpi-grid-stitch .admin-kpi.featured>em{color:#DDE9DF}
+.admin-overview-grid-stitch{grid-template-columns:minmax(0,1.65fr) minmax(260px,.85fr);gap:16px;margin-bottom:16px}
+.admin-weekly-card{min-height:280px}
+.admin-weekly-card .admin-panel-heading p{margin:5px 0 0;color:#68746A;font:400 11px Inter}
+.admin-weekly-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:12px;height:175px;margin-top:17px;padding:0 8px 0;border-bottom:1px solid #C7D0C4}
+.admin-weekly-day{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:end;gap:6px;min-width:0}
+.admin-weekly-day>b{color:#53644F;font:700 10px Inter}
+.admin-weekly-bar-track{display:flex;align-items:end;justify-content:center;width:100%;height:125px}
+.admin-weekly-bar-track>i{display:block;width:min(38px,70%);min-height:5px;border-radius:11px 11px 0 0;background:#E7EBDD;border:1px solid #D8C69B;border-bottom:0}
+.admin-weekly-day:nth-child(3n) .admin-weekly-bar-track>i{background:#174B36;border-color:#174B36}
+.admin-weekly-day>small{color:#59675e;font:600 10px Inter}
+.admin-top-classes{min-height:280px}
+.admin-top-classes>article{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:7px;padding:13px 2px;border-bottom:1px solid #E4E6DC}
+.admin-top-classes>article>span{color:#7B5900;font:700 13px Manrope}
+.admin-top-classes>article>b{color:#263B30;font:700 12px Manrope}
+.admin-top-classes>article>strong{color:#7B5900;font:700 11px Inter}
+.admin-top-classes>article>small{grid-column:2/-1;color:#758076;font:400 9px Inter}
+.admin-recent-card{margin-bottom:16px}
+.admin-recent-card .admin-panel-heading{margin-bottom:12px}
+.admin-overview-bottom{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.admin-overview-bottom>.admin-panel-card{min-width:0}
+.admin-overview-bottom .admin-online-list{max-height:260px;overflow:auto}
+@media(max-width:1050px){.admin-kpi-grid-stitch{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-overview-grid-stitch{grid-template-columns:1fr}}
+@media(max-width:680px){.admin-kpi-grid-stitch{gap:9px}.admin-kpi-grid-stitch .admin-kpi{min-height:100px;padding:12px}.admin-kpi-grid-stitch .admin-kpi>b{font-size:24px}.admin-overview-bottom{grid-template-columns:1fr}.admin-weekly-chart{gap:5px;padding:0 2px}.admin-weekly-day>small{font-size:9px}}
+
 /* Stitch parity: student library */
 .library-screen-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px}
 .library-screen-heading h1{margin:0;color:#263B30;font:800 25px/1.2 Manrope}
