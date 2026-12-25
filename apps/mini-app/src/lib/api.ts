@@ -28,7 +28,7 @@ export async function toggleAdminClass(classId:string,isActive:boolean){return p
 export interface StudentNotification{id:string;type:string;title:string;body:string|null;payload:Record<string,unknown>;created_at:string;}
 export async function getStudentNotifications(){return post<StudentNotification[]>('/api/auth/notifications',{initData:WebApp.initData});}
 export async function markStudentNotificationRead(notificationId:string){return post<{success:true;id:string}>('/api/auth/notifications/read',{initData:WebApp.initData,notificationId});}
-export interface HomeSummary{stars:number;completedTests:number;weeklyRank:number|null;weeklyParticipants:number;}
+export interface HomeSummary{stars:number;levelName:string;completedTests:number;weeklyRank:number|null;weeklyParticipants:number;}
 export async function getHomeSummary(){return post<HomeSummary>('/api/auth/home-summary',{initData:WebApp.initData});}
 export interface NewsMediaItem{path:string;url:string;kind:'image'|'video'|'audio';mime_type:string;file_name:string;}export interface SchoolNews{id:string;title:string;body:string;image_paths?:string[];media_items?:NewsMediaItem[];published_at:string|null;visible_at?:string|null;visibility_delay_hours?:number;status?:'draft'|'published';created_at?:string;likesCount?:number;likedByMe?:boolean;}
 export async function getPublishedNews(){return post<SchoolNews[]>('/api/auth/news/feed',{initData:WebApp.initData});}export async function toggleStudentNewsLike(newsId:string){return post<{newsId:string;liked:boolean;likesCount:number}>('/api/auth/news/like',{initData:WebApp.initData,newsId});}
