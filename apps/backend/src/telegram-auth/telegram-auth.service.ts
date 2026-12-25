@@ -254,7 +254,9 @@ export class TelegramAuthService {
         .from('school-books').createSignedUrl(book.pdf_path,3600);
       const progress:any=progressMap.get(book.id);
       return {id:book.id,title:book.title,author:book.author,description:book.description,
-        coverPath:book.cover_path,subject:book.subjects,pdfUrl:signedError?null:signed?.signedUrl??null,
+        coverPath:book.cover_path,
+        coverUrl:book.cover_path?this.supabase.client.storage.from('book-covers').getPublicUrl(book.cover_path).data.publicUrl:null,
+        subject:book.subjects,pdfUrl:signedError?null:signed?.signedUrl??null,
         readingRewardStars:Number((book as any).reading_reward_stars??5),readingStatus:progress?.status??null,readingStartedAt:progress?.started_at??null};
     }));
     return result;
