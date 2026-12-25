@@ -1556,3 +1556,42 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .profile-save-button:disabled{opacity:.55}
 
 .zakovat-online-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 4px;vertical-align:middle}.zakovat-online-dot.online{background:#2F9D68;box-shadow:0 0 0 3px #2f9d681f}.zakovat-online-dot.offline{background:#B8B9AE}.zakovat-online-text{color:#258657;font-weight:700}.zakovat-offline-text{color:#8A8C7D}
+
+.stitch-news-all{display:flex;align-items:center;gap:3px;border:0;background:transparent;color:#174B36;font:700 10px Manrope}
+.student-news-page{display:grid;gap:14px;padding-bottom:24px}
+.student-news-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.student-news-header h1{margin:0;color:#174B36;font:800 21px Manrope}
+.student-news-header button{display:flex;align-items:center;gap:5px;min-height:34px;padding:0 8px;border:0;background:transparent;color:#174B36;font:700 10px Manrope}
+.student-news-list{display:grid;gap:13px}
+.student-news-card{overflow:hidden;border:1px solid #D8C69B;border-radius:19px;background:#fff;box-shadow:0 3px 12px #174b3608}
+.student-news-image{width:100%;height:190px;display:block;object-fit:cover;background:#E8E4D8}
+.student-news-audio{height:110px;display:flex;align-items:center;justify-content:center;gap:12px;background:#E7EBDD;color:#174B36}
+.student-news-audio audio{max-width:75%}
+.student-news-copy{padding:13px 15px}
+.student-news-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.student-news-meta span{padding:4px 8px;border-radius:999px;background:#E7EBDD;color:#174B36;font:700 9px Manrope}
+.student-news-meta time,.student-notification-card time{color:#8A8C7D;font:500 9px Inter}
+.student-news-copy h2{margin:0 0 7px;color:#263B30;font:800 16px/1.3 Manrope}
+.student-news-copy p{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin:0;color:#657066;font:500 11px/1.55 Inter;white-space:pre-line}
+.student-news-copy p.expanded{display:block;overflow:visible}
+.student-news-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:11px;padding-top:9px;border-top:1px solid #E6E0D2}
+.student-news-like,.student-news-more{display:flex;align-items:center;gap:6px;border:0;background:transparent;color:#174B36;font:700 10px Manrope}
+.student-news-like{padding:5px 9px;border-radius:999px;background:#F8E7E1;color:#9D4B3E}
+.student-news-like.liked{background:#F5D7CE}
+.student-notifications{display:grid;gap:10px}
+.student-notifications-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.student-notifications-heading h2{margin:0;color:#174B36;font:800 16px Manrope}
+.student-notifications-heading small{color:#8A8C7D;font:500 9px Inter}
+.student-notifications-heading button{display:flex;align-items:center;gap:5px;border:0;background:transparent;color:#174B36;font:700 9px Manrope}
+.student-notifications-heading button:disabled{opacity:.45}
+.student-notification-card{display:flex;align-items:flex-start;gap:10px;padding:13px;border:1px solid #D8C69B;border-left:4px solid #174B36;border-radius:15px;background:#fff;cursor:pointer}
+.student-notification-icon{width:34px;height:34px;display:grid;place-items:center;flex:0 0 auto;border-radius:50%;background:#F7E4BA;color:#795B1D}
+.student-notification-icon.chat,.student-notification-icon.message{background:#E7EBDD;color:#174B36}
+.student-notification-card>div{min-width:0;flex:1}
+.student-notification-card b{display:block;color:#263B30;font:700 11px Manrope}
+.student-notification-card p{margin:4px 0;color:#657066;font:500 10px/1.45 Inter}
+.student-notification-dot{width:7px;height:7px;margin-top:5px;border-radius:50%;background:#174B36;flex:0 0 auto}
+.student-news-empty{display:grid;justify-items:center;gap:8px;padding:26px 18px;border:1px solid #D8C69B;border-radius:16px;background:#fff;color:#8A8C7D;text-align:center}
+.student-news-empty b{color:#174B36;font:800 13px Manrope}
+.student-news-empty p{margin:0;color:#778074;font:500 10px/1.5 Inter}
+.student-news-empty.compact{padding:18px}
