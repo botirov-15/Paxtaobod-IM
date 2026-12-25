@@ -61,7 +61,7 @@ import {BadRequestException,ForbiddenException,Injectable,NotFoundException} fro
     const key=date.toISOString().slice(0,10);
     return {date:key,label:date.toLocaleDateString('uz-UZ',{timeZone:'Asia/Tashkent',weekday:'short'}),count:0};
   });
-  const dayMap=new Map(weeklyActivity.map((x:any)=>[x.date,x]));
+  const dayMap=new Map<string,any>(weeklyActivity.map((x:any)=>[x.date,x] as [string,any]));
   for(const event of eventRows){
     const localDate=new Date(new Date(event.at).getTime()+5*60*60*1000).toISOString().slice(0,10);
     const day:any=dayMap.get(localDate);if(day)day.count++;
