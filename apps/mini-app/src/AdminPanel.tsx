@@ -7,7 +7,7 @@ import type { AdminOverview, AdminStudent, AdminClass, AdminRegistrationRequest,
 import {
   Activity, BookOpen, ChartNoAxesCombined, CheckCircle2, ChevronRight,
   ClipboardList, FileImage, Gamepad2, GraduationCap, LayoutDashboard, LoaderCircle,
-  Newspaper, Plus, RefreshCw, Search, Settings2, ShieldCheck, Users, LogOut, UserRound, Award, Star,
+  Plus, RefreshCw, Search, Settings2, ShieldCheck, Users, LogOut, UserRound, Award, Star,
   XCircle, Headset
 } from 'lucide-react';
 import {
