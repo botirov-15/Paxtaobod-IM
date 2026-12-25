@@ -307,16 +307,22 @@ export class TelegramAuthService {
     if(!tests?.length)return [];
 
     const ids=tests.map(test=>test.id);
-    const {data:questionRows,error:questionError}=await this.supabase.client
-      .from('test_questions').select('test_id').in('test_id',ids);
+    const [{data:questionRows,error:questionError},{data:studentClass,error:classError}]=await Promise.all([
+      this.supabase.client.from('test_questions').select('test_id').in('test_id',ids),
+      this.supabase.client.from('classes').select('name').eq('id',auth.user.classId).maybeSingle(),
+    ]);
     if(questionError) {
       console.error('Published test question counts failed:',{code:questionError.code,message:questionError.message});
       throw new Error('Test savollari sonini aniqlash amalga oshmadi.');
     }
+    if(classError) {
+      console.error('Student test class lookup failed:',{code:classError.code,message:classError.message});
+      throw new Error('O‘quvchi sinfi ma’lumotini aniqlash amalga oshmadi.');
+    }
     const counts=new Map<string,number>();
     for(const row of questionRows??[])counts.set(row.test_id,(counts.get(row.test_id)??0)+1);
     return tests
-      .map(test=>({...test,question_count:counts.get(test.id)??0}))
+      .map(test=>({...test,question_count:counts.get(test.id)??0,class_name:studentClass?.name??null}))
       .filter(test=>test.question_count>0);
   }
   async startTest(initData:string,testId:string) {
