@@ -3,12 +3,13 @@ import {Chess,type Square} from 'chess.js';
 import {Bot,CheckCircle2,Clock3,LoaderCircle,Trophy} from 'lucide-react';
 import type {GameDifficulty} from './lib/api';
 
-type MoveData={from:Square;to:Square;promotion?:'q'|'r'|'b'|'n';captured?:string;color:'w'|'b';san:string};
+type MoveInput={from:Square;to:Square;promotion?:'q'|'r'|'b'|'n'};
+type MoveData=MoveInput&{captured?:string;color:'w'|'b';san:string};
 const glyph:Record<string,string>={wp:'♙',wn:'♘',wb:'♗',wr:'♖',wq:'♕',wk:'♔',bp:'♟',bn:'♞',bb:'♝',br:'♜',bq:'♛',bk:'♚'};
 const values:Record<string,number>={p:100,n:320,b:330,r:500,q:900,k:20000};
 const formatTime=(seconds:number)=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
 
-function applyMove(game:Chess,move:MoveData){game.move({from:move.from,to:move.to,...(move.promotion?{promotion:move.promotion}:{})});}
+function applyMove(game:Chess,move:MoveInput){game.move({from:move.from,to:move.to,...(move.promotion?{promotion:move.promotion}:{})});}
 function evaluate(game:Chess){
  if(game.isCheckmate())return game.turn()==='w'?100000:-100000;
  if(game.isDraw())return 0;
