@@ -820,6 +820,20 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       ]);
       if(teamMember.error||!teamMember.data||team.error||team.data?.status!=='approved')throw new ForbiddenException('Faqat tasdiqlangan jamoa a’zolari media yubora oladi.');
     }
+    else if(room.data.room_type==='direct'){
+      const {data:members,error:membersError}=await this.supabase.client.from('chat_members').select('user_id').eq('room_id',roomId);
+      if(membersError||!members||members.length!==2)throw new ForbiddenException('Shaxsiy chat tarkibi noto‘g‘ri.');
+      const otherId=members.find((x:any)=>x.user_id!==user.id)?.user_id;
+      if(!otherId)throw new ForbiddenException('Chat ishtirokchisi topilmadi.');
+      const [friend,blocked]=await Promise.all([
+        this.supabase.client.from('friend_requests').select('id').eq('status','accepted')
+          .or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+otherId+'),and(sender_id.eq.'+otherId+',receiver_id.eq.'+user.id+')').maybeSingle(),
+        this.supabase.client.from('user_blocks').select('blocker_id')
+          .or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')').maybeSingle(),
+      ]);
+      if(friend.error||!friend.data||blocked.error||blocked.data)
+        throw new ForbiddenException('Bu foydalanuvchi bilan media almashish cheklangan.');
+    }
     const ext=mimeType==='image/jpeg'?'jpg':mimeType==='image/png'?'png':mimeType==='image/webp'?'webp':mimeType==='audio/ogg'?'ogg':mimeType==='audio/mpeg'?'mp3':mimeType==='application/pdf'?'pdf':mimeType==='text/plain'?'txt':mimeType==='application/vnd.openxmlformats-officedocument.wordprocessingml.document'?'docx':mimeType==='application/msword'?'doc':'webm';
     const path=user.id+'/'+roomId+'/'+randomUUID()+'.'+ext;
     const uploaded=await this.supabase.client.storage.from('chat-media').upload(path,bytes,{contentType:mimeType,upsert:false});
