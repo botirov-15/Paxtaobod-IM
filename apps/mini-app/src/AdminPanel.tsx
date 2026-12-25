@@ -277,7 +277,7 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
 
   const statCards = [
     { key: 'app_users', label: 'Mini App hisoblari', icon: Users },
-    { key: 'telegram_bot_users', label: 'Telegram bot foydalanuvchilari', icon: MessageCircle },
+    { key: 'telegram_bot_users', label: 'Telegram bot foydalanuvchilari', icon: Users },
     { key: 'classes', label: 'Sinflar', icon: GraduationCap },
     { key: 'books', label: 'Kitoblar', icon: BookOpen },
     { key: 'tests', label: 'Testlar', icon: Brain },
