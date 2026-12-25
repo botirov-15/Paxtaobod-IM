@@ -80,10 +80,10 @@ export async function createAdminBook(input:{title:string;author:string;descript
 export async function publishAdminBook(bookId:string,published:boolean){return post<{success:true;book:AdminBook}>('/api/admin/books/publish',{initData:WebApp.initData,bookId,published});}
 
 export interface StudentGame{id:string;code:string;title:string;description:string|null;iconPath:string|null;rewardStars:number;difficultyRewards:{easy:number;medium:number;hard:number};}
-export interface GameChallenge{type:'quiz'|'math'|'sudoku'|'word_search'|'board_puzzle';instructions:string;questions?:{id:string;question:string;options:string[]}[];puzzle?:number[][];grid?:string[][];words?:string[];board?:string[][];prompt?:string;}
+export interface GameChallenge{type:'quiz'|'math'|'sudoku'|'word_search'|'board_puzzle'|'chess';instructions:string;startFen?:string;questions?:{id:string;question:string;options:string[]}[];puzzle?:number[][];grid?:string[][];words?:string[];board?:string[][];prompt?:string;}
 export type GameDifficulty='easy'|'medium'|'hard';
 export interface GameStart{sessionId:string;game:{id:string;code:string;title:string};difficulty:GameDifficulty;rewardStars:number;challenge:GameChallenge;}
-export interface GameResult{sessionId:string;score:number;correctCount:number;totalCount:number;rewardStars:number;alreadyCompleted:boolean;review?:{answers?:{questionId:string;selectedOptionIndex:number|null;correctOptionIndex:number;isCorrect:boolean;explanation:string}[];solution?:number[][];correctCells?:number;words?:string[];foundWords?:string[];correctSquare?:string;selectedSquare?:string;};}
+export interface GameResult{sessionId:string;score:number;correctCount:number;totalCount:number;rewardStars:number;alreadyCompleted:boolean;review?:{answers?:{questionId:string;selectedOptionIndex:number|null;correctOptionIndex:number;isCorrect:boolean;explanation:string}[];solution?:number[][];correctCells?:number;words?:string[];foundWords?:string[];correctSquare?:string;selectedSquare?:string;outcome?:'win'|'draw'|'loss';moves?:string[];};}
 export async function getStudentGames(){return post<StudentGame[]>('/api/auth/games',{initData:WebApp.initData});}
 export async function startStudentGame(gameId:string,difficulty:GameDifficulty='medium'){return post<GameStart>('/api/auth/games/start',{initData:WebApp.initData,gameId,difficulty});}
 export async function finishStudentGame(sessionId:string,submission:Record<string,unknown>){return post<GameResult>('/api/auth/games/finish',{initData:WebApp.initData,sessionId,submission});}

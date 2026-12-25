@@ -1442,3 +1442,27 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @keyframes homeRankingFloat{0%,100%{box-shadow:0 5px 18px rgba(23,75,54,.08)}50%{box-shadow:0 8px 25px rgba(23,75,54,.15)}}
 @keyframes homeRankingShine{0%,58%{left:-45%}100%{left:125%}}
 @media(prefers-reduced-motion:reduce){.home-ranking-card,.home-ranking-card::before{animation:none}}
+
+/* Stitch-aligned interactive chess match */
+.chess-match{display:grid;gap:14px;padding:0 0 12px}
+.chess-opponent-card,.chess-player-card{display:flex;align-items:center;gap:10px;padding:11px 13px;border:1px solid #D8C69B;border-radius:16px;background:#fff;min-width:0}
+.chess-ai-avatar{width:36px;height:36px;display:grid;place-items:center;flex:0 0 auto;border-radius:12px;background:#E7EBDD;color:#174B36}
+.chess-opponent-copy,.chess-player-copy{min-width:0;flex:1}
+.chess-opponent-copy b,.chess-player-copy b{display:block;color:#263B30;font:700 12px Manrope}
+.chess-opponent-copy small,.chess-player-copy small{display:block;color:#657066;font:500 10px/1.4 Inter;overflow-wrap:anywhere}
+.chess-clock{margin-left:auto;flex:0 0 auto;padding:6px 10px;border-radius:10px;background:#E7EBDD;color:#174B36;font:800 14px Manrope;font-variant-numeric:tabular-nums}
+.chess-board-shell{width:min(100%,430px);margin:4px auto;padding:5px;border:2px solid #D8C69B;border-radius:18px;background:#fff;box-shadow:0 4px 14px #174b360c}
+.chess-board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));overflow:hidden;border-radius:10px;aspect-ratio:1}
+.chess-row{display:contents}
+.chess-square{position:relative;min-width:0;aspect-ratio:1;display:grid;place-items:center;border:0;border-radius:0;padding:0;font:clamp(24px,7.1vw,42px)/1 "DejaVu Sans",serif;touch-action:manipulation}
+.chess-square.light{background:#F4F1E7;color:#174B36}
+.chess-square.dark{background:#174B36;color:#F8F4E9}
+.chess-square.selected{box-shadow:inset 0 0 0 3px #D6A746;background:#E9D69E;color:#174B36}
+.chess-square.target:after{content:"";position:absolute;width:24%;height:24%;border-radius:50%;background:#D6A746aa}
+.chess-square.capture-target:after{width:76%;height:76%;border:3px solid #D6A746;background:transparent}
+.chess-square:focus-visible{outline:3px solid #C18D27;outline-offset:-3px;z-index:1}
+.chess-status{margin:0;text-align:center;color:#657066;font:600 11px/1.5 Inter}
+.chess-move-history{padding:10px 12px;border:1px solid #E6E0D2;border-radius:12px;background:#fff;color:#657066;font:500 10px/1.6 Inter;overflow-wrap:anywhere}
+.chess-save-result{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;background:#174B36;color:#F8F4E9;font:700 12px Manrope}
+.chess-save-result:disabled{opacity:.55}
+@media(min-width:600px){.chess-match{max-width:560px;margin:0 auto}.chess-board-shell{width:min(100%,430px)}}

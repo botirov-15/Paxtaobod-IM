@@ -1,6 +1,7 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,HttpException,HttpStatus,UnauthorizedException} from '@nestjs/common';
 import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 import {SupabaseService} from '../supabase/supabase.service';
+import {Chess} from 'chess.js';
 
 type TgUser={id:number;username?:string;language_code?:string};
 
@@ -415,7 +416,12 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const seed=auth.user.id+':'+game.code+':'+dayKey+':'+level;
     const challenge:Record<string,any>={type:config.type,instructions:config.instructions??''};
     const answerKey:Record<string,any>={};
-    if(config.type==='quiz'||config.type==='math') {
+    if(game.code==='chess') {
+      challenge.type='chess';
+      challenge.instructions='Oq donalar sizniki. Paxtaobod AI bilan navbatma-navbat yuring. Donani tanlab, yurmoqchi bo‘lgan katakni bosing.';
+      challenge.startFen=new Chess().fen();
+      answerKey.mode='chess';
+    } else if(config.type==='quiz'||config.type==='math') {
       const questions=Array.isArray(config.questions)?config.questions:[];
       if(questions.length<5) throw new BadRequestException('Bu o‘yin savollari hali tayyor emas.');
       const ordered=dailyShuffle(questions,seed);
@@ -462,8 +468,20 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const stored=session.result as Record<string,any>,challenge=stored.challenge as Record<string,any>,key=stored.answerKey as Record<string,any>;
     const {data:game,error:gameError}=await this.supabase.client.from('games').select('code,reward_config').eq('id',session.game_id).maybeSingle();
     if(gameError||!game) throw new NotFoundException('O‘yin topilmadi.');
-    let correct=0,total=1;const review:Record<string,any>={};
-    if(challenge.type==='quiz'||challenge.type==='math'){
+    let correct=0,total=1,scoreOverride:number|null=null;const review:Record<string,any>={};
+    if(challenge.type==='chess') {
+      const pgn=typeof submission.pgn==='string'?submission.pgn:'';
+      if(!pgn||pgn.length>12000)throw new BadRequestException('Shaxmat partiyasi ma’lumoti noto‘g‘ri.');
+      const replay=new Chess();
+      try { replay.loadPgn(pgn); } catch { throw new BadRequestException('Shaxmat yurishlari qoidaga mos emas.'); }
+      if(!replay.isGameOver())throw new BadRequestException('Partiya hali yakunlanmagan.');
+      const won=replay.isCheckmate()&&replay.turn()==='b';
+      const draw=replay.isDraw();
+      scoreOverride=won?100:draw?50:0;
+      correct=won?1:0;total=1;
+      review.outcome=won?'win':draw?'draw':'loss';
+      review.moves=replay.history();
+    } else if(challenge.type==='quiz'||challenge.type==='math'){
       const questions=challenge.questions as {id:string;question:string;options:string[]}[],answers=Array.isArray(submission.answers)?submission.answers:[];
       if(answers.length>questions.length) throw new BadRequestException('Javoblar soni ortiqcha.');
       const selected=new Map<string,number>();
@@ -508,7 +526,7 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       if(!/^[a-h][1-8]$/.test(chosen))throw new BadRequestException('Doskadagi katak noto‘g‘ri.');
       correct=chosen===key.answer?1:0;total=1;review.correctSquare=key.answer;review.selectedSquare=chosen;
     } else throw new BadRequestException('O‘yin natijasi turi noto‘g‘ri.');
-    const difficulty=['easy','medium','hard'].includes(String(stored.difficulty))?String(stored.difficulty):'medium',score=Math.round(correct/total*100),configuredBase=Math.max(0,Math.min(20,Number((game.reward_config as any)?.base_stars??10))),baseStars=Number(stored.rewardStars??(difficulty==='hard'?Math.round(configuredBase*1.5):difficulty==='easy'?Math.round(configuredBase*.5):configuredBase)),configuredMinimum=Math.max(0,Math.min(100,Number((game.reward_config as any)?.minimum_score??60))),minimumScore=difficulty==='hard'?Math.max(30,configuredMinimum-20):difficulty==='easy'?Math.min(100,configuredMinimum-10):configuredMinimum,reward=score>=minimumScore?Math.floor(baseStars*correct/total):0;
+    const difficulty=['easy','medium','hard'].includes(String(stored.difficulty))?String(stored.difficulty):'medium',score=scoreOverride??Math.round(correct/total*100),configuredBase=Math.max(0,Math.min(20,Number((game.reward_config as any)?.base_stars??10))),baseStars=Number(stored.rewardStars??(difficulty==='hard'?Math.round(configuredBase*1.5):difficulty==='easy'?Math.round(configuredBase*.5):configuredBase)),configuredMinimum=Math.max(0,Math.min(100,Number((game.reward_config as any)?.minimum_score??60))),minimumScore=difficulty==='hard'?Math.max(30,configuredMinimum-20):difficulty==='easy'?Math.min(100,configuredMinimum-10):configuredMinimum,reward=score>=minimumScore?Math.floor(baseStars*correct/total):0;
     const summary={score,correctCount:correct,totalCount:total,review};
     const {data:result,error}=await this.supabase.client.rpc('finish_game_session',{p_session_id:sessionId,p_user_id:auth.user.id,p_score:score,p_correct_count:correct,p_total_count:total,p_reward:reward,p_summary:summary});
     if(error)throw new BadRequestException(error.message||'O‘yin natijasini saqlash amalga oshmadi.');

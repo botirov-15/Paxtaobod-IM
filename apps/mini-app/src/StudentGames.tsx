@@ -2,9 +2,10 @@ import {useEffect,useMemo,useState} from 'react';
 import {ArrowLeft,Brain,Calculator,CheckCircle2,ChevronRight,Clock3,FlaskConical,Gamepad2,Globe2,Grid3X3,LoaderCircle,RefreshCw,Search,Star,Trophy,XCircle} from 'lucide-react';
 import {finishStudentGame,getStudentGames,startStudentGame,getSocialOverview} from './lib/api';
 import type {GameChallenge,GameResult,GameStart,StudentGame,GameDifficulty,SocialPerson} from './lib/api';
+import StudentChess from './StudentChess';
 
 const meta:Record<string,{description:string;icon:typeof Gamepad2;tag:string}>={
- chess:{description:'Shaxmat taktikasi va yurishlar',icon:Gamepad2,tag:'TAKTIKA'},
+ chess:{description:'Paxtaobod AI bilan shaxmat partiyasi',icon:Gamepad2,tag:'SHAHMAT'},
  checkers:{description:'Shashka yurishlari va zarbalar',icon:Grid3X3,tag:'TAKTIKA'},
  sudoku:{description:'Raqamlar bilan mantiqiy mashq',icon:Grid3X3,tag:'MANTIQ'},
  math_challenge:{description:'Hisoblash tezligi va aniqligi',icon:Calculator,tag:'MATEMATIKA'},
@@ -66,7 +67,7 @@ export default function StudentGames(){
     const m=meta[game.code]??{description:game.description??'Bilim va mantiq mashqi',icon:Gamepad2,tag:'O‘YIN'};
     const Icon=m.icon;
     return <button type="button" className="game-tile game-tile-active" key={game.id} disabled={busy} onClick={()=>setSelectedGame(game)}>
-     <span className="game-tile-icon">{game.code==='chess'?<img className="game-tile-stitch-image" src="https://raw.githubusercontent.com/botirov-15/Paxtaobod-IM/main/talaba_chatlar_markazi/images/image_3.png" alt="Shaxmat partiyasi"/>:<Icon size={23}/>}</span>
+     <span className="game-tile-icon">{game.code==='chess'?<img className="game-tile-stitch-image" src="https://raw.githubusercontent.com/botirov-15/Paxtaobod-IM/main/talaba_o_yinlar/images/image_2.png" alt="Shaxmat doskasi"/>:<Icon size={23}/>}</span>
      <span className="game-tile-copy"><small>{m.tag}</small><b>{game.title}</b><em>{m.description}</em><span className="game-tile-reward"><Star size={13}/> {game.rewardStars} gacha yulduz</span></span>
      <ChevronRight className="game-tile-arrow" size={17}/>
     </button>;
@@ -92,6 +93,7 @@ export default function StudentGames(){
  :<><div className="game-play-top"><button type="button" className="game-back" onClick={()=>{setActive(null);setResult(null);setError('');}}><ArrowLeft size={17}/> O‘yinlar</button><span><Clock3 size={14}/> {active.difficulty==='hard'?'Qiyin':active.difficulty==='easy'?'Oson':'O‘rtacha'} daraja · {active.rewardStars} ★ gacha</span></div>
  <div className="game-play-title"><small className="eyebrow">{meta[active.game.code]?.tag??'O‘YIN'}</small><h1>{active.game.title}</h1><p>{challenge?.instructions}</p></div>
  {error&&<p className="form-error">{error}</p>}
+ {!completed&&challenge?.type==='chess'&&<StudentChess difficulty={active.difficulty} onFinish={(pgn)=>finish({pgn})}/>}
  {!completed&&challenge?.type==='quiz'||!completed&&challenge?.type==='math'?<div className="game-quiz">{challenge.questions?.map((q,i)=><article className="game-question" key={q.id}><div className="game-question-meta"><small>SAVOL {i+1} / {challenge.questions?.length}</small><span>{answers[q.id]!==undefined?'Javob belgilandi':'Javob kutilmoqda'}</span></div><h3>{q.question}</h3><div className="game-options">{q.options.map((option,index)=><label className={answers[q.id]===index?'chosen':''} key={index}><input type="radio" name={q.id} checked={answers[q.id]===index} onChange={()=>setAnswers(old=>({...old,[q.id]:index}))}/><span>{String.fromCharCode(65+index)}</span>{option}</label>)}</div></article>)}<button type="button" className="primary game-submit" disabled={busy||Object.keys(answers).length===0} onClick={()=>void finish({answers:Object.entries(answers).map(([questionId,selectedOptionIndex])=>({questionId,selectedOptionIndex}))})}>{busy?<LoaderCircle className="admin-spin"/>:<CheckCircle2 size={17}/>} Javoblarni tekshirish</button></div>:null}
  { !completed&&challenge?.type==='sudoku'&&<div className="sudoku-wrap"><div className="sudoku-meta"><span>{blanks} ta bo‘sh katak</span><span>1 dan 9 gacha</span></div><div className="sudoku-grid">{sudoku.map((row,r)=>row.map((value,c)=><input key={r+'-'+c} aria-label={(r+1)+'-qator '+(c+1)+'-ustun'} className={(r%3===2&&r!==8?'block-bottom ':'')+(c%3===2&&c!==8?'block-right ':'')+(challenge.puzzle?.[r][c]?'given':'editable')} type="text" inputMode="numeric" pattern="[1-9]?" maxLength={1} value={value===0?'':String(value)} disabled={challenge.puzzle?.[r][c]!==0} onChange={e=>changeCell(r,c,e.target.value.replace(/[^1-9]/g,''))}/>))}</div><button type="button" className="primary game-submit" disabled={busy||sudoku.length!==9} onClick={()=>void finish({grid:sudoku})}>{busy?<LoaderCircle className="admin-spin"/>:<CheckCircle2 size={17}/>} Sudoku javobini tekshirish</button></div>}
  { !completed&&challenge?.type==='word_search'&&<div className="word-game"><p className="word-current">Tanlangan harflar: <b>{selectedPath.map(point=>challenge.grid?.[point.r]?.[point.c]??'').join('')||'—'}</b><button type="button" onClick={()=>setSelectedPath([])}>Tozalash</button></p><div className="word-grid">{challenge.grid?.flatMap((row,r)=>row.map((cell,c)=><button type="button" key={r+'-'+c} className={selectedPath.some(point=>point.r===r&&point.c===c)?'selected':''} onClick={()=>selectWordLetter(r,c)} disabled={foundWords.length===challenge.words?.length}>{cell}</button>))}</div><h3>Topilishi kerak bo‘lgan so‘zlar</h3><div className="word-list">{challenge.words?.map(word=><span key={word} className={foundWords.includes(word)?'found':''}>{word}{foundWords.includes(word)&&<CheckCircle2 size={14}/>}</span>)}</div><p className="word-progress">{foundWords.length} / {challenge.words?.length??0} ta so‘z topildi</p><button type="button" className="primary game-submit" disabled={busy||foundWords.length===0} onClick={()=>void finish({foundPaths})}>{busy?<LoaderCircle className="admin-spin"/>:<CheckCircle2 size={17}/>} Natijani tekshirish</button></div>}
@@ -101,6 +103,7 @@ export default function StudentGames(){
  {result.review?.correctCells!==undefined&&<p className="game-feedback">{result.review.correctCells} ta bo‘sh katak to‘g‘ri to‘ldirildi.</p>}
  {result.review?.words&&<p className="game-feedback">{result.review.foundWords?.length??0} / {result.review.words.length} ta so‘z topildi.</p>}
  {result.review?.correctSquare&&<p className="game-feedback">To‘g‘ri katak: <b>{result.review.correctSquare}</b></p>}
+ {result.review?.outcome&&<p className="game-feedback">{result.review.outcome==='win'?'Shaxmatda g‘alaba!':result.review.outcome==='draw'?'Partiya durang bilan tugadi.':'Bu safar AI g‘alaba qildi. Keyingi partiyada yana urinib ko‘ring.'}</p>}
  <button type="button" className="primary" onClick={()=>{setActive(null);setResult(null);void load();}}>Boshqa o‘yinni tanlash</button><button type="button" className="game-again" onClick={()=>void begin(games.find(g=>g.id===active.game.id)??{id:active.game.id,code:active.game.code,title:active.game.title,description:'',iconPath:null,rewardStars:15,difficultyRewards:{easy:5,medium:10,hard:15}},active.difficulty)}>Qayta o‘ynash</button></div>}
  </>}
  </section>;
