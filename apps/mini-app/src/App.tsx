@@ -13,8 +13,13 @@ const navTabs=tabs;const currentNews=news[newsIndex]??news[0];const currentNewsM
 <section className="stitch-stats" aria-label="O‘quvchi statistikasi" aria-live="polite">
   <article><div className="stat-icon gold"><Star size={19}/></div><b>{homeSummaryStatus==='loading'?'…':homeSummaryStatus==='error'?'—':homeSummary?.stars??0}</b><small>Yig‘ilgan yulduzlar</small></article>
   <article><div className="stat-icon"><Brain size={19}/></div><b>{homeSummaryStatus==='loading'?'…':homeSummaryStatus==='error'?'—':homeSummary?.completedTests??0}</b><small>Yakunlangan testlar</small></article>
-  <article><div className="stat-icon amber"><Trophy size={19}/></div><b>{homeSummaryStatus==='loading'?'…':homeSummaryStatus==='error'?'—':homeSummary?.weeklyRank?('#'+homeSummary.weeklyRank):'—'}</b><small>{homeSummaryStatus==='ready'&&!homeSummary?.weeklyRank?'Hali haftalik natija yo‘q':'Haftalik o‘rin'}</small></article>
+
 </section>
+<button type="button" className="home-ranking-card" onClick={()=>go('profile')} aria-label="Maktab reytingi va shaxsiy natijalarni ochish">
+  <span className="home-ranking-icon"><Trophy size={24}/></span>
+  <span className="home-ranking-copy"><small>O‘Z NATIJANGIZNI KO‘RING</small><b>Maktab reytingi</b><em>{homeSummaryStatus==='loading'?'Reyting yuklanmoqda…':homeSummary?.weeklyRank?('Haftalik reytingda #'+homeSummary.weeklyRank+' o‘rindasiz'):'O‘rningiz va yutuqlaringizni ko‘ring'}</em></span>
+  <span className="home-ranking-arrow"><ChevronRight size={20}/></span>
+</button>
 {homeSummaryStatus==='error'&&<div className="home-data-error" role="alert"><span>{homeSummaryError||'Statistikalar yuklanmadi.'}</span><button onClick={refreshHomeSummary}>Qayta urinish</button></div>}
 <section className="stitch-section">
   <div className="stitch-section-heading"><h2>Asosiy bo‘limlar</h2><button onClick={()=>go('tests')}>Bilimni sinash <ChevronRight size={15}/></button></div>
