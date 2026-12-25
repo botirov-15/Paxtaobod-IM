@@ -253,13 +253,15 @@ export class TelegramAuthService {
     if(progressResult.error)throw new Error('Kitob mutolaa holatini yuklash amalga oshmadi.');
     const progressMap=new Map((progressResult.data??[]).map((item:any)=>[item.book_id,item]));
     const result=await Promise.all((books??[]).map(async book=>{
-      const {data:signed,error:signedError}=await this.supabase.client.storage
+      // Seed/demo PDFs may use an immutable raw URL from this repository; all uploaded school books remain in the private bucket.
+      const externalPdf=/^https:\/\/raw\.githubusercontent\.com\/botirov-15\/Paxtaobod-IM\/[A-Za-z0-9._/-]+\.pdf$/.test(book.pdf_path);
+      const signed=externalPdf?{data:{signedUrl:book.pdf_path},error:null}:await this.supabase.client.storage
         .from('school-books').createSignedUrl(book.pdf_path,3600);
       const progress:any=progressMap.get(book.id);
       return {id:book.id,title:book.title,author:book.author,description:book.description,
         coverPath:book.cover_path,
         coverUrl:book.cover_path?this.supabase.client.storage.from('book-covers').getPublicUrl(book.cover_path).data.publicUrl:null,
-        subject:book.subjects,pdfUrl:signedError?null:signed?.signedUrl??null,
+        subject:book.subjects,pdfUrl:signed.error?null:signed.data?.signedUrl??null,
         readingRewardStars:Number((book as any).reading_reward_stars??5),readingStatus:progress?.status??null,readingStartedAt:progress?.started_at??null};
     }));
     return result;
@@ -272,9 +274,10 @@ export class TelegramAuthService {
     const {data:existing,error:progressError}=await this.supabase.client.from('book_progress').select('status,started_at').eq('user_id',user.id).eq('book_id',bookId).maybeSingle();
     if(progressError)throw new Error('Mutolaa holatini tekshirish amalga oshmadi.');
     if(!existing){const {error}=await this.supabase.client.from('book_progress').insert({user_id:user.id,book_id:bookId,current_page:1,status:'reading'});if(error)throw new Error('Kitob mutolaasini boshlash amalga oshmadi.');}
-    const {data:signed,error:signedError}=await this.supabase.client.storage.from('school-books').createSignedUrl(book.pdf_path,3600);
-    if(signedError||!signed?.signedUrl)throw new Error('PDF havolasini yaratish amalga oshmadi.');
-    return {bookId,pdfUrl:signed.signedUrl,startedAt:existing?.started_at??new Date().toISOString(),alreadyCompleted:existing?.status==='completed'};
+    const externalPdf=/^https:\/\/raw\.githubusercontent\.com\/botirov-15\/Paxtaobod-IM\/[A-Za-z0-9._/-]+\.pdf$/.test(book.pdf_path);
+    const signed=externalPdf?{data:{signedUrl:book.pdf_path},error:null}:await this.supabase.client.storage.from('school-books').createSignedUrl(book.pdf_path,3600);
+    if(signed.error||!signed.data?.signedUrl)throw new Error('PDF havolasini yaratish amalga oshmadi.');
+    return {bookId,pdfUrl:signed.data.signedUrl,startedAt:existing?.started_at??new Date().toISOString(),alreadyCompleted:existing?.status==='completed'};
   }
 
   async completeBookReading(initData:string,bookId:string){
