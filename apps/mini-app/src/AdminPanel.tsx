@@ -276,7 +276,8 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
   }
 
   const statCards = [
-    { key: 'app_users', label: 'O‘quvchilar', icon: Users },
+    { key: 'app_users', label: 'Mini App hisoblari', icon: Users },
+    { key: 'telegram_bot_users', label: 'Telegram bot foydalanuvchilari', icon: MessageCircle },
     { key: 'classes', label: 'Sinflar', icon: GraduationCap },
     { key: 'books', label: 'Kitoblar', icon: BookOpen },
     { key: 'tests', label: 'Testlar', icon: Brain },
@@ -338,7 +339,7 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
             <section className="admin-panel-card admin-live-card">
               <div className="admin-panel-heading"><div><small>PLATFORMA FAOLLIGI</small><h2>Hozir platformada faol</h2></div><span className="admin-online-count"><i/>{stats?.onlineNow??0} online</span></div>
               <div className="admin-live-kpis"><article><b>{stats?.totalStudents??'—'}</b><small>Tasdiqlangan o‘quvchilar</small></article><article><b>{stats?.todayActive??'—'}</b><small>Bugun kirganlar</small></article></div><small className="admin-live-note">Onlayn — oxirgi 5 daqiqada Telegram bot yoki Mini App bilan aloqada bo‘lgan o‘quvchilar.</small>
-              <div className="admin-online-list">{(stats?.onlineStudents??[]).map(student=><article key={student.id}><span className="admin-online-dot"/><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{student.nickname??'nickname yo‘q'} · {student.className??'Sinf yo‘q'}</small></div><time>{new Date(student.lastSeenAt).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}</time></article>)}{!stats?.onlineStudents?.length&&<p className="admin-live-empty">Hozir faol o‘quvchi ko‘rinmayapti.</p>}</div>
+              <div className="admin-online-list">{(stats?.onlineStudents??[]).map(student=><article key={student.id}><span className="admin-online-dot"/><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{student.nickname??'nickname yo‘q'} · {student.className??'Sinf yo‘q'}</small></div><time>{new Date(student.lastSeenAt).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}</time></article>)}{!stats?.onlineStudents?.length&&<p className="admin-live-empty">Hozir faol foydalanuvchi ko‘rinmayapti.</p>}</div>
             </section>
             <section className="admin-panel-card admin-milestone-card">
               <div className="admin-panel-heading"><div><small>500 YULDUZ MARRASI</small><h2>Birinchi bo‘lib 500 yulduz</h2></div><Star size={19}/></div>
