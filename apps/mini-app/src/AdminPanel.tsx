@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import AdminSupport from './AdminSupport';
 import AdminModeration from './AdminModeration';
 import type { FormEvent } from 'react';
-import type { AdminOverview, AdminStudent, AdminClass, AdminRegistrationRequest, AdminAccessRequest, AdminRoleOption, AdminGame, AdminBook, AdminTest, AdminSubject, AdminMediaFile, AdminSettings, AdminAccount, SchoolNews, NewsMediaItem, AppUser } from './lib/api';
+import type { AdminOverview, AdminStudent, AdminClass, AdminRegistrationRequest, AdminAccessRequest, AdminRoleOption, AdminGame, AdminBook, AdminTest, AdminSubject, AdminMediaFile, AdminSettings, AdminAccount, SchoolNews, NewsMediaItem, AppUser, ManagedSubject } from './lib/api';
 import {
   Activity, BookOpen, ChartNoAxesCombined, CheckCircle2, ChevronRight,
   ClipboardList, FileImage, Gamepad2, GraduationCap, LayoutDashboard, LoaderCircle,
@@ -10,7 +10,7 @@ import {
   XCircle, Headset
 } from 'lucide-react';
 import {
-  createAdminClass, getAdminClasses, getAdminOverview, getAdminMedia, getAdminSettings, updateAdminSettings, getAdminAccounts, revokeAdminAccount, getAdminStudents, setAdminStudentAccess,
+  createAdminClass, getAdminClasses, getAdminSubjects, createAdminSubject, toggleAdminSubject, getAdminOverview, getAdminMedia, getAdminSettings, updateAdminSettings, getAdminAccounts, revokeAdminAccount, getAdminStudents, setAdminStudentAccess,
   toggleAdminClass, getAdminNews, createAdminNews, uploadAdminNewsMedia, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, updateAdminGameRewards, getAdminBooks, createAdminBook, publishAdminBook, getAdminTests, getAdminTestClasses, getAdminTestSubjects, createAdminTest, publishAdminTest
 } from './lib/api';
 
@@ -61,6 +61,9 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
   const [adminRoles, setAdminRoles] = useState<AdminRoleOption[]>([]);
   const [adminRoleChoice, setAdminRoleChoice] = useState('student_manager');
   const [classes, setClasses] = useState<AdminClass[]>([]);
+  const [subjects, setSubjects] = useState<ManagedSubject[]>([]);
+  const [classSubSection, setClassSubSection] = useState<'classes'|'subjects'>('classes');
+  const [subjectName, setSubjectName] = useState('');
   const [news, setNews] = useState<SchoolNews[]>([]);
   const [tests, setTests] = useState<AdminTest[]>([]);
   const [testClasses, setTestClasses] = useState<AdminClass[]>([]);
@@ -105,8 +108,8 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
       setStats(overview);
       const jobs: Promise<unknown>[] = [];
       if (canManage) {
-        jobs.push(Promise.all([getAdminClasses(), getAdminStudents(query,studentClassFilter,studentOffset), getAdminRegistrationRequests()]).then(([c, page, requests]) => {
-          setClasses(c); setStudents(page.items); setStudentTotal(page.total); setRegistrationRequests(requests);
+        jobs.push(Promise.all([getAdminClasses(), getAdminStudents(query,studentClassFilter,studentOffset), getAdminRegistrationRequests(), getAdminSubjects()]).then(([c, page, requests, subjectRows]) => {
+          setClasses(c); setStudents(page.items); setStudentTotal(page.total); setRegistrationRequests(requests); setSubjects(subjectRows);
         }));
       }
       if (canManageNews) jobs.push(Promise.all([getAdminNews(),getAdminBooks()]).then(([n,b])=>{setNews(n);setBooks(b);}));
@@ -171,6 +174,20 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
     try { await createAdminClass(className); setClassName(''); await load(); setNotice('Sinf muvaffaqiyatli qo‘shildi.'); }
     catch (e) { setError(e instanceof Error ? e.message : 'Sinf yaratilmadi.'); }
     finally { setBusy(false); }
+  }
+
+  async function addSubject(e: FormEvent) {
+    e.preventDefault();setBusy(true);setError('');setNotice('');
+    try{await createAdminSubject(subjectName);setSubjectName('');await load();setNotice('Fan muvaffaqiyatli qo‘shildi.');}
+    catch(e){setError(e instanceof Error?e.message:'Fan yaratilmadi.');}
+    finally{setBusy(false);}
+  }
+
+  async function changeSubject(subject:ManagedSubject){
+    setBusy(true);setError('');setNotice('');
+    try{await toggleAdminSubject(subject.id,!subject.is_active);await load();setNotice(subject.is_active?'Fan faolligi o‘chirildi.':'Fan faollashtirildi.');}
+    catch(e){setError(e instanceof Error?e.message:'Fan holati o‘zgarmadi.');}
+    finally{setBusy(false);}
   }
 
   async function changeClass(c: AdminClass) {
@@ -370,7 +387,11 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
         {section === 'registration' && canManage && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>YANGI O‘QUVCHILAR</small><h2>Ro‘yxatdan o‘tish arizalari</h2></div><span className="admin-count">{registrationRequests.length} ta kutilmoqda</span></div><div className="admin-registration-list">{registrationRequests.map(request=><article className="admin-registration-card" key={request.id}><div className="admin-registration-details"><b>{[request.first_name,request.last_name].filter(Boolean).join(' ')||'Ismsiz ariza'}</b><span>@{request.nickname||'—'} · {request.class_name||'Sinf tanlanmagan'}</span><small>{new Date(request.created_at).toLocaleString('uz-UZ')}</small></div><div className="admin-registration-actions"><button type="button" disabled={busy} onClick={()=>void reviewRegistration(request,'approve')}>Tasdiqlash</button><div><input aria-label="Rad etish sababi" value={rejectReason} onChange={e=>setRejectReason(e.target.value)} placeholder="Rad etish sababi"/><button type="button" className="reject" disabled={busy||!rejectReason.trim()} onClick={()=>void reviewRegistration(request,'reject')}>Rad etish</button></div></div></article>)}{!registrationRequests.length&&<EmptyState title="Kutilayotgan arizalar yo‘q" text="Yangi o‘quvchilar ro‘yxatdan o‘tish arizasini yuborganda shu yerda ko‘rinadi."/>}</div></section>}
         {section === 'registration' && !canManage && <EmptyState title="Ruxsat yetarli emas" text="Arizalarni ko‘rib chiqish uchun Super Admin yoki Student Manager roli kerak."/>}
 
-        {section === 'classes' && canManage && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>MAKTAB TUZILMASI</small><h2>Sinflarni boshqarish</h2></div><span className="admin-count">{classes.length} ta sinf</span></div><form className="admin-create-class" onSubmit={addClass}><input value={className} onChange={e=>setClassName(e.target.value.toUpperCase())} placeholder="Masalan: 8-B" pattern="(5|6|7|8|9|10|11)-[A-Z]" required/><button disabled={busy}><Plus size={16}/> Sinf qo‘shish</button></form><div className="admin-class-grid">{classes.map(c=><article key={c.id}><div className="admin-class-icon"><GraduationCap size={20}/></div><div className="admin-class-info"><b>{c.name}</b><small>{c.grade}-sinf · {c.section} guruhi</small></div><button disabled={busy} type="button" className={'admin-status-button '+(c.is_active?'on':'off')} onClick={()=>void changeClass(c)}>{c.is_active?'Faol':'Nofaol'}</button></article>)}</div></section>}
+        {section === 'classes' && canManage && <>
+          <nav className="admin-subtabs admin-class-tabs" aria-label="Maktab tuzilmasi"><button type="button" className={classSubSection==='classes'?'active':''} onClick={()=>setClassSubSection('classes')}>Sinflar</button><button type="button" className={classSubSection==='subjects'?'active':''} onClick={()=>setClassSubSection('subjects')}>Fanlar</button></nav>
+          {classSubSection==='classes'&&<section className="admin-panel-card"><div className="admin-panel-heading"><div><small>MAKTAB TUZILMASI</small><h2>Sinflarni boshqarish</h2></div><span className="admin-count">{classes.length} ta sinf</span></div><form className="admin-create-class" onSubmit={addClass}><input value={className} onChange={e=>setClassName(e.target.value.toUpperCase())} placeholder="Masalan: 8-B" pattern="(5|6|7|8|9|10|11)-[A-Z]" required/><button disabled={busy}><Plus size={16}/> Sinf qo‘shish</button></form><div className="admin-class-grid">{classes.map(c=><article key={c.id}><div className="admin-class-icon"><GraduationCap size={20}/></div><div className="admin-class-info"><b>{c.name}</b><small>{c.grade}-sinf · {c.section} guruhi</small></div><button disabled={busy} type="button" className={'admin-status-button '+(c.is_active?'on':'off')} onClick={()=>void changeClass(c)}>{c.is_active?'Faol':'Nofaol'}</button></article>)}</div></section>}
+          {classSubSection==='subjects'&&<section className="admin-panel-card"><div className="admin-panel-heading"><div><small>O‘QUV FANLARI</small><h2>Fanlarni boshqarish</h2><p>Testlar va o‘quv materiallari uchun fanlarni qo‘shing yoki vaqtincha faolsizlantiring.</p></div><span className="admin-count">{subjects.length} ta fan</span></div><form className="admin-create-class" onSubmit={addSubject}><input value={subjectName} onChange={e=>setSubjectName(e.target.value)} placeholder="Masalan: Fizika" minLength={2} maxLength={60} required/><button disabled={busy}><Plus size={16}/> Fan qo‘shish</button></form><div className="admin-class-grid">{subjects.map(subject=><article key={subject.id}><div className="admin-class-icon"><BookOpen size={20}/></div><div className="admin-class-info"><b>{subject.name}</b><small>{subject.description||'Maktab o‘quv fani'}</small></div><button disabled={busy} type="button" className={'admin-status-button '+(subject.is_active?'on':'off')} onClick={()=>void changeSubject(subject)}>{subject.is_active?'Faol':'Nofaol'}</button></article>)}</div>{!subjects.length&&<EmptyState title="Fanlar topilmadi" text="Maktab fanlarini qo‘shish uchun yuqoridagi maydondan foydalaning."/>}</section>}
+        </>}
 
         {section === 'content' && <nav className="admin-subtabs admin-content-tabs" aria-label="Kontent bo‘limlari">{canManageNews&&<button type="button" className={activeContentTab==='books'?'active':''} onClick={()=>setContentSubSection('books')}>Kitoblar</button>}{canManageTests&&<button type="button" className={activeContentTab==='tests'?'active':''} onClick={()=>setContentSubSection('tests')}>Testlar</button>}{canManageNews&&<button type="button" className={activeContentTab==='news'?'active':''} onClick={()=>setContentSubSection('news')}>Yangiliklar</button>}</nav>}
 
