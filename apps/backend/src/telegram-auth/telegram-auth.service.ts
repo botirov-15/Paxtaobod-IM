@@ -286,21 +286,39 @@ export class TelegramAuthService {
 
   async listPublishedTests(initData:string) {
     const auth=await this.authenticate(initData);
-    if(auth.user.role==='student'&&!auth.user.profileComplete) throw new ForbiddenException('Avval o‘quvchi arizangiz tasdiqlanishi kerak.');
-    let query=this.supabase.client.from('tests')
-      .select('id,title,description,difficulty,duration_seconds,reward_stars,subject_id,class_id,available_from,available_until,allow_retry,show_answers_after_finish,subjects(name)')
-      .eq('status','published').order('created_at',{ascending:false}).limit(50);
-    if(!auth.user.classId) throw new ForbiddenException('Profilingizga sinf biriktirilmagan. Administrator bilan bog‘laning.');
-    query=query.eq('class_id',auth.user.classId);
-    const {data,error}=await query;
-    if(error) throw new Error('Faol testlarni yuklash amalga oshmadi.');
-    const now=Date.now();
-    return (data??[]).filter(test=>
-      (!test.available_from||new Date(test.available_from).getTime()<=now)&&
-      (!test.available_until||new Date(test.available_until).getTime()>=now)
-    );
-  }
+    if(auth.user.role!=='student'||!auth.user.profileComplete)
+      throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
+    if(!auth.user.classId)
+      throw new ForbiddenException('Profilingizga sinf biriktirilmagan. Administrator bilan bog‘laning.');
 
+    const now=new Date().toISOString();
+    const {data:tests,error}=await this.supabase.client.from('tests')
+      .select('id,title,description,difficulty,duration_seconds,reward_stars,subject_id,class_id,available_from,available_until,allow_retry,show_answers_after_finish,subjects(name)')
+      .eq('status','published')
+      .eq('class_id',auth.user.classId)
+      .or('available_from.is.null,available_from.lte.'+now)
+      .or('available_until.is.null,available_until.gte.'+now)
+      .order('created_at',{ascending:false})
+      .limit(50);
+    if(error) {
+      console.error('Published tests query failed:',{code:error.code,message:error.message});
+      throw new Error('Faol testlarni yuklash amalga oshmadi.');
+    }
+    if(!tests?.length)return [];
+
+    const ids=tests.map(test=>test.id);
+    const {data:questionRows,error:questionError}=await this.supabase.client
+      .from('test_questions').select('test_id').in('test_id',ids);
+    if(questionError) {
+      console.error('Published test question counts failed:',{code:questionError.code,message:questionError.message});
+      throw new Error('Test savollari sonini aniqlash amalga oshmadi.');
+    }
+    const counts=new Map<string,number>();
+    for(const row of questionRows??[])counts.set(row.test_id,(counts.get(row.test_id)??0)+1);
+    return tests
+      .map(test=>({...test,question_count:counts.get(test.id)??0}))
+      .filter(test=>test.question_count>0);
+  }
   async startTest(initData:string,testId:string) {
     const auth=await this.authenticate(initData);
     if(auth.user.role!=='student'||!auth.user.profileComplete) throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
