@@ -33,9 +33,24 @@ async function getApp() {
 }
 
 export default async function handler(req: Request, res: Response) {
-  const app = await getApp();
-  if (req.url) {
-    req.url = req.url.replace(/^\/api(?=\/|$)/, '') || '/';
+  try {
+    const app = await getApp();
+    if (req.url) {
+      req.url = req.url.replace(/^\/api(?=\/|$)/, '') || '/';
+    }
+    return app(req, res);
+  } catch (error) {
+    console.error('[Paxtaobod API bootstrap/handler failure]', {
+      method: req.method,
+      path: req.url?.split('?')[0] ?? '/',
+      error: error instanceof Error ? error.message : String(error),
+    });
+    if (!res.headersSent) {
+      return res.status(500).json({
+        message: 'Server API vaqtincha ishga tushmadi. Xatolik qayd etildi.',
+        code: 'API_HANDLER_FAILURE',
+      });
+    }
+    return res.end();
   }
-  return app(req, res);
 }
