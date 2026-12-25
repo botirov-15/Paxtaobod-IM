@@ -1,15 +1,16 @@
 import {useEffect,useRef,useState} from 'react';
 import StudentPosts from './StudentPosts';
+import StudentProfileSettings from './StudentProfileSettings';
 import StudentSupport from './StudentSupport';
 import ChatMessageList from './ChatMessageList';
 import type {FormEvent} from 'react';
 import WebApp from '@twa-dev/sdk';
 import {Award,BookOpen,Check,ChevronRight,Gamepad2,MessageCircle,RefreshCw,Search,Send,ShieldCheck,Star,Trophy,UserPlus,Users,LogOut,ArrowLeft,Medal,Pin,WifiOff,ImagePlus,Mic,Square,Paperclip,Ban,X,Smile} from 'lucide-react';
 import type {AppUser,StudentProfileSummary,SocialOverview,SocialPerson,ChatMessage,ZakovatOverview,ZakovatTeam,StudentPost,StudentGroupChat} from './lib/api';
-import {getStudentProfile,getSocialOverview,getStudentPosts,getStudentGroups,createStudentGroup,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,openSocialChat,getSocialChatMessages,sendSocialChatMessage,sendSocialChatMedia,getStudentZakovat,editSocialChatMessage,deleteSocialChatMessage,forwardSocialChatMessage,reportSocialChatMessage,blockSocialStudent} from './lib/api';
+import {getStudentProfile,getSocialOverview,getStudentPosts,getStudentGroups,createStudentGroup,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,getSocialFollows,toggleSocialFollow,openSocialChat,getSocialChatMessages,sendSocialChatMessage,sendSocialChatMedia,getStudentZakovat,editSocialChatMessage,deleteSocialChatMessage,forwardSocialChatMessage,reportSocialChatMessage,blockSocialStudent} from './lib/api';
 
-type View='overview'|'activity'|'friends'|'chats'|'posts'|'support';
-export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigate:(tab:'tests'|'games'|'zakovat')=>void}){
+type View='overview'|'activity'|'friends'|'chats'|'posts'|'support'|'settings';
+export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigate:(tab:'tests'|'games'|'zakovat'|'ranking')=>void}){
  const [view,setView]=useState<View>('overview');
  const [profile,setProfile]=useState<StudentProfileSummary|null>(null);
  const [social,setSocial]=useState<SocialOverview|null>(null);
@@ -19,6 +20,9 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
  const [details,setDetails]=useState(false);
  const [search,setSearch]=useState('');
  const [results,setResults]=useState<SocialPerson[]>([]);
+ const [followTab,setFollowTab]=useState<'friends'|'followers'|'following'>('friends');
+ const [followPeople,setFollowPeople]=useState<SocialPerson[]>([]);
+ const [followLoading,setFollowLoading]=useState(false);
  const [searching,setSearching]=useState(false);
  const [busy,setBusy]=useState('');
  const [activeRoom,setActiveRoom]=useState('');
@@ -72,6 +76,18 @@ useEffect(()=>{
   return()=>{live=false;window.clearInterval(timer);};
  },[activeRoom]);
  useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:'smooth',block:'end'});},[messages.length,activeRoom]);
+ async function loadFollows(direction:'followers'|'following'){
+  setView('friends');setFollowTab(direction);setFollowLoading(true);setChatError('');
+  try{setFollowPeople(await getSocialFollows(direction));}
+  catch(e){setChatError(e instanceof Error?e.message:'Kuzatuvchilar ro‘yxatini yuklash amalga oshmadi.');}
+  finally{setFollowLoading(false);}
+ }
+ async function toggleFollow(person:SocialPerson){
+  setBusy('follow-'+person.id);setChatError('');
+  try{const result=await toggleSocialFollow(person.id);setResults(items=>items.map(item=>item.id===person.id?{...item,isFollowing:result.following}:item));setFollowPeople(items=>result.following?items.map(item=>item.id===person.id?{...item,isFollowing:true}:item):items.filter(item=>item.id!==person.id));await refresh();}
+  catch(e){setChatError(e instanceof Error?e.message:'Kuzatish holatini o‘zgartirib bo‘lmadi.');}
+  finally{setBusy('');}
+ }
  async function requestFriend(person:SocialPerson){
   setBusy(person.id);setChatError('');
   try{await sendSocialFriendRequest(person.id);await refresh();if(search.trim().length>=2)setResults(await searchSocialStudents(search.trim()));}
@@ -144,14 +160,14 @@ useEffect(()=>{
  const initials=displayName.split(' ').slice(0,2).map(x=>x[0]).join('').toUpperCase();
  const fmt=(value:string)=>new Date(value).toLocaleString('uz-UZ',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
  const views:[View,string][]=[['overview','Umumiy'],['activity','Faollik'],['friends','Do‘stlar'],['chats','Chatlar']];
- return <section className="sub profile-page profile-stitch">
+ return <section className={'sub profile-page profile-stitch profile-theme-'+(profile?.profile.profileTheme??'emerald')}>
   <div className="profile-stitch-head">
    <div className="profile-stitch-identity">
-    <div className="profile-stitch-avatar">{initials||'O‘'}</div>
+    <div className="profile-stitch-avatar">{profile?.profile.avatarUrl?<img src={profile.profile.avatarUrl} alt="Profil rasmi"/>:initials||'O‘'}</div>
     <div><small>SHAXSIY KABINET</small><h1>{displayName}</h1><p>@{profile?.profile.nickname??user.nickname??'foydalanuvchi'} · {profile?.profile.className??'Sinf belgilanmagan'}</p></div>
     <span className="profile-stitch-verified"><ShieldCheck size={17}/></span>
    </div>
-   <button type="button" className="profile-logout" onClick={()=>WebApp.close()}><LogOut size={16}/> Ilovadan chiqish</button>
+   <div className="profile-head-actions"><button type="button" className="profile-edit-button" onClick={()=>setView('settings')}><ShieldCheck size={15}/> Profilni sozlash</button><button type="button" className="profile-logout" onClick={()=>WebApp.close()}><LogOut size={16}/> Ilovadan chiqish</button></div>
   </div>
   <div className="profile-stitch-tabs" role="tablist" aria-label="Profil bo‘limlari">
    {views.map(([id,label])=><button key={id} type="button" role="tab" aria-selected={view===id} className={view===id?'active':''} onClick={()=>{setView(id);setChatError('');}}>{label}{id==='chats'&&!!((social?.chats.reduce((sum,c)=>sum+c.unread,0)??0)+groupChats.reduce((sum,c)=>sum+c.unread,0))&&<i>{(social?.chats.reduce((sum,c)=>sum+c.unread,0)??0)+groupChats.reduce((sum,c)=>sum+c.unread,0)}</i>}</button>)}
@@ -159,6 +175,7 @@ useEffect(()=>{
   {error&&<div className="profile-error" role="alert">{error}<button onClick={()=>void refresh()}>Qayta urinish</button></div>}
   {chatError&&<div className="profile-error" role="alert">{chatError}<button onClick={()=>setChatError('')}>Yopish</button></div>}
   {loading&&!profile?<div className="profile-loading"><RefreshCw className="admin-spin"/> Profil ma’lumotlari yuklanmoqda…</div>:null}
+  {view==='settings'&&profile&&<StudentProfileSettings profile={profile} onBack={()=>setView('overview')} onSaved={async()=>{await refresh();setView('overview');}}/>}
   {view==='overview'&&profile&&<>
    <article className="profile-level-card">
     <div className="profile-level-top"><span className="profile-level-emblem"><Medal size={24}/></span><div><small>JORIY DARAJA</small><b>{profile.level.name}</b><span>{profile.totalStars.toLocaleString('uz-UZ')} yulduz</span></div><div className="profile-rank-pill"><Trophy size={16}/><b>#{profile.schoolRank}</b><small>maktabda</small></div></div>
@@ -172,7 +189,7 @@ useEffect(()=>{
     <article><span><BookOpen size={17}/></span><b>{profile.tests.completed}</b><small>Yakunlangan test</small></article>
     <article><span><Gamepad2 size={17}/></span><b>{profile.games.completed}</b><small>Yakunlangan o‘yin</small></article><article><span><BookOpen size={17}/></span><b>{profile.booksRead}</b><small>O‘qilgan kitob</small></article>
    </div>
-   <div className="profile-follow-stats"><article><b>{profile.followers}</b><small>Kuzatuvchilar</small></article><article><b>{profile.following}</b><small>Kuzatilmoqda</small></article><article><b>{profile.friends}</b><small>Do‘stlar</small></article></div>
+   <div className="profile-follow-stats"><button type="button" onClick={()=>void loadFollows('followers')}><b>{profile.followers}</b><small>Kuzatuvchilar</small></button><button type="button" onClick={()=>void loadFollows('following')}><b>{profile.following}</b><small>Kuzatilmoqda</small></button><button type="button" onClick={()=>{setFollowTab('friends');setView('friends');}}><b>{profile.friends}</b><small>Do‘stlar</small></button></div>
    <button type="button" className="profile-stat-expand" onClick={()=>setDetails(!details)}>{details?'Statistikani yopish':'Batafsil statistikani ko‘rish'} <ChevronRight size={17} className={details?'rotate':''}/></button>
    {details&&<div className="profile-detail-card">
     <div><span>O‘quvchilar orasidagi o‘rin</span><b>#{profile.schoolRank} / {profile.totalStudents}</b></div>
@@ -206,9 +223,11 @@ useEffect(()=>{
   </>}
   {view==='friends'&&social&&<>
    <div className="profile-section-heading"><div><small>MAKTAB JAMOASI</small><h2>Do‘stlar va qidiruv</h2></div><span>{social.friends.length} do‘st</span></div>
+   <div className="profile-follow-tabs"><button type="button" className={followTab==='friends'?'active':''} onClick={()=>setFollowTab('friends')}>Do‘stlar</button><button type="button" className={followTab==='followers'?'active':''} onClick={()=>void loadFollows('followers')}>Kuzatuvchilar</button><button type="button" className={followTab==='following'?'active':''} onClick={()=>void loadFollows('following')}>Kuzatilmoqda</button></div>
+   {followTab!=='friends'&&<div className="profile-social-group"><h3>{followTab==='followers'?'Kuzatuvchilar':'Kuzatilayotganlar'} · {followPeople.length}</h3>{followLoading?<p className="profile-muted-empty">Yuklanmoqda…</p>:followPeople.map(person=><article key={person.id}><span className="profile-person-avatar profile-presence-avatar">{(person.firstName??'O')[0]}{isOnline(person)&&<i/>}</span><div><b>{[person.firstName,person.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{person.nickname} · {person.className??'Sinf ko‘rsatilmagan'}</small></div><button className={person.isFollowing?'subtle':'profile-follow-action'} disabled={!!busy} onClick={()=>void toggleFollow(person)}>{person.isFollowing?'Kuzatilmoqda':'Kuzatish'}</button></article>)}{!followLoading&&!followPeople.length&&<p className="profile-muted-empty">Ro‘yxat hozircha bo‘sh.</p>}</div>}
    <label className="profile-search"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Ism, familiya yoki nickname bo‘yicha qidiring"/></label>
    {social.incoming.length>0&&<div className="profile-social-group"><h3>Kelgan so‘rovlar · {social.incoming.length}</h3>{social.incoming.map(req=><article key={req.id}><span className="profile-person-avatar profile-presence-avatar">{(req.user.firstName??'O')[0]}{isOnline(req.user)&&<i/>}</span><div><b>{[req.user.firstName,req.user.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{req.user.nickname} · {req.user.className??'Sinf ko‘rsatilmagan'}</small></div><button disabled={!!busy} onClick={()=>void answerRequest(req.id,'accept')}><Check size={15}/> Qabul</button><button className="subtle" disabled={!!busy} onClick={()=>void answerRequest(req.id,'decline')}>Rad etish</button></article>)}</div>}
-   {search.trim().length>=2&&<div className="profile-social-group"><h3>Qidiruv natijalari</h3>{searching?<p className="profile-muted-empty">Qidirilmoqda…</p>:results.map(person=><article key={person.id}><span className="profile-person-avatar profile-presence-avatar">{(person.firstName??'O')[0]}{isOnline(person)&&<i/>}</span><div><b>{[person.firstName,person.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{person.nickname} · {person.className??'Sinf ko‘rsatilmagan'}</small></div>{person.relationship==='friend'?<button onClick={()=>void startChat(person)}><MessageCircle size={15}/> Xabar</button>:person.relationship==='sent'?<span className="profile-request-status">Yuborilgan</span>:person.relationship==='incoming'?<span className="profile-request-status">So‘rov yuborgan</span>:<button disabled={!!busy} onClick={()=>void requestFriend(person)}><UserPlus size={15}/> Do‘st bo‘lish</button>}</article>)}{!searching&&!results.length&&<p className="profile-muted-empty">Mos o‘quvchi topilmadi.</p>}</div>}
+   {search.trim().length>=2&&<div className="profile-social-group"><h3>Qidiruv natijalari</h3>{searching?<p className="profile-muted-empty">Qidirilmoqda…</p>:results.map(person=><article key={person.id}><span className="profile-person-avatar profile-presence-avatar">{(person.firstName??'O')[0]}{isOnline(person)&&<i/>}</span><div><b>{[person.firstName,person.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{person.nickname} · {person.className??'Sinf ko‘rsatilmagan'}</small></div>{person.relationship==='friend'?<button onClick={()=>void startChat(person)}><MessageCircle size={15}/> Xabar</button>:person.relationship==='sent'?<span className="profile-request-status">Yuborilgan</span>:person.relationship==='incoming'?<span className="profile-request-status">So‘rov yuborgan</span>:<button disabled={!!busy} onClick={()=>void requestFriend(person)}><UserPlus size={15}/> Do‘st bo‘lish</button>}<button type="button" className={person.isFollowing?'subtle':'profile-follow-action'} disabled={!!busy} onClick={()=>void toggleFollow(person)}>{person.isFollowing?'Kuzatilmoqda':'Kuzatish'}</button></article>)}{!searching&&!results.length&&<p className="profile-muted-empty">Mos o‘quvchi topilmadi.</p>}</div>}
    <div className="profile-social-group"><h3>Mening do‘stlarim</h3>{social.friends.map(person=><article key={person.id}><span className="profile-person-avatar profile-presence-avatar">{(person.firstName??'O')[0]}{isOnline(person)&&<i/>}</span><div><b>{[person.firstName,person.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{person.nickname} · {person.className??'Sinf ko‘rsatilmagan'}</small></div><button onClick={()=>void startChat(person)}><MessageCircle size={15}/> Xabar</button></article>)}{!social.friends.length&&<p className="profile-muted-empty">Hali do‘stlar yo‘q. Qidiruv orqali sinfdoshlaringizni toping.</p>}</div>
    {social.outgoing.length>0&&<div className="profile-social-group"><h3>Yuborilgan so‘rovlar</h3>{social.outgoing.map(req=><article key={req.id}><span className="profile-person-avatar profile-presence-avatar">{(req.user.firstName??'O')[0]}{isOnline(req.user)&&<i/>}</span><div><b>{[req.user.firstName,req.user.lastName].filter(Boolean).join(' ')}</b><small>@{req.user.nickname}</small></div><span className="profile-request-status">Javob kutilmoqda</span></article>)}</div>}
   </>}
