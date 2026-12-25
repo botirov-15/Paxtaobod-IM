@@ -18,7 +18,7 @@ export default function StudentRanking({onBack}:{onBack:()=>void}){
  const rest=(data?.entries??[]).slice(3).filter(entry=>entry.userId!==data?.me?.userId);
  const myRank=data?.me;
  return <section className="sub ranking-page">
-  <header className="ranking-header"><button type="button" onClick={onBack} aria-label="Orqaga"><ArrowLeft size={18}/></button><div><small>PA XTAOBOD MAKTAB REYTINGI</small><h1>Reyting</h1></div><button type="button" onClick={()=>void load()} disabled={loading} aria-label="Yangilash"><RefreshCw size={17}/></button></header>
+  <header className="ranking-header"><button type="button" onClick={onBack} aria-label="Orqaga"><ArrowLeft size={18}/></button><div><small>PAXTAOBOD MAKTAB REYTINGI</small><h1>Reyting</h1></div><button type="button" onClick={()=>void load()} disabled={loading} aria-label="Yangilash"><RefreshCw size={17}/></button></header>
   <nav className="ranking-tabs" aria-label="Reyting turi">
    {([['weekly','Haftalik'],['overall','Umumiy'],['class','Sinflar']] as const).map(([value,label])=><button key={value} type="button" className={period===value?'active':''} onClick={()=>setPeriod(value)}>{label}</button>)}
   </nav>
