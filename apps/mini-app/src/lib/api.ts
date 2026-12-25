@@ -4,7 +4,7 @@ export interface AdminStudent{id:string;first_name:string|null;last_name:string|
 export interface AdminClass{id:string;name:string;grade:number;section:string;is_active:boolean;sort_order:number;}
 export interface AdminPresenceStudent{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt:string;}
 export interface AdminStarMilestone{userId:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;starsAtMilestone:number;achievedAt:string;}
-export type AdminOverview=Record<'app_users'|'classes'|'books'|'tests'|'assignments'|'zakovat_teams'|'news_posts',number>&{totalStudents:number;onlineNow:number;todayActive:number;onlineStudents:AdminPresenceStudent[];first500Achievers:AdminStarMilestone[]};
+export type AdminOverview=Record<'app_users'|'telegram_bot_users'|'classes'|'books'|'tests'|'assignments'|'zakovat_teams'|'news_posts',number>&{totalStudents:number;onlineNow:number;todayActive:number;onlineStudents:AdminPresenceStudent[];first500Achievers:AdminStarMilestone[]};
 export interface AdminAccount{id:string;user_id:string;status:string;approved_at:string|null;created_at:string;first_name:string|null;last_name:string|null;nickname:string|null;telegram_username:string|null;role_code:string;role_title:string;}
 export async function getAdminAccounts(){return post<AdminAccount[]>('/api/admin/admins',{initData:WebApp.initData});}
 export async function revokeAdminAccount(accountId:string){return post<{success:true;account:{id:string;status:string}}>('/api/admin/admins/revoke',{initData:WebApp.initData,accountId});}
