@@ -1466,3 +1466,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .chess-save-result{width:100%;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;background:#174B36;color:#F8F4E9;font:700 12px Manrope}
 .chess-save-result:disabled{opacity:.55}
 @media(min-width:600px){.chess-match{max-width:560px;margin:0 auto}.chess-board-shell{width:min(100%,430px)}}
+
+.tactic-board button.from-picked{box-shadow:inset 0 0 0 3px #174B36;background:#E9D69E;color:#174B36}
