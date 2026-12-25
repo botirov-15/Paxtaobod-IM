@@ -445,7 +445,9 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       if(!Array.isArray(config.board)||!config.answer) throw new BadRequestException('Doskali topshiriq sozlanmagan.');
       challenge.board=config.board;
       challenge.prompt=level==='hard'?'Vaziyatni mustaqil tahlil qiling va eng to‘g‘ri katakni tanlang.':config.prompt??'To‘g‘ri katakni tanlang.';
+      challenge.fromSquare=config.fromSquare??null;
       answerKey.answer=config.answer;
+      answerKey.fromSquare=config.fromSquare??null;
     } else throw new BadRequestException('O‘yin turi qo‘llab-quvvatlanmaydi.');
     const startedAt=new Date().toISOString();
     const {data:session,error:sessionError}=await this.supabase.client.from('game_sessions').insert({game_id:game.id,created_by:auth.user.id,mode:'solo',status:'active',result:{challenge,answerKey,difficulty:level,dailyKey:dayKey,rewardStars},started_at:startedAt}).select('id').single();
@@ -526,8 +528,10 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       correct=foundSet.size;total=validWords.length;review.words=validWords;review.foundWords=validWords.filter(word=>foundSet.has(word));
     } else if(challenge.type==='board_puzzle'){
       const chosen=typeof submission.selectedSquare==='string'?submission.selectedSquare.toLowerCase():'';
+      const from=typeof submission.fromSquare==='string'?submission.fromSquare.toLowerCase():'';
       if(!/^[a-h][1-8]$/.test(chosen))throw new BadRequestException('Doskadagi katak noto‘g‘ri.');
-      correct=chosen===key.answer?1:0;total=1;review.correctSquare=key.answer;review.selectedSquare=chosen;
+      if(key.fromSquare&&!/^[a-h][1-8]$/.test(from))throw new BadRequestException('Avval yuruvchi donani tanlang.');
+      correct=chosen===key.answer&&(!key.fromSquare||from===key.fromSquare)?1:0;total=1;review.correctSquare=key.answer;review.selectedSquare=chosen;review.fromSquare=key.fromSquare??null;review.selectedFromSquare=from||null;
     } else throw new BadRequestException('O‘yin natijasi turi noto‘g‘ri.');
     const difficulty=['easy','medium','hard'].includes(String(stored.difficulty))?String(stored.difficulty):'medium',score=scoreOverride??Math.round(correct/total*100),configuredBase=Math.max(0,Math.min(20,Number((game.reward_config as any)?.base_stars??10))),baseStars=Number(stored.rewardStars??(difficulty==='hard'?Math.round(configuredBase*1.5):difficulty==='easy'?Math.round(configuredBase*.5):configuredBase)),configuredMinimum=Math.max(0,Math.min(100,Number((game.reward_config as any)?.minimum_score??60))),minimumScore=difficulty==='hard'?Math.max(30,configuredMinimum-20):difficulty==='easy'?Math.min(100,configuredMinimum-10):configuredMinimum,reward=score>=minimumScore?Math.floor(baseStars*correct/total):0;
     const summary={score,correctCount:correct,totalCount:total,review};
