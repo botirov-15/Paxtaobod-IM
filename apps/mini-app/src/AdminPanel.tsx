@@ -275,17 +275,13 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
     finally { setBusy(false); }
   }
 
-  const statCards = [
-    { key: 'app_users', label: 'Mini App hisoblari', icon: Users },
-    { key: 'telegram_bot_users', label: 'Telegram bot foydalanuvchilari', icon: Users },
-    { key: 'classes', label: 'Sinflar', icon: GraduationCap },
-    { key: 'books', label: 'Kitoblar', icon: BookOpen },
-    { key: 'tests', label: 'Testlar', icon: Brain },
-    { key: 'assignments', label: 'Topshiriqlar', icon: ClipboardList },
-    { key: 'zakovat_teams', label: 'Zakovat jamoalari', icon: ShieldCheck },
-    { key: 'news_posts', label: 'Yangiliklar', icon: Newspaper },
+  const dashboardCards = [
+    { label: 'Jami o‘quvchilar', value: stats?.totalStudents??'—', detail: 'Tasdiqlangan profillar', icon: Users, featured: false },
+    { label: 'Hozir online', value: stats?.onlineNow??'—', detail: 'So‘nggi 5 daqiqadagi faollik', icon: Activity, featured: true },
+    { label: 'Bugun kirganlar', value: stats?.todayActive??'—', detail: 'Bugungi Telegram faolligi', icon: Activity, featured: false },
+    { label: 'Jami sinflar', value: stats?.classes??'—', detail: 'Maktab sinflari', icon: GraduationCap, featured: false },
   ] as const;
-
+  const weeklyMax=Math.max(1,...(stats?.weeklyActivity??[]).map(day=>day.count));
   const grouped = ['ASOSIY', 'TA’LIM', 'NAZORAT', 'TIZIM'];
   const current = navigation.find(n => n.id === section)!;
 
@@ -333,23 +329,37 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
           <button type="button" className="admin-own-logout" onClick={onLogout}><LogOut size={16}/> Administrator hisobidan chiqish</button>
         </section>}
         {section === 'overview' && <>
-          <div className="admin-welcome"><div><small>UMUMIY HOLAT</small><h2>Xush kelibsiz!</h2><p>Platformadagi asosiy ko‘rsatkichlar bir joyda.</p></div><div className="admin-welcome-icon"><GraduationCap size={62}/></div></div>
-          <div className="admin-kpi-grid">{statCards.map(({key,label,icon:Icon}) => <article className="admin-kpi" key={key}><span><Icon size={18}/></span><b>{stats ? stats[key] : '—'}</b><small>{label}</small></article>)}</div>
-          <div className="admin-live-grid">
+          <div className="admin-welcome"><div><small>UMUMIY HOLAT</small><h2>Xush kelibsiz!</h2><p>O‘quvchilar, sinflar va maktabdagi kundalik faollik.</p></div><div className="admin-welcome-icon"><GraduationCap size={62}/></div></div>
+          <div className="admin-kpi-grid admin-kpi-grid-stitch">{dashboardCards.map(({label,value,detail,icon:Icon,featured})=><article className={'admin-kpi '+(featured?'featured':'')} key={label}><span><Icon size={18}/></span><b>{value}</b><small>{label}</small><em>{detail}</em></article>)}</div>
+          <div className="admin-overview-grid admin-overview-grid-stitch">
+            <section className="admin-panel-card admin-weekly-card">
+              <div className="admin-panel-heading"><div><small>SO‘NGGI 7 KUN</small><h2>Haftalik o‘quvchilar faolligi</h2><p>Testlar, mutolaa va o‘yinlar bo‘yicha yakunlangan amallar</p></div><span className="admin-count">7 kun</span></div>
+              <div className="admin-weekly-chart">{(stats?.weeklyActivity??[]).map(day=><div className="admin-weekly-day" key={day.date}><b>{day.count}</b><div className="admin-weekly-bar-track"><i style={{height:Math.max(5,day.count/weeklyMax*100)+'%'}}/></div><small>{day.label}</small></div>)}</div>
+              {!stats?.weeklyActivity?.length&&<p className="admin-live-empty">Hozircha haftalik faollik qayd etilmagan.</p>}
+            </section>
+            <section className="admin-panel-card admin-top-classes">
+              <div className="admin-panel-heading"><div><small>O‘QUVCHILAR NATIJASI</small><h2>Eng faol sinflar</h2></div></div>
+              {(stats?.topClasses??[]).map((item,index)=><article key={item.name}><span>{index+1}</span><b>{item.name}</b><strong>{item.stars.toLocaleString('uz-UZ')} ★</strong><small>{item.events} ta faol harakat</small></article>)}
+              {!stats?.topClasses?.length&&<p className="admin-live-empty">Sinflar reytingi uchun hali yetarli faollik yo‘q.</p>}
+            </section>
+          </div>
+          <section className="admin-panel-card admin-recent-card">
+            <div className="admin-panel-heading"><div><small>O‘QUVCHILAR FAOLIYATI</small><h2>So‘nggi faolliklar</h2></div><button type="button" className="admin-refresh" onClick={()=>void load()} disabled={loading}><RefreshCw size={15}/> Yangilash</button></div>
+            <div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>O‘QUVCHI</th><th>SINF</th><th>HARAKAT</th><th>NATIJA</th><th>VAQT</th><th>HOLAT</th></tr></thead><tbody>{(stats?.recentActivities??[]).map(item=><tr key={item.id}><td><b>{item.studentName}</b></td><td>{item.className}</td><td>{item.action}</td><td>{item.detail}</td><td>{new Date(item.at).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}</td><td><span className={'admin-status '+(item.status==='Tugallangan'?'complete':'waiting')}>{item.status}</span></td></tr>)}</tbody></table>{!stats?.recentActivities?.length&&<EmptyState title="Hozircha faollik yo‘q" text="O‘quvchilar test, kitob yoki o‘yinlardan foydalanganda harakatlar shu yerda ko‘rinadi."/>}</div>
+          </section>
+          <div className="admin-overview-grid admin-overview-bottom">
             <section className="admin-panel-card admin-live-card">
-              <div className="admin-panel-heading"><div><small>PLATFORMA FAOLLIGI</small><h2>Hozir platformada faol</h2></div><span className="admin-online-count"><i/>{stats?.onlineNow??0} online</span></div>
-              <div className="admin-live-kpis"><article><b>{stats?.totalStudents??'—'}</b><small>Tasdiqlangan o‘quvchilar</small></article><article><b>{stats?.todayActive??'—'}</b><small>Bugun kirganlar</small></article></div><small className="admin-live-note">Onlayn — oxirgi 5 daqiqada Telegram bot yoki Mini App bilan aloqada bo‘lgan o‘quvchilar.</small>
-              <div className="admin-online-list">{(stats?.onlineStudents??[]).map(student=><article key={student.id}><span className="admin-online-dot"/><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{student.nickname??'nickname yo‘q'} · {student.className??'Sinf yo‘q'}</small></div><time>{new Date(student.lastSeenAt).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}</time></article>)}{!stats?.onlineStudents?.length&&<p className="admin-live-empty">Hozir faol foydalanuvchi ko‘rinmayapti.</p>}</div>
+              <div className="admin-panel-heading"><div><small>TELEGRAM FAOLLIGI</small><h2>Hozir online foydalanuvchilar</h2></div><span className="admin-online-count"><i/>{stats?.onlineNow??0} online</span></div>
+              <div className="admin-live-note">Oxirgi 5 daqiqada bot yoki Mini App bilan aloqada bo‘lgan foydalanuvchilar.</div>
+              <div className="admin-online-list">{(stats?.onlineStudents??[]).map(student=><article key={student.id}><span className="admin-online-dot"/><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'Foydalanuvchi'}</b><small>@{student.nickname??'username yo‘q'} · {student.className??'Sinf yo‘q'}</small></div><time>{new Date(student.lastSeenAt).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}</time></article>)}{!stats?.onlineStudents?.length&&<p className="admin-live-empty">Hozir faol foydalanuvchi ko‘rinmayapti.</p>}</div>
             </section>
             <section className="admin-panel-card admin-milestone-card">
               <div className="admin-panel-heading"><div><small>500 YULDUZ MARRASI</small><h2>Birinchi bo‘lib 500 yulduz</h2></div><Star size={19}/></div>
-              {(stats?.first500Achievers??[]).slice(0,10).map((student,index)=><article className={index===0?'first':''} key={student.userId}><span className="admin-milestone-rank">{index+1}</span><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{student.nickname??'nickname yo‘q'} · {student.className??'Sinf yo‘q'}</small><small>{new Date(student.achievedAt).toLocaleString('uz-UZ')}</small></div><strong>{student.starsAtMilestone} ★</strong></article>)}
-              {!stats?.first500Achievers?.length&&<p className="admin-live-empty">Hali 500 yulduz marrasiga yetgan o‘quvchi yo‘q. Birinchi natija shu yerda ko‘rinadi.</p>}
+              {(stats?.first500Achievers??[]).slice(0,5).map((student,index)=><article className={index===0?'first':''} key={student.userId}><span className="admin-milestone-rank">{index+1}</span><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{student.nickname??'nickname yo‘q'} · {student.className??'Sinf yo‘q'}</small><small>{new Date(student.achievedAt).toLocaleString('uz-UZ')}</small></div><strong>{student.starsAtMilestone} ★</strong></article>)}
+              {!stats?.first500Achievers?.length&&<p className="admin-live-empty">Hali 500 yulduz marrasiga yetgan o‘quvchi yo‘q.</p>}
             </section>
           </div>
-          <div className="admin-overview-grid"><section className="admin-panel-card"><div className="admin-panel-heading"><div><small>TEZKOR BOSHQARUV</small><h2>Asosiy bo‘limlar</h2></div></div><div className="admin-quick-grid">
-            {navigation.filter(n => ['students','classes','content','games','analytics'].includes(n.id)).map(n => { const Icon=n.icon; return <button type="button" key={n.id} onClick={()=>setSection(n.id)}><Icon size={19}/><span>{n.label}</span><ChevronRight size={15}/></button>; })}
-          </div></section><section className="admin-panel-card"><div className="admin-panel-heading"><div><small>TIZIM HOLATI</small><h2>Faollik</h2></div></div><div className="admin-health"><span><CheckCircle2 size={18}/></span><div><b>Administrator paneli faol</b><small>Ma’lumotlar bazasi bilan ulanish tekshirildi.</small></div></div><div className="admin-health"><span><ShieldCheck size={18}/></span><div><b>Ruxsatlar tekshirilmoqda</b><small>Har bir amal server tomonda tasdiqlanadi.</small></div></div></section></div>
+          <div className="admin-overview-grid"><section className="admin-panel-card"><div className="admin-panel-heading"><div><small>TEZKOR BOSHQARUV</small><h2>Asosiy bo‘limlar</h2></div></div><div className="admin-quick-grid">{navigation.filter(n=>['students','classes','content','games','analytics'].includes(n.id)).map(n=>{const Icon=n.icon;return <button type="button" key={n.id} onClick={()=>setSection(n.id)}><Icon size={19}/><span>{n.label}</span><ChevronRight size={15}/></button>;})}</div></section><section className="admin-panel-card"><div className="admin-panel-heading"><div><small>TIZIM HOLATI</small><h2>Faollik</h2></div></div><div className="admin-health"><span><CheckCircle2 size={18}/></span><div><b>Administrator paneli faol</b><small>Ma’lumotlar bazasi bilan ulanish tekshirildi.</small></div></div><div className="admin-health"><span><ShieldCheck size={18}/></span><div><b>Ruxsatlar serverda tekshiriladi</b><small>Har bir boshqaruv amali backend tomonidan tasdiqlanadi.</small></div></div></section></div>
         </>}
 
         {section === 'students' && canManage && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>O‘QUVCHI MA’LUMOTLARI</small><h2>O‘quvchilar ro‘yxati</h2></div><span className="admin-count">{studentTotal.toLocaleString('uz-UZ')} ta natija</span></div><form className="admin-search" onSubmit={e=>{e.preventDefault();setStudentOffset(0);setQuery(search.trim());}}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Ism, familiya yoki nickname"/><select value={studentClassFilter} onChange={e=>{setStudentClassFilter(e.target.value);setStudentOffset(0);}}><option value="">Barcha sinflar</option>{classes.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><button type="submit">Qidirish</button></form><div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>O‘QUVCHI</th><th>NICKNAME</th><th>SINF</th><th>YULDUZ</th><th>DARAJA</th><th>UMUMIY O‘RIN</th><th>TEST / O‘YIN</th><th>RO‘YXATDAN O‘TISH</th><th>QO‘SHILGAN SANA</th><th>AMAL</th></tr></thead><tbody>{students.map(s=><tr key={s.id}><td><b>{[s.first_name,s.last_name].filter(Boolean).join(' ')||'Profil to‘ldirilmagan'}</b></td><td>@{s.nickname??'—'}</td><td>{s.class_name??'—'}</td><td><b className="admin-student-stars"><Star size={13}/>{s.stars.toLocaleString('uz-UZ')}</b></td><td>{s.level}</td><td><b>{s.rank?'#'+s.rank:'—'}</b></td><td>{s.completed_tests} / {s.completed_games}</td><td><span className={'admin-status '+(s.registration_status==='profile_completed'?'complete':s.registration_status==='blocked'||s.registration_status==='registration_rejected'?'rejected':'waiting')}>{s.registration_status==='profile_completed'?'Tasdiqlangan':s.registration_status==='blocked'?'Bloklangan':s.registration_status==='registration_rejected'?'Rad etilgan':s.registration_status==='registration_pending'?'Kutilmoqda':'Profil to‘ldirilmagan'}</span></td><td>{new Date(s.created_at).toLocaleDateString('uz-UZ')}</td><td>{(s.registration_status==='profile_completed'||s.registration_status==='blocked')&&<button type="button" className={'admin-status-button '+(s.registration_status==='blocked'?'on':'off')} disabled={busy} onClick={()=>void changeStudentAccess(s)}>{s.registration_status==='blocked'?'Kirishni ochish':'Bloklash'}</button>}</td></tr>)}</tbody></table>{!students.length&&<EmptyState title="O‘quvchilar topilmadi" text="Qidiruv shartini o‘zgartiring yoki yangi o‘quvchilar ro‘yxatdan o‘tishini kuting."/>}</div><div className="admin-pagination"><span>{studentTotal?`${studentOffset+1}–${Math.min(studentOffset+students.length,studentTotal)} / ${studentTotal}`:'0 ta natija'} · Sahifa {Math.floor(studentOffset/100)+1} / {Math.max(1,Math.ceil(studentTotal/100))}</span><div><button type="button" disabled={studentOffset===0||loading} onClick={()=>setStudentOffset(value=>Math.max(0,value-100))}>Oldingi</button><button type="button" disabled={studentOffset+100>=studentTotal||loading} onClick={()=>setStudentOffset(value=>value+100)}>Keyingi</button></div></div></section>}
