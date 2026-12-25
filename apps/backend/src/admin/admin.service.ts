@@ -121,8 +121,11 @@ async subjects(initData:string){
 }
 async createSubject(initData:string,name:string,description?:string){
   await this.access(initData,['super_admin','student_manager']);
-  const normalized=name.trim();
+  const normalized=name.trim().replace(/\s+/g,' ');
   if(normalized.length<2||normalized.length>60)throw new BadRequestException('Fan nomi 2–60 belgi oralig‘ida bo‘lishi kerak.');
+  const {data:duplicate,error:duplicateError}=await this.supabase.client.from('subjects').select('id').ilike('name',normalized).limit(1).maybeSingle();
+  if(duplicateError)throw new Error('Mavjud fanlarni tekshirish amalga oshmadi.');
+  if(duplicate)throw new BadRequestException('Bu fan avval qo‘shilgan.');
   const {data,error}=await this.supabase.client.from('subjects').insert({name:normalized,description:description?.trim()||null,is_active:true}).select('id,name,description,is_active').single();
   if(error?.code==='23505')throw new BadRequestException('Bu fan avval qo‘shilgan.');
   if(error||!data)throw new Error('Fan yaratilmadi.');
