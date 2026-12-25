@@ -24,13 +24,13 @@ const navTabs=tabs;const currentNews=news[newsIndex]??news[0];const currentNewsM
 <section className="stitch-section">
   <div className="stitch-section-heading"><h2>Asosiy bo‘limlar</h2><button onClick={()=>go('tests')}>Bilimni sinash <ChevronRight size={15}/></button></div>
   <div className="stitch-feature-list">
+    <button className="stitch-feature stitch-feature-zakovat" onClick={()=>go('zakovat')}>
+      <span className="stitch-feature-icon"><Trophy size={27}/></span>
+      <span><b>Zakovat</b><small>Jamoaviy intellektual musobaqalar</small></span><ChevronRight/>
+    </button>
     <button className="stitch-feature" onClick={()=>go('games')}>
       <img src="https://raw.githubusercontent.com/botirov-15/Paxtaobod-IM/main/talaba_bosh_sahifa/images/image_3.png" alt="Shaxmat va intellektual o‘yinlar"/>
       <span><b>O‘yinlar</b><small>Shaxmat, shashka, sudoku va viktorinalar</small></span><ChevronRight/>
-    </button>
-    <button className="stitch-feature" onClick={()=>go('zakovat')}>
-      <span className="stitch-feature-icon"><Users size={27}/></span>
-      <span><b>Zakovat</b><small>Jamoaviy intellektual musobaqalar</small></span><ChevronRight/>
     </button>
     <button className="stitch-feature" onClick={()=>go('books')}>
       <img src="https://raw.githubusercontent.com/botirov-15/Paxtaobod-IM/main/talaba_bosh_sahifa/images/image_4.png" alt="Raqamli kutubxona"/>
