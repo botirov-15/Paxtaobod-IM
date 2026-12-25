@@ -94,7 +94,7 @@ export async function finishStudentGame(sessionId:string,submission:Record<strin
 
 
 export interface StudentProfileSummary{
- profile:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;avatarPath:string|null;joinedAt:string};
+ profile:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;avatarPath:string|null;avatarUrl:string|null;bio:string;profileTheme:'emerald'|'gold'|'classic';selectedBadges:string[];joinedAt:string};
  totalStars:number;schoolRank:number;totalStudents:number;
  level:{name:string;requiredStars:number;nextName:string|null;nextStars:number|null;progress:number;starsRemaining:number};levelPath:{name:string;requiredStars:number;unlocked:boolean}[];
  followers:number;following:number;friends:number;booksRead:number;
@@ -102,7 +102,10 @@ export interface StudentProfileSummary{
  games:{completed:number;inProgress:{id:string;title:string;startedAt:string|null;score:number}[]};
  starHistory:{id:string;amount:number;activityType:string;reason:string|null;createdAt:string}[];achievements:{id:string;awardedAt:string;achievement:{id:string;title:string;description:string|null;icon_path:string|null}|null}[];certificates:{id:string;title:string;description:string|null;pdfPath:string|null;issuedAt:string}[];
 }
-export interface SocialPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;relationship?:'friend'|'incoming'|'sent'|'none';}
+export interface SocialPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;relationship?:'friend'|'incoming'|'sent'|'none';isFollowing?:boolean;}
+export async function updateStudentProfile(input:{nickname:string;bio:string;profileTheme:'emerald'|'gold'|'classic';selectedBadges:string[];avatarBase64?:string;avatarMimeType?:string;removeAvatar?:boolean}){return post<{success:boolean}>('/api/auth/profile/update',{initData:WebApp.initData,...input});}
+export async function getSocialFollows(direction:'followers'|'following'){return post<SocialPerson[]>('/api/auth/social/follows',{initData:WebApp.initData,direction});}
+export async function toggleSocialFollow(targetId:string){return post<{success:boolean;following:boolean;followersCount:number}>('/api/auth/social/follow/toggle',{initData:WebApp.initData,targetId});}
 export interface SocialRequest{id:string;sender_id:string;receiver_id:string;status:string;created_at:string;user:SocialPerson;}
 export interface SocialChat{id:string;user:SocialPerson|null;lastMessage:{body:string|null;messageType:string;createdAt:string;senderId:string}|null;unread:number;}
 export interface SocialOverview{friends:SocialPerson[];incoming:SocialRequest[];outgoing:SocialRequest[];chats:SocialChat[];}
