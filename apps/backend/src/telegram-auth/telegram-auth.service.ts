@@ -1524,7 +1524,7 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const optedIds=(optIns.data??[]).map((x:any)=>x.user_id).filter((id:string)=>!(admins.data??[]).some((a:any)=>a.user_id===id));
     if(!optedIds.length) return [];
     const [people,members]=await Promise.all([
-      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id').in('id',optedIds)
+      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at').in('id',optedIds)
         .eq('registration_status','profile_completed').or('first_name.ilike.%'+term+'%,last_name.ilike.%'+term+'%,nickname.ilike.%'+term+'%').limit(30),
       this.supabase.client.from('zakovat_team_members').select('user_id').eq('status','active').in('user_id',optedIds),
     ]);
@@ -1534,7 +1534,7 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const classes=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
     if(classes.error) throw new Error('Sinflarni yuklash amalga oshmadi.');
     const classMap=new Map((classes.data??[]).map((x:any)=>[x.id,x.name]));
-    return (people.data??[]).filter((x:any)=>!busyIds.has(x.id)).map((x:any)=>({id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null}));
+    return (people.data??[]).filter((x:any)=>!busyIds.has(x.id)).map((x:any)=>({id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null,lastSeenAt:x.last_seen_at??null}));
   }
 
   async createZakovatTeam(initData:string,input:{name?:string;description?:string}) {

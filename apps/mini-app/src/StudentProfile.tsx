@@ -84,7 +84,7 @@ useEffect(()=>{
  }
  async function toggleFollow(person:SocialPerson){
   setBusy('follow-'+person.id);setChatError('');
-  try{const result=await toggleSocialFollow(person.id);setResults(items=>items.map(item=>item.id===person.id?{...item,isFollowing:result.following}:item));setFollowPeople(items=>result.following?items.map(item=>item.id===person.id?{...item,isFollowing:true}:item):items.filter(item=>item.id!==person.id));await refresh();}
+  try{const result=await toggleSocialFollow(person.id);setResults(items=>items.map(item=>item.id===person.id?{...item,isFollowing:result.following}:item));setFollowPeople(items=>result.following?items.map(item=>item.id===person.id?{...item,isFollowing:true}:item):followTab==='following'?items.filter(item=>item.id!==person.id):items.map(item=>item.id===person.id?{...item,isFollowing:false}:item));await refresh();}
   catch(e){setChatError(e instanceof Error?e.message:'Kuzatish holatini o‘zgartirib bo‘lmadi.');}
   finally{setBusy('');}
  }

@@ -1554,3 +1554,5 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .profile-settings-note{width:100%;margin:0;padding:10px 12px;border-radius:12px;background:#E6F1F7;color:#31556B;font:500 10px/1.45 Inter}
 .profile-save-button{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:13px;background:#174B36;color:#F8F4E9;font:800 12px Manrope}
 .profile-save-button:disabled{opacity:.55}
+
+.zakovat-online-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 4px;vertical-align:middle}.zakovat-online-dot.online{background:#2F9D68;box-shadow:0 0 0 3px #2f9d681f}.zakovat-online-dot.offline{background:#B8B9AE}.zakovat-online-text{color:#258657;font-weight:700}.zakovat-offline-text{color:#8A8C7D}
