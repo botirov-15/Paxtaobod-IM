@@ -1,4 +1,8 @@
 
+.admin-class-tabs{margin:0 0 16px}
+.admin-class-tabs button{min-width:112px}
+.admin-class-tabs button:focus-visible{outline:3px solid #C79A3A;outline-offset:2px}
+
 .admin-content-tabs{margin:0 0 16px}
 .admin-content-tabs button{min-width:100px}
 .admin-content-tabs button:focus-visible{outline:3px solid #C79A3A;outline-offset:2px}
