@@ -56,10 +56,9 @@ import {BadRequestException,ForbiddenException,Injectable,NotFoundException} fro
     ...(gamesResult.data??[]).map((x:any)=>({id:'game-'+x.id,userId:x.created_by,at:x.finished_at,action:'O‘yinni yakunladi',detail:Number(x.score??0)+' ball',status:'Tugallangan'})),
     ...(booksResult.data??[]).map((x:any)=>({id:'book-'+x.id,userId:x.user_id,at:x.completed_at??x.started_at,action:x.completed_at?'Kitob mutolaasini yakunladi':'Kitob mutolaasini boshladi',detail:'Elektron kutubxona',status:x.completed_at?'Tugallangan':'Jarayonda'})),
   ].filter((x:any)=>x.at&&studentMap.has(x.userId));
-  const dayKeys:string[]=[];
   const weeklyActivity=Array.from({length:7},(_,index)=>{
     const date=new Date(tashkentMidnight.getTime()-(6-index)*24*60*60*1000);
-    const key=date.toISOString().slice(0,10);dayKeys.push(key);
+    const key=date.toISOString().slice(0,10);
     return {date:key,label:date.toLocaleDateString('uz-UZ',{timeZone:'Asia/Tashkent',weekday:'short'}),count:0};
   });
   const dayMap=new Map(weeklyActivity.map((x:any)=>[x.date,x]));
