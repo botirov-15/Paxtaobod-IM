@@ -5,6 +5,10 @@
   "outputDirectory": "apps/mini-app/dist",
   "rewrites": [
     {
+      "source": "/api/:path*",
+      "destination": "/api/handler?path=:path*"
+    },
+    {
       "source": "/admin",
       "destination": "/"
     },
