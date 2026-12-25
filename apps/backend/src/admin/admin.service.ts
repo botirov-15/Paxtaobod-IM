@@ -14,45 +14,79 @@ import {BadRequestException,ForbiddenException,Injectable,NotFoundException} fro
     return[name,count??0] as const;
   }));
   const now=Date.now(),onlineSince=new Date(now-5*60*1000).toISOString();
-  const tashkentNow=new Date(now+5*60*60*1000);tashkentNow.setUTCHours(0,0,0,0);
-  const todayStart=new Date(tashkentNow.getTime()-5*60*60*1000).toISOString();
-  let base=this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at',{count:'exact'}).eq('registration_status','profile_completed');
+  const tashkentMidnight=new Date(now+5*60*60*1000);tashkentMidnight.setUTCHours(0,0,0,0);
+  const todayStart=new Date(tashkentMidnight.getTime()-5*60*60*1000).toISOString();
+  const weekStart=new Date(now-6*24*60*60*1000).toISOString();
+  let base=this.supabase.client.from('app_users').select('id,telegram_id,first_name,last_name,nickname,class_id,last_seen_at',{count:'exact'}).eq('registration_status','profile_completed');
   base=excludeAdmins(base);
-  const [totalResult,botTotalResult,onlineResult,todayResult,onlineListResult,milestonesResult]=await Promise.all([
+  const [totalResult,botTotalResult,onlineResult,todayResult,onlineListResult,milestonesResult,testsResult,gamesResult,booksResult,starsResult]=await Promise.all([
     base,
     this.supabase.client.from('telegram_bot_activity').select('telegram_id',{count:'exact',head:true}),
     this.supabase.client.from('telegram_bot_activity').select('telegram_id',{count:'exact',head:true}).gte('last_seen_at',onlineSince),
     this.supabase.client.from('telegram_bot_activity').select('telegram_id',{count:'exact',head:true}).gte('last_seen_at',todayStart),
-    this.supabase.client.from('telegram_bot_activity').select('telegram_id,first_name,last_name,username,last_seen_at')
-      .gte('last_seen_at',onlineSince).order('last_seen_at',{ascending:false}).limit(30),
-    this.supabase.client.rpc('get_first_500_star_achievers')
+    this.supabase.client.from('telegram_bot_activity').select('telegram_id,first_name,last_name,username,last_seen_at').gte('last_seen_at',onlineSince).order('last_seen_at',{ascending:false}).limit(30),
+    this.supabase.client.rpc('get_first_500_star_achievers'),
+    this.supabase.client.from('test_attempts').select('id,user_id,finished_at,score,total_questions').not('finished_at','is',null).gte('finished_at',weekStart).order('finished_at',{ascending:false}).limit(500),
+    this.supabase.client.from('game_sessions').select('id,created_by,finished_at,score').not('finished_at','is',null).gte('finished_at',weekStart).order('finished_at',{ascending:false}).limit(500),
+    this.supabase.client.from('book_progress').select('id,user_id,started_at,completed_at').gte('started_at',weekStart).order('started_at',{ascending:false}).limit(500),
+    this.supabase.client.from('star_transactions').select('user_id,amount').limit(10000),
   ]);
-  if(totalResult.error||botTotalResult.error||onlineResult.error||todayResult.error||onlineListResult.error||milestonesResult.error)
-    throw new Error('Faollik va yulduzlar marrasi ma’lumotlarini yuklash amalga oshmadi.');
+  if(totalResult.error||botTotalResult.error||onlineResult.error||todayResult.error||onlineListResult.error||milestonesResult.error||testsResult.error||gamesResult.error||booksResult.error||starsResult.error)
+    throw new Error('Boshqaruv paneli statistikalarini yuklash amalga oshmadi.');
+
+  const students=totalResult.data??[];
+  const studentMap=new Map(students.map((x:any)=>[x.id,x]));
   const telegramIds=(onlineListResult.data??[]).map((x:any)=>String(x.telegram_id));
   const registeredUsers=telegramIds.length
     ?await this.supabase.client.from('app_users').select('id,telegram_id,first_name,last_name,nickname,class_id').in('telegram_id',telegramIds)
     :{data:[],error:null};
   if(registeredUsers.error)throw new Error('Faol foydalanuvchilar profillarini yuklash amalga oshmadi.');
-  const classIds=[...new Set((registeredUsers.data??[]).map((x:any)=>x.class_id).filter(Boolean))];
+  const onlineUserMap=new Map((registeredUsers.data??[]).map((x:any)=>[String(x.telegram_id),x]));
+  const classIds=[...new Set([...students.map((x:any)=>x.class_id),...(registeredUsers.data??[]).map((x:any)=>x.class_id)].filter(Boolean))];
   const classes=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
-  if(classes.error)throw new Error('Onlayn foydalanuvchilar sinflarini yuklash amalga oshmadi.');
+  if(classes.error)throw new Error('Sinflar statistikasini yuklash amalga oshmadi.');
   const classMap=new Map((classes.data??[]).map((x:any)=>[x.id,x.name]));
-  const userMap=new Map((registeredUsers.data??[]).map((x:any)=>[String(x.telegram_id),x]));
   const onlineStudents=(onlineListResult.data??[]).map((x:any)=>{
-    const registered:any=userMap.get(String(x.telegram_id));
-    return {
-      id:registered?.id??'telegram-'+String(x.telegram_id),
-      firstName:registered?.first_name??x.first_name,
-      lastName:registered?.last_name??x.last_name,
-      nickname:registered?.nickname??x.username,
-      className:registered?.class_id?classMap.get(registered.class_id)??null:null,
-      lastSeenAt:x.last_seen_at
-    };
+    const registered:any=onlineUserMap.get(String(x.telegram_id));
+    return {id:registered?.id??'telegram-'+String(x.telegram_id),firstName:registered?.first_name??x.first_name,lastName:registered?.last_name??x.last_name,nickname:registered?.nickname??x.username,className:registered?.class_id?classMap.get(registered.class_id)??null:null,lastSeenAt:x.last_seen_at};
+  });
+
+  const eventRows=[
+    ...(testsResult.data??[]).map((x:any)=>({id:'test-'+x.id,userId:x.user_id,at:x.finished_at,action:'Testni yakunladi',detail:Number(x.score??0)+'% natija',status:'Tugallangan'})),
+    ...(gamesResult.data??[]).map((x:any)=>({id:'game-'+x.id,userId:x.created_by,at:x.finished_at,action:'O‘yinni yakunladi',detail:Number(x.score??0)+' ball',status:'Tugallangan'})),
+    ...(booksResult.data??[]).map((x:any)=>({id:'book-'+x.id,userId:x.user_id,at:x.completed_at??x.started_at,action:x.completed_at?'Kitob mutolaasini yakunladi':'Kitob mutolaasini boshladi',detail:'Elektron kutubxona',status:x.completed_at?'Tugallangan':'Jarayonda'})),
+  ].filter((x:any)=>x.at&&studentMap.has(x.userId));
+  const dayKeys:string[]=[];
+  const weeklyActivity=Array.from({length:7},(_,index)=>{
+    const date=new Date(tashkentMidnight.getTime()-(6-index)*24*60*60*1000);
+    const key=date.toISOString().slice(0,10);dayKeys.push(key);
+    return {date:key,label:date.toLocaleDateString('uz-UZ',{timeZone:'Asia/Tashkent',weekday:'short'}),count:0};
+  });
+  const dayMap=new Map(weeklyActivity.map((x:any)=>[x.date,x]));
+  for(const event of eventRows){
+    const localDate=new Date(new Date(event.at).getTime()+5*60*60*1000).toISOString().slice(0,10);
+    const day:any=dayMap.get(localDate);if(day)day.count++;
+  }
+  const classActivity=new Map<string,{name:string;stars:number;events:number}>();
+  for(const tx of starsResult.data??[]){
+    const student:any=studentMap.get(tx.user_id);if(!student?.class_id)continue;
+    const name=String(classMap.get(student.class_id)??'Sinf ko‘rsatilmagan');
+    const item=classActivity.get(student.class_id)??{name,stars:0,events:0};
+    item.stars+=Number(tx.amount??0);classActivity.set(student.class_id,item);
+  }
+  for(const event of eventRows){
+    const student:any=studentMap.get(event.userId);if(!student?.class_id)continue;
+    const item=classActivity.get(student.class_id)??{name:String(classMap.get(student.class_id)??'Sinf'),stars:0,events:0};
+    item.events++;classActivity.set(student.class_id,item);
+  }
+  const topClasses=[...classActivity.values()].sort((a,b)=>b.stars-a.stars||b.events-a.events).slice(0,4);
+  const recentActivities=eventRows.sort((a:any,b:any)=>new Date(b.at).getTime()-new Date(a.at).getTime()).slice(0,8).map((event:any)=>{
+    const student:any=studentMap.get(event.userId);
+    return {id:event.id,studentName:[student.first_name,student.last_name].filter(Boolean).join(' ')||student.nickname||'O‘quvchi',className:student.class_id?classMap.get(student.class_id)??'—':'—',action:event.action,detail:event.detail,status:event.status,at:event.at};
   });
   const first500Achievers=(milestonesResult.data??[]).map((x:any)=>({userId:x.user_id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:x.class_name,starsAtMilestone:Number(x.stars_at_milestone),achievedAt:x.achieved_at}));
   return {...Object.fromEntries(counts),telegram_bot_users:botTotalResult.count??0,totalStudents:totalResult.count??0,
-    onlineNow:onlineResult.count??0,todayActive:todayResult.count??0,onlineStudents,first500Achievers};
+    onlineNow:onlineResult.count??0,todayActive:todayResult.count??0,onlineStudents,first500Achievers,weeklyActivity,topClasses,recentActivities};
 }async setStudentAccess(initData:string,userId:string,status:'blocked'|'profile_completed'){const admin=await this.access(initData,['super_admin','student_manager']);if(!userId||!['blocked','profile_completed'].includes(status))throw new BadRequestException('O‘quvchi holati noto‘g‘ri.');const {data,error}=await this.supabase.client.rpc('admin_set_student_access',{p_user_id:userId,p_admin_id:admin.id,p_status:status});if(error)throw new BadRequestException(error.message||'O‘quvchi kirish holatini yangilash amalga oshmadi.');return data;}async students(initData:string,input:{search?:string;classId?:string;offset?:number}){
   await this.access(initData,['super_admin','student_manager']);
   const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
