@@ -8,6 +8,7 @@ const glyph:Record<string,string>={wp:'♙',wn:'♘',wb:'♗',wr:'♖',wq:'♕',
 const values:Record<string,number>={p:100,n:320,b:330,r:500,q:900,k:20000};
 const formatTime=(seconds:number)=>String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
 
+function applyMove(game:Chess,move:MoveData){game.move({from:move.from,to:move.to,...(move.promotion?{promotion:move.promotion}:{})});}
 function evaluate(game:Chess){
  if(game.isCheckmate())return game.turn()==='w'?100000:-100000;
  if(game.isDraw())return 0;
@@ -21,7 +22,7 @@ function chooseAiMove(game:Chess,difficulty:GameDifficulty):MoveData|null{
  if(difficulty==='easy')return moves[Math.floor(Math.random()*moves.length)]??null;
  const ranked=moves.map(move=>{
   const next=new Chess(game.fen());
-  next.move({from:move.from,to:move.to,promotion:move.promotion??'q'});
+  applyMove(next,move);
   let score=evaluate(next)+(move.captured?65:0)+(move.promotion?500:0);
   if(difficulty==='hard'&&!next.isGameOver()){
    const replies=next.moves({verbose:true}) as unknown as MoveData[];
@@ -29,7 +30,7 @@ function chooseAiMove(game:Chess,difficulty:GameDifficulty):MoveData|null{
     let worst=Infinity;
     for(const reply of replies){
      const after=new Chess(next.fen());
-     after.move({from:reply.from,to:reply.to,promotion:reply.promotion??'q'});
+     applyMove(after,reply);
      worst=Math.min(worst,evaluate(after));
     }
     score=worst+(move.captured?65:0)+(move.promotion?500:0);
@@ -83,14 +84,15 @@ export default function StudentChess({difficulty,onFinish}:{difficulty:GameDiffi
   if(!legal&&piece?.color==='w'){setSelected(square);setTargets((game.moves({square,verbose:true}) as unknown as MoveData[]).map(move=>move.to));return;}
   if(!legal){setStatus('Bu yurish shaxmat qoidalariga mos emas.');return;}
   try{
-   game.move({from:selected,to:square,promotion:'q'});
+   const movingPiece=game.get(selected);
+   applyMove(game,{from:selected,to:square,promotion:movingPiece?.type==='p'&&(square.endsWith('8')||square.endsWith('1'))?'q':undefined});
    setSelected(null);setTargets([]);sync(game);
    if(game.isGameOver())return;
    setThinking(true);setStatus('Paxtaobod AI o‘ylamoqda…');
    aiTimer.current=window.setTimeout(()=>{
     if(gameRef.current!==game)return;
     const aiMove=chooseAiMove(game,difficulty);
-    if(aiMove)game.move({from:aiMove.from,to:aiMove.to,promotion:aiMove.promotion??'q'});
+    if(aiMove)applyMove(game,aiMove);
     setThinking(false);sync(game);
    },420);
   }catch{setStatus('Yurish amalga oshmadi. Donani qayta tanlang.');setSelected(null);setTargets([]);}

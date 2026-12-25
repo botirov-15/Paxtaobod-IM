@@ -474,6 +474,9 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       if(!pgn||pgn.length>12000)throw new BadRequestException('Shaxmat partiyasi ma’lumoti noto‘g‘ri.');
       const replay=new Chess();
       try { replay.loadPgn(pgn); } catch { throw new BadRequestException('Shaxmat yurishlari qoidaga mos emas.'); }
+      const headers=replay.getHeaders();
+      if(headers.FEN||headers.SetUp)throw new BadRequestException('Faqat standart boshlang‘ich doskadan boshlangan partiya qabul qilinadi.');
+      if(!replay.history({verbose:true}).length||replay.history({verbose:true})[0].color!=='w')throw new BadRequestException('Partiya oq donalar yurishi bilan boshlanishi kerak.');
       if(!replay.isGameOver())throw new BadRequestException('Partiya hali yakunlanmagan.');
       const won=replay.isCheckmate()&&replay.turn()==='b';
       const draw=replay.isDraw();
