@@ -1,4 +1,8 @@
 
+.admin-content-tabs{margin:0 0 16px}
+.admin-content-tabs button{min-width:100px}
+.admin-content-tabs button:focus-visible{outline:3px solid #C79A3A;outline-offset:2px}
+
 /* Stitch parity: administrator overview dashboard */
 .admin-kpi-grid-stitch{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
 .admin-kpi-grid-stitch .admin-kpi{min-height:116px;padding:17px;border-radius:19px;display:grid;grid-template-columns:32px 1fr;column-gap:10px;align-content:start}
