@@ -1,6 +1,7 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,HttpException,HttpStatus,UnauthorizedException} from '@nestjs/common';
 import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 import {SupabaseService} from '../supabase/supabase.service';
+import {Chess} from 'chess.js';
 
 type TgUser={id:number;username?:string;language_code?:string};
 
@@ -132,6 +133,9 @@ export class TelegramAuthService {
       .select('id,first_name,last_name,nickname,class_id,registration_status,registration_rejection_reason')
       .single();
     if(error||!data) throw new Error('Foydalanuvchi sessiyasini yaratish yoki yangilash amalga oshmadi.');
+    const activity={telegram_id:tg.id,first_name:data.first_name??null,last_name:data.last_name??null,username:tg.username??null,last_seen_at:new Date().toISOString(),last_update_type:'mini_app'};
+    const {error:activityError}=await this.supabase.client.from('telegram_bot_activity').upsert(activity,{onConflict:'telegram_id'});
+    if(activityError)console.error('Mini App activity tracking failed:',activityError.message);
     const initialAdminId=process.env.INITIAL_SUPER_ADMIN_TELEGRAM_ID;
     if(initialAdminId && /^\d+$/.test(initialAdminId) && Number(initialAdminId)===tg.id) {
       const {data:superRole,error:roleError}=await this.supabase.client.from('admin_roles')
@@ -250,11 +254,15 @@ export class TelegramAuthService {
     if(progressResult.error)throw new Error('Kitob mutolaa holatini yuklash amalga oshmadi.');
     const progressMap=new Map((progressResult.data??[]).map((item:any)=>[item.book_id,item]));
     const result=await Promise.all((books??[]).map(async book=>{
-      const {data:signed,error:signedError}=await this.supabase.client.storage
+      // Seed/demo PDFs may use an immutable raw URL from this repository; all uploaded school books remain in the private bucket.
+      const externalPdf=/^https:\/\/raw\.githubusercontent\.com\/botirov-15\/Paxtaobod-IM\/[A-Za-z0-9._/-]+\.pdf$/.test(book.pdf_path);
+      const signed=externalPdf?{data:{signedUrl:book.pdf_path},error:null}:await this.supabase.client.storage
         .from('school-books').createSignedUrl(book.pdf_path,3600);
       const progress:any=progressMap.get(book.id);
       return {id:book.id,title:book.title,author:book.author,description:book.description,
-        coverPath:book.cover_path,subject:book.subjects,pdfUrl:signedError?null:signed?.signedUrl??null,
+        coverPath:book.cover_path,
+        coverUrl:book.cover_path?this.supabase.client.storage.from('book-covers').getPublicUrl(book.cover_path).data.publicUrl:null,
+        subject:book.subjects,pdfUrl:signed.error?null:signed.data?.signedUrl??null,
         readingRewardStars:Number((book as any).reading_reward_stars??5),readingStatus:progress?.status??null,readingStartedAt:progress?.started_at??null};
     }));
     return result;
@@ -267,9 +275,10 @@ export class TelegramAuthService {
     const {data:existing,error:progressError}=await this.supabase.client.from('book_progress').select('status,started_at').eq('user_id',user.id).eq('book_id',bookId).maybeSingle();
     if(progressError)throw new Error('Mutolaa holatini tekshirish amalga oshmadi.');
     if(!existing){const {error}=await this.supabase.client.from('book_progress').insert({user_id:user.id,book_id:bookId,current_page:1,status:'reading'});if(error)throw new Error('Kitob mutolaasini boshlash amalga oshmadi.');}
-    const {data:signed,error:signedError}=await this.supabase.client.storage.from('school-books').createSignedUrl(book.pdf_path,3600);
-    if(signedError||!signed?.signedUrl)throw new Error('PDF havolasini yaratish amalga oshmadi.');
-    return {bookId,pdfUrl:signed.signedUrl,startedAt:existing?.started_at??new Date().toISOString(),alreadyCompleted:existing?.status==='completed'};
+    const externalPdf=/^https:\/\/raw\.githubusercontent\.com\/botirov-15\/Paxtaobod-IM\/[A-Za-z0-9._/-]+\.pdf$/.test(book.pdf_path);
+    const signed=externalPdf?{data:{signedUrl:book.pdf_path},error:null}:await this.supabase.client.storage.from('school-books').createSignedUrl(book.pdf_path,3600);
+    if(signed.error||!signed.data?.signedUrl)throw new Error('PDF havolasini yaratish amalga oshmadi.');
+    return {bookId,pdfUrl:signed.data.signedUrl,startedAt:existing?.started_at??new Date().toISOString(),alreadyCompleted:existing?.status==='completed'};
   }
 
   async completeBookReading(initData:string,bookId:string){
@@ -281,21 +290,45 @@ export class TelegramAuthService {
 
   async listPublishedTests(initData:string) {
     const auth=await this.authenticate(initData);
-    if(auth.user.role==='student'&&!auth.user.profileComplete) throw new ForbiddenException('Avval o‘quvchi arizangiz tasdiqlanishi kerak.');
-    let query=this.supabase.client.from('tests')
-      .select('id,title,description,difficulty,duration_seconds,reward_stars,subject_id,class_id,available_from,available_until,allow_retry,show_answers_after_finish,subjects(name)')
-      .eq('status','published').order('created_at',{ascending:false}).limit(50);
-    if(!auth.user.classId) throw new ForbiddenException('Profilingizga sinf biriktirilmagan. Administrator bilan bog‘laning.');
-    query=query.eq('class_id',auth.user.classId);
-    const {data,error}=await query;
-    if(error) throw new Error('Faol testlarni yuklash amalga oshmadi.');
-    const now=Date.now();
-    return (data??[]).filter(test=>
-      (!test.available_from||new Date(test.available_from).getTime()<=now)&&
-      (!test.available_until||new Date(test.available_until).getTime()>=now)
-    );
-  }
+    if(auth.user.role!=='student'||!auth.user.profileComplete)
+      throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
+    if(!auth.user.classId)
+      throw new ForbiddenException('Profilingizga sinf biriktirilmagan. Administrator bilan bog‘laning.');
 
+    const now=new Date().toISOString();
+    const {data:tests,error}=await this.supabase.client.from('tests')
+      .select('id,title,description,difficulty,duration_seconds,reward_stars,subject_id,class_id,available_from,available_until,allow_retry,show_answers_after_finish,subjects(name)')
+      .eq('status','published')
+      .eq('class_id',auth.user.classId)
+      .or('available_from.is.null,available_from.lte.'+now)
+      .or('available_until.is.null,available_until.gte.'+now)
+      .order('created_at',{ascending:false})
+      .limit(50);
+    if(error) {
+      console.error('Published tests query failed:',{code:error.code,message:error.message});
+      throw new Error('Faol testlarni yuklash amalga oshmadi.');
+    }
+    if(!tests?.length)return [];
+
+    const ids=tests.map(test=>test.id);
+    const [{data:questionRows,error:questionError},{data:studentClass,error:classError}]=await Promise.all([
+      this.supabase.client.from('test_questions').select('test_id').in('test_id',ids),
+      this.supabase.client.from('classes').select('name').eq('id',auth.user.classId).maybeSingle(),
+    ]);
+    if(questionError) {
+      console.error('Published test question counts failed:',{code:questionError.code,message:questionError.message});
+      throw new Error('Test savollari sonini aniqlash amalga oshmadi.');
+    }
+    if(classError) {
+      console.error('Student test class lookup failed:',{code:classError.code,message:classError.message});
+      throw new Error('O‘quvchi sinfi ma’lumotini aniqlash amalga oshmadi.');
+    }
+    const counts=new Map<string,number>();
+    for(const row of questionRows??[])counts.set(row.test_id,(counts.get(row.test_id)??0)+1);
+    return tests
+      .map(test=>({...test,question_count:counts.get(test.id)??0,class_name:studentClass?.name??null}))
+      .filter(test=>test.question_count>0);
+  }
   async startTest(initData:string,testId:string) {
     const auth=await this.authenticate(initData);
     if(auth.user.role!=='student'||!auth.user.profileComplete) throw new ForbiddenException('Tasdiqlangan o‘quvchi hisobi talab qilinadi.');
@@ -383,7 +416,12 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const seed=auth.user.id+':'+game.code+':'+dayKey+':'+level;
     const challenge:Record<string,any>={type:config.type,instructions:config.instructions??''};
     const answerKey:Record<string,any>={};
-    if(config.type==='quiz'||config.type==='math') {
+    if(game.code==='chess') {
+      challenge.type='chess';
+      challenge.instructions='Oq donalar sizniki. Paxtaobod AI bilan navbatma-navbat yuring. Donani tanlab, yurmoqchi bo‘lgan katakni bosing.';
+      challenge.startFen=new Chess().fen();
+      answerKey.mode='chess';
+    } else if(config.type==='quiz'||config.type==='math') {
       const questions=Array.isArray(config.questions)?config.questions:[];
       if(questions.length<5) throw new BadRequestException('Bu o‘yin savollari hali tayyor emas.');
       const ordered=dailyShuffle(questions,seed);
@@ -407,7 +445,9 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       if(!Array.isArray(config.board)||!config.answer) throw new BadRequestException('Doskali topshiriq sozlanmagan.');
       challenge.board=config.board;
       challenge.prompt=level==='hard'?'Vaziyatni mustaqil tahlil qiling va eng to‘g‘ri katakni tanlang.':config.prompt??'To‘g‘ri katakni tanlang.';
+      challenge.fromSquare=config.fromSquare??null;
       answerKey.answer=config.answer;
+      answerKey.fromSquare=config.fromSquare??null;
     } else throw new BadRequestException('O‘yin turi qo‘llab-quvvatlanmaydi.');
     const startedAt=new Date().toISOString();
     const {data:session,error:sessionError}=await this.supabase.client.from('game_sessions').insert({game_id:game.id,created_by:auth.user.id,mode:'solo',status:'active',result:{challenge,answerKey,difficulty:level,dailyKey:dayKey,rewardStars},started_at:startedAt}).select('id').single();
@@ -430,8 +470,23 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const stored=session.result as Record<string,any>,challenge=stored.challenge as Record<string,any>,key=stored.answerKey as Record<string,any>;
     const {data:game,error:gameError}=await this.supabase.client.from('games').select('code,reward_config').eq('id',session.game_id).maybeSingle();
     if(gameError||!game) throw new NotFoundException('O‘yin topilmadi.');
-    let correct=0,total=1;const review:Record<string,any>={};
-    if(challenge.type==='quiz'||challenge.type==='math'){
+    let correct=0,total=1,scoreOverride:number|null=null;const review:Record<string,any>={};
+    if(challenge.type==='chess') {
+      const pgn=typeof submission.pgn==='string'?submission.pgn:'';
+      if(!pgn||pgn.length>12000)throw new BadRequestException('Shaxmat partiyasi ma’lumoti noto‘g‘ri.');
+      const replay=new Chess();
+      try { replay.loadPgn(pgn); } catch { throw new BadRequestException('Shaxmat yurishlari qoidaga mos emas.'); }
+      const headers=replay.getHeaders();
+      if(headers.FEN||headers.SetUp)throw new BadRequestException('Faqat standart boshlang‘ich doskadan boshlangan partiya qabul qilinadi.');
+      if(!replay.history({verbose:true}).length||replay.history({verbose:true})[0].color!=='w')throw new BadRequestException('Partiya oq donalar yurishi bilan boshlanishi kerak.');
+      if(!replay.isGameOver())throw new BadRequestException('Partiya hali yakunlanmagan.');
+      const won=replay.isCheckmate()&&replay.turn()==='b';
+      const draw=replay.isDraw();
+      scoreOverride=won?100:draw?50:0;
+      correct=won?1:0;total=1;
+      review.outcome=won?'win':draw?'draw':'loss';
+      review.moves=replay.history();
+    } else if(challenge.type==='quiz'||challenge.type==='math'){
       const questions=challenge.questions as {id:string;question:string;options:string[]}[],answers=Array.isArray(submission.answers)?submission.answers:[];
       if(answers.length>questions.length) throw new BadRequestException('Javoblar soni ortiqcha.');
       const selected=new Map<string,number>();
@@ -473,10 +528,12 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       correct=foundSet.size;total=validWords.length;review.words=validWords;review.foundWords=validWords.filter(word=>foundSet.has(word));
     } else if(challenge.type==='board_puzzle'){
       const chosen=typeof submission.selectedSquare==='string'?submission.selectedSquare.toLowerCase():'';
+      const from=typeof submission.fromSquare==='string'?submission.fromSquare.toLowerCase():'';
       if(!/^[a-h][1-8]$/.test(chosen))throw new BadRequestException('Doskadagi katak noto‘g‘ri.');
-      correct=chosen===key.answer?1:0;total=1;review.correctSquare=key.answer;review.selectedSquare=chosen;
+      if(key.fromSquare&&!/^[a-h][1-8]$/.test(from))throw new BadRequestException('Avval yuruvchi donani tanlang.');
+      correct=chosen===key.answer&&(!key.fromSquare||from===key.fromSquare)?1:0;total=1;review.correctSquare=key.answer;review.selectedSquare=chosen;review.fromSquare=key.fromSquare??null;review.selectedFromSquare=from||null;
     } else throw new BadRequestException('O‘yin natijasi turi noto‘g‘ri.');
-    const difficulty=['easy','medium','hard'].includes(String(stored.difficulty))?String(stored.difficulty):'medium',score=Math.round(correct/total*100),configuredBase=Math.max(0,Math.min(20,Number((game.reward_config as any)?.base_stars??10))),baseStars=Number(stored.rewardStars??(difficulty==='hard'?Math.round(configuredBase*1.5):difficulty==='easy'?Math.round(configuredBase*.5):configuredBase)),configuredMinimum=Math.max(0,Math.min(100,Number((game.reward_config as any)?.minimum_score??60))),minimumScore=difficulty==='hard'?Math.max(30,configuredMinimum-20):difficulty==='easy'?Math.min(100,configuredMinimum-10):configuredMinimum,reward=score>=minimumScore?Math.floor(baseStars*correct/total):0;
+    const difficulty=['easy','medium','hard'].includes(String(stored.difficulty))?String(stored.difficulty):'medium',score=scoreOverride??Math.round(correct/total*100),configuredBase=Math.max(0,Math.min(20,Number((game.reward_config as any)?.base_stars??10))),baseStars=Number(stored.rewardStars??(difficulty==='hard'?Math.round(configuredBase*1.5):difficulty==='easy'?Math.round(configuredBase*.5):configuredBase)),configuredMinimum=Math.max(0,Math.min(100,Number((game.reward_config as any)?.minimum_score??60))),minimumScore=difficulty==='hard'?Math.max(30,configuredMinimum-20):difficulty==='easy'?Math.min(100,configuredMinimum-10):configuredMinimum,reward=score>=minimumScore?Math.floor(baseStars*correct/total):0;
     const summary={score,correctCount:correct,totalCount:total,review};
     const {data:result,error}=await this.supabase.client.rpc('finish_game_session',{p_session_id:sessionId,p_user_id:auth.user.id,p_score:score,p_correct_count:correct,p_total_count:total,p_reward:reward,p_summary:summary});
     if(error)throw new BadRequestException(error.message||'O‘yin natijasini saqlash amalga oshmadi.');
@@ -491,11 +548,93 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     return auth.user;
   }
 
+  async studentRanking(initData:string,period:'weekly'|'overall'|'class'='weekly') {
+    const user=await this.requireStudent(initData);
+    if(!['weekly','overall','class'].includes(period))throw new BadRequestException('Reyting turi noto‘g‘ri.');
+    const weekStart=new Date();
+    weekStart.setHours(0,0,0,0);
+    weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
+    const [rankingResult,usersResult,weeklyResult]=await Promise.all([
+      this.supabase.client.rpc('get_student_rankings'),
+      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id').eq('registration_status','profile_completed').limit(5000),
+      this.supabase.client.from('star_transactions').select('user_id,amount').gte('created_at',weekStart.toISOString()).limit(50000),
+    ]);
+    if(rankingResult.error||usersResult.error||weeklyResult.error)throw new Error('Maktab reytingini yuklash amalga oshmadi.');
+    const rankRows=rankingResult.data??[];
+    const rankMap=new Map(rankRows.map((row:any)=>[row.user_id,row]));
+    const classIds=[...new Set((usersResult.data??[]).map((row:any)=>row.class_id).filter(Boolean))];
+    const classResult=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
+    if(classResult.error)throw new Error('Reyting uchun sinf ma’lumotlari yuklanmadi.');
+    const classMap=new Map((classResult.data??[]).map((row:any)=>[row.id,row.name]));
+    const weeklyTotals=new Map<string,number>();
+    for(const row of weeklyResult.data??[])weeklyTotals.set(row.user_id,(weeklyTotals.get(row.user_id)??0)+Number(row.amount??0));
+    let entries=(usersResult.data??[]).filter((row:any)=>rankMap.has(row.id)).map((row:any)=>{
+      const rank:any=rankMap.get(row.id);
+      return {userId:row.id,firstName:row.first_name,lastName:row.last_name,nickname:row.nickname,className:classMap.get(row.class_id)??null,classId:row.class_id,totalStars:Number(rank.total_stars??0),weeklyStars:weeklyTotals.get(row.id)??0,levelName:rank.level_name??'Boshlovchi',schoolRank:Number(rank.school_rank??0),completedTests:Number(rank.completed_tests??0),completedGames:Number(rank.completed_games??0),rank:Number(rank.school_rank??0)};
+    });
+    if(period==='class')entries=entries.filter((entry:any)=>entry.classId===user.classId);
+    if(period==='weekly')entries.sort((a:any,b:any)=>b.weeklyStars-a.weeklyStars||b.totalStars-a.totalStars||String(a.nickname??'').localeCompare(String(b.nickname??'')));
+    else entries.sort((a:any,b:any)=>b.totalStars-a.totalStars||String(a.nickname??'').localeCompare(String(b.nickname??'')));
+    if(period!=='overall'){
+      let previous:number|null=null,currentRank=0;
+      entries=entries.map((entry:any,index:number)=>{
+        const value=period==='weekly'?entry.weeklyStars:entry.totalStars;
+        if(previous===null||value!==previous)currentRank=index+1;
+        previous=value;
+        return {...entry,rank:currentRank};
+      });
+    } else entries=entries.map((entry:any)=>({...entry,rank:entry.schoolRank}));
+    const me=entries.find((entry:any)=>entry.userId===user.id)??null;
+    return {period,className:classMap.get(user.classId)??null,weekStartsAt:weekStart.toISOString(),entries:entries.slice(0,100),me};
+  }
+
+  async updateStudentProfile(initData:string,input:any) {
+    const user=await this.requireStudent(initData);
+    const nickname=String(input?.nickname??'').trim().toLowerCase();
+    const bio=String(input?.bio??'').trim().slice(0,160);
+    const profileTheme=['emerald','gold','classic'].includes(input?.profileTheme)?input.profileTheme:'emerald';
+    if(!/^[a-z0-9_]{3,24}$/.test(nickname))throw new BadRequestException('Taxallus 3–24 belgidan iborat bo‘lsin. Faqat lotin harflari, raqam va _ ishlatiladi.');
+    const {data:existingNickname,error:nicknameError}=await this.supabase.client.from('app_users').select('id').ilike('nickname',nickname).neq('id',user.id).maybeSingle();
+    if(nicknameError)throw new Error('Taxallusni tekshirish amalga oshmadi.');
+    if(existingNickname)throw new ConflictException('Bu taxallus band. Boshqasini tanlang.');
+    const selectedBadges=Array.isArray(input?.selectedBadges)?[...new Set(input.selectedBadges.map((x:any)=>String(x)).filter((x:string)=>/^[0-9a-f-]{36}$/i.test(x)))].slice(0,3):[];
+    if(Array.isArray(input?.selectedBadges)&&selectedBadges.length!==input.selectedBadges.length)throw new BadRequestException('Tanlangan yutuqlar ro‘yxati noto‘g‘ri.');
+    if(selectedBadges.length){
+      const owned=await this.supabase.client.from('user_achievements').select('achievement_id').eq('user_id',user.id).in('achievement_id',selectedBadges);
+      if(owned.error)throw new Error('Yutuqlarni tekshirish amalga oshmadi.');
+      if((owned.data??[]).length!==selectedBadges.length)throw new BadRequestException('Faqat qo‘lga kiritilgan yutuqlarni profilga joylash mumkin.');
+    }
+    const {data:current,error:currentError}=await this.supabase.client.from('app_users').select('avatar_path').eq('id',user.id).single();
+    if(currentError||!current)throw new Error('Profil ma’lumotlari topilmadi.');
+    const update:any={nickname,bio,profile_theme:profileTheme,selected_badges: selectedBadges,updated_at:new Date().toISOString()};
+    let newAvatarPath:string|null=null;
+    if(input?.avatarBase64){
+      const mime=String(input.avatarMimeType??'');
+      const ext=mime==='image/jpeg'?'jpg':mime==='image/png'?'png':mime==='image/webp'?'webp':'';
+      if(!ext)throw new BadRequestException('Profil rasmi JPEG, PNG yoki WebP bo‘lishi kerak.');
+      const encoded=String(input.avatarBase64).replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/,'');
+      if(!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))throw new BadRequestException('Rasm fayli noto‘g‘ri.');
+      const buffer=Buffer.from(encoded,'base64');
+      if(!buffer.length||buffer.length>2*1024*1024)throw new BadRequestException('Rasm hajmi 2 MB dan oshmasligi kerak.');
+      newAvatarPath=user.id+'/'+Date.now()+'.'+ext;
+      const upload=await this.supabase.client.storage.from('student-avatars').upload(newAvatarPath,buffer,{contentType:mime,upsert:true,cacheControl:'3600'});
+      if(upload.error)throw new Error('Profil rasmini yuklash amalga oshmadi.');
+      update.avatar_path=newAvatarPath;
+    } else if(input?.removeAvatar===true) update.avatar_path=null;
+    const {error:updateError}=await this.supabase.client.from('app_users').update(update).eq('id',user.id);
+    if(updateError){
+      if(newAvatarPath)await this.supabase.client.storage.from('student-avatars').remove([newAvatarPath]);
+      throw new Error('Profil o‘zgarishlarini saqlash amalga oshmadi.');
+    }
+    if(current.avatar_path&&(newAvatarPath||input?.removeAvatar===true))await this.supabase.client.storage.from('student-avatars').remove([current.avatar_path]);
+    return {success:true};
+  }
+
   async studentProfile(initData:string) {
     const user=await this.requireStudent(initData);
     const userId=user.id;
     const [profileResult,starsResult,attemptsResult,gamesResult,levelsResult,rankingResult,followersResult,followingResult,friendsResult,bookProgressResult]=await Promise.all([
-      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,avatar_path,created_at').eq('id',userId).single(),
+      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,avatar_path,bio,profile_theme,selected_badges,created_at').eq('id',userId).single(),
       this.supabase.client.from('star_transactions').select('id,amount,activity_type,reason,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(10000),
       this.supabase.client.from('test_attempts').select('id,test_id,status,score,started_at,finished_at').eq('user_id',userId).order('started_at',{ascending:false}).limit(100),
       this.supabase.client.from('game_sessions').select('id,game_id,status,score,started_at,finished_at').eq('created_by',userId).order('started_at',{ascending:false}).limit(100),
@@ -509,6 +648,8 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     if(profileResult.error||!profileResult.data||starsResult.error||attemptsResult.error||gamesResult.error||levelsResult.error||rankingResult.error||followersResult.error||followingResult.error||friendsResult.error||bookProgressResult.error)
       throw new Error('Profil statistikalarini yuklash amalga oshmadi.');
     const profile=profileResult.data;
+    let avatarUrl:string|null=null;
+    if(profile.avatar_path){const signedAvatar=await this.supabase.client.storage.from('student-avatars').createSignedUrl(profile.avatar_path,3600);avatarUrl=signedAvatar.data?.signedUrl??null;}
     const [achievementsResult,certificatesResult]=await Promise.all([
       this.supabase.client.from('user_achievements').select('achievement_id,awarded_at').eq('user_id',userId).order('awarded_at',{ascending:false}).limit(50),
       this.supabase.client.from('certificates').select('id,title,description,pdf_path,issued_at').eq('user_id',userId).is('revoked_at',null).order('issued_at',{ascending:false}).limit(50),
@@ -539,7 +680,7 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const gameNames=new Map((gameTitlesResult.data??[]).map((x:any)=>[x.id,x.title]));
     const attempts=attemptsResult.data??[],games=gamesResult.data??[];
     return {
-      profile:{id:profile.id,firstName:profile.first_name,lastName:profile.last_name,nickname:profile.nickname,className:classResult.data?.name??null,avatarPath:profile.avatar_path,joinedAt:profile.created_at},
+      profile:{id:profile.id,firstName:profile.first_name,lastName:profile.last_name,nickname:profile.nickname,className:classResult.data?.name??null,avatarPath:profile.avatar_path,avatarUrl,bio:profile.bio??'',profileTheme:profile.profile_theme??'emerald',selectedBadges:Array.isArray(profile.selected_badges)?profile.selected_badges:[],joinedAt:profile.created_at},
       totalStars,schoolRank,totalStudents,
       level:{name:currentLevel.name,requiredStars:Number(currentLevel.required_stars),nextName:nextLevel?.name??null,nextStars:nextLevel?Number(nextLevel.required_stars):null,progress:levelProgress,starsRemaining:nextLevel?Math.max(0,Number(nextLevel.required_stars)-totalStars):0},
       levelPath:levels.map((level:any)=>({name:level.name,requiredStars:Number(level.required_stars),unlocked:totalStars>=Number(level.required_stars)})),
@@ -624,18 +765,71 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     if(classes.error) throw new Error('Sinf ma’lumotlarini yuklash amalga oshmadi.');
     const classMap=new Map((classes.data??[]).map((x:any)=>[x.id,x.name]));
     const ids=(data??[]).map((x:any)=>x.id);
-    const [friendsResult,incomingResult,outgoingResult]=ids.length?await Promise.all([
+    const [friendsResult,incomingResult,outgoingResult,followingResult]=ids.length?await Promise.all([
       this.supabase.client.from('friend_requests').select('sender_id,receiver_id,status').eq('status','accepted').or('sender_id.in.('+ids.join(',')+'),receiver_id.in.('+ids.join(',')+')'),
       this.supabase.client.from('friend_requests').select('sender_id,receiver_id,status').eq('status','pending').eq('receiver_id',user.id).in('sender_id',ids),
       this.supabase.client.from('friend_requests').select('sender_id,receiver_id,status').eq('status','pending').eq('sender_id',user.id).in('receiver_id',ids),
-    ]):[{data:[],error:null},{data:[],error:null},{data:[],error:null}];
+      this.supabase.client.from('user_follows').select('followed_id').eq('follower_id',user.id).in('followed_id',ids),
+    ]):[{data:[],error:null},{data:[],error:null},{data:[],error:null},{data:[],error:null}];
+    if(friendsResult.error||incomingResult.error||outgoingResult.error||followingResult.error)throw new Error('Ijtimoiy aloqalarni tekshirish amalga oshmadi.');
+    const followingIds=new Set((followingResult.data??[]).map((x:any)=>x.followed_id));
     const statusFor=(id:string)=>{
       if((friendsResult.data??[]).some((x:any)=>(x.sender_id===user.id&&x.receiver_id===id)||(x.sender_id===id&&x.receiver_id===user.id))) return 'friend';
       if((incomingResult.data??[]).some((x:any)=>x.sender_id===id)) return 'incoming';
       if((outgoingResult.data??[]).some((x:any)=>x.receiver_id===id)) return 'sent';
       return 'none';
     };
-    return (data??[]).map((x:any)=>({id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null,lastSeenAt:x.last_seen_at,relationship:statusFor(x.id)}));
+    return (data??[]).map((x:any)=>({id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null,lastSeenAt:x.last_seen_at,relationship:statusFor(x.id),isFollowing:followingIds.has(x.id)}));
+  }
+
+  async socialFollows(initData:string,direction:'followers'|'following') {
+    const user=await this.requireStudent(initData);
+    if(!['followers','following'].includes(direction))throw new BadRequestException('Kuzatuvchilar ro‘yxati turi noto‘g‘ri.');
+    const relation=direction==='followers'
+      ?await this.supabase.client.from('user_follows').select('follower_id,created_at').eq('followed_id',user.id).order('created_at',{ascending:false}).limit(500)
+      :await this.supabase.client.from('user_follows').select('followed_id,created_at').eq('follower_id',user.id).order('created_at',{ascending:false}).limit(500);
+    if(relation.error)throw new Error('Kuzatuvchilar ro‘yxatini yuklash amalga oshmadi.');
+    const ids=(relation.data??[]).map((row:any)=>direction==='followers'?row.follower_id:row.followed_id);
+    if(!ids.length)return [];
+    const [usersResult,followingResult]=await Promise.all([
+      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at').eq('registration_status','profile_completed').in('id',ids),
+      this.supabase.client.from('user_follows').select('followed_id').eq('follower_id',user.id).in('followed_id',ids),
+    ]);
+    if(usersResult.error||followingResult.error)throw new Error('Kuzatuvchilar ma’lumotlarini yuklash amalga oshmadi.');
+    const classIds=[...new Set((usersResult.data??[]).map((row:any)=>row.class_id).filter(Boolean))];
+    const classes=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
+    if(classes.error)throw new Error('Sinf ma’lumotlarini yuklash amalga oshmadi.');
+    const classMap=new Map((classes.data??[]).map((row:any)=>[row.id,row.name]));
+    const followingIds=new Set((followingResult.data??[]).map((row:any)=>row.followed_id));
+    const userMap=new Map((usersResult.data??[]).map((row:any)=>[row.id,row]));
+    return ids.map((id:string)=>{
+      const row:any=userMap.get(id);if(!row)return null;
+      return {id:row.id,firstName:row.first_name,lastName:row.last_name,nickname:row.nickname,className:classMap.get(row.class_id)??null,lastSeenAt:row.last_seen_at,isFollowing:followingIds.has(id)};
+    }).filter(Boolean);
+  }
+
+  async toggleStudentFollow(initData:string,targetId:string) {
+    const user=await this.requireStudent(initData);
+    if(!targetId||targetId===user.id)throw new BadRequestException('O‘zingizni kuzata olmaysiz.');
+    const {data:target,error:targetError}=await this.supabase.client.from('app_users').select('id').eq('id',targetId).eq('registration_status','profile_completed').maybeSingle();
+    if(targetError||!target)throw new NotFoundException('O‘quvchi topilmadi.');
+    const admin=await this.supabase.client.from('admin_accounts').select('id').eq('user_id',targetId).eq('status','active').maybeSingle();
+    if(admin.error)throw new Error('Foydalanuvchi rolini tekshirish amalga oshmadi.');
+    if(admin.data)throw new BadRequestException('Administrator hisobini kuzatib bo‘lmaydi.');
+    const existing=await this.supabase.client.from('user_follows').select('follower_id').eq('follower_id',user.id).eq('followed_id',targetId).maybeSingle();
+    if(existing.error)throw new Error('Kuzatish holatini tekshirish amalga oshmadi.');
+    let following=false;
+    if(existing.data){
+      const removed=await this.supabase.client.from('user_follows').delete().eq('follower_id',user.id).eq('followed_id',targetId);
+      if(removed.error)throw new Error('Kuzatishni bekor qilish amalga oshmadi.');
+    } else {
+      const added=await this.supabase.client.from('user_follows').insert({follower_id:user.id,followed_id:targetId});
+      if(added.error&&added.error.code!=='23505')throw new Error('Kuzatish amalga oshmadi.');
+      following=true;
+    }
+    const count=await this.supabase.client.from('user_follows').select('follower_id',{count:'exact',head:true}).eq('followed_id',targetId);
+    if(count.error)throw new Error('Kuzatuvchilar sonini yangilash amalga oshmadi.');
+    return {success:true,following,followersCount:count.count??0};
   }
 
   async sendFriendRequest(initData:string,receiverId:string) {
@@ -818,6 +1012,20 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       ]);
       if(teamMember.error||!teamMember.data||team.error||team.data?.status!=='approved')throw new ForbiddenException('Faqat tasdiqlangan jamoa a’zolari media yubora oladi.');
     }
+    else if(room.data.room_type==='direct'){
+      const {data:members,error:membersError}=await this.supabase.client.from('chat_members').select('user_id').eq('room_id',roomId);
+      if(membersError||!members||members.length!==2)throw new ForbiddenException('Shaxsiy chat tarkibi noto‘g‘ri.');
+      const otherId=members.find((x:any)=>x.user_id!==user.id)?.user_id;
+      if(!otherId)throw new ForbiddenException('Chat ishtirokchisi topilmadi.');
+      const [friend,blocked]=await Promise.all([
+        this.supabase.client.from('friend_requests').select('id').eq('status','accepted')
+          .or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+otherId+'),and(sender_id.eq.'+otherId+',receiver_id.eq.'+user.id+')').maybeSingle(),
+        this.supabase.client.from('user_blocks').select('blocker_id')
+          .or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')').maybeSingle(),
+      ]);
+      if(friend.error||!friend.data||blocked.error||blocked.data)
+        throw new ForbiddenException('Bu foydalanuvchi bilan media almashish cheklangan.');
+    }
     const ext=mimeType==='image/jpeg'?'jpg':mimeType==='image/png'?'png':mimeType==='image/webp'?'webp':mimeType==='audio/ogg'?'ogg':mimeType==='audio/mpeg'?'mp3':mimeType==='application/pdf'?'pdf':mimeType==='text/plain'?'txt':mimeType==='application/vnd.openxmlformats-officedocument.wordprocessingml.document'?'docx':mimeType==='application/msword'?'doc':'webm';
     const path=user.id+'/'+roomId+'/'+randomUUID()+'.'+ext;
     const uploaded=await this.supabase.client.storage.from('chat-media').upload(path,bytes,{contentType:mimeType,upsert:false});
@@ -874,14 +1082,15 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     tashkentNow.setUTCDate(tashkentNow.getUTCDate()-daysSinceMonday);
     tashkentNow.setUTCHours(0,0,0,0);
     const weekStart=new Date(tashkentNow.getTime()-5*60*60*1000).toISOString();
-    const [starsResult,testsResult,studentsResult,adminsResult,weekStarsResult]=await Promise.all([
+    const [starsResult,testsResult,studentsResult,adminsResult,weekStarsResult,levelsResult]=await Promise.all([
       this.supabase.client.from('star_transactions').select('amount').eq('user_id',userId).limit(10000),
       this.supabase.client.from('test_attempts').select('id',{count:'exact',head:true}).eq('user_id',userId).not('finished_at','is',null),
       this.supabase.client.from('app_users').select('id').eq('registration_status','profile_completed').limit(5000),
       this.supabase.client.from('admin_accounts').select('user_id').eq('status','active').limit(1000),
       this.supabase.client.from('star_transactions').select('user_id,amount').gte('created_at',weekStart).limit(10000),
+      this.supabase.client.from('levels').select('name,required_stars,sort_order').eq('is_active',true).order('sort_order'),
     ]);
-    if(starsResult.error||testsResult.error||studentsResult.error||adminsResult.error||weekStarsResult.error)
+    if(starsResult.error||testsResult.error||studentsResult.error||adminsResult.error||weekStarsResult.error||levelsResult.error)
       throw new Error('Bosh sahifa statistikalarini yuklash amalga oshmadi.');
     const totalStars=(starsResult.data??[]).reduce((sum,row)=>sum+Number(row.amount||0),0);
     const adminIds=new Set((adminsResult.data??[]).map(row=>row.user_id));
@@ -895,7 +1104,9 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const ranked=[...weeklyScores.entries()].filter(([,score])=>score>0)
       .sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
     const rankIndex=ranked.findIndex(([id])=>id===userId);
-    return {stars:totalStars,completedTests:testsResult.count??0,weeklyRank:rankIndex>=0?rankIndex+1:null,weeklyParticipants:ranked.length};
+    const levels=levelsResult.data??[];
+    const currentLevel=[...levels].reverse().find((level:any)=>totalStars>=Number(level.required_stars))??levels[0]??{name:'Boshlovchi'};
+    return {stars:totalStars,levelName:currentLevel.name,completedTests:testsResult.count??0,weeklyRank:rankIndex>=0?rankIndex+1:null,weeklyParticipants:ranked.length};
   }
 
   async listPublishedNews() {
@@ -1207,6 +1418,13 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const {data,error}=await this.supabase.client.from('notifications').select('id,type,title,body,payload,created_at').eq('user_id',user.id).is('read_at',null).order('created_at',{ascending:false}).limit(20);
     if(error)throw new Error('Bildirishnomalarni yuklash amalga oshmadi.');return data??[];
   }
+  async markAllStudentNotificationsRead(initData:string){
+    const user=await this.requireStudent(initData);
+    const {data,error}=await this.supabase.client.from('notifications').update({read_at:new Date().toISOString()}).eq('user_id',user.id).is('read_at',null).select('id');
+    if(error)throw new Error('Barcha bildirishnomalarni o‘qilgan deb belgilash amalga oshmadi.');
+    return {success:true,markedCount:data?.length??0};
+  }
+
   async markStudentNotificationRead(initData:string,notificationId:string){
     const user=await this.requireStudent(initData);if(!notificationId)throw new BadRequestException('Bildirishnoma tanlanmagan.');
     const {data,error}=await this.supabase.client.from('notifications').update({read_at:new Date().toISOString()}).eq('id',notificationId).eq('user_id',user.id).select('id').maybeSingle();
@@ -1313,7 +1531,7 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const optedIds=(optIns.data??[]).map((x:any)=>x.user_id).filter((id:string)=>!(admins.data??[]).some((a:any)=>a.user_id===id));
     if(!optedIds.length) return [];
     const [people,members]=await Promise.all([
-      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id').in('id',optedIds)
+      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at').in('id',optedIds)
         .eq('registration_status','profile_completed').or('first_name.ilike.%'+term+'%,last_name.ilike.%'+term+'%,nickname.ilike.%'+term+'%').limit(30),
       this.supabase.client.from('zakovat_team_members').select('user_id').eq('status','active').in('user_id',optedIds),
     ]);
@@ -1323,7 +1541,7 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const classes=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
     if(classes.error) throw new Error('Sinflarni yuklash amalga oshmadi.');
     const classMap=new Map((classes.data??[]).map((x:any)=>[x.id,x.name]));
-    return (people.data??[]).filter((x:any)=>!busyIds.has(x.id)).map((x:any)=>({id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null}));
+    return (people.data??[]).filter((x:any)=>!busyIds.has(x.id)).map((x:any)=>({id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null,lastSeenAt:x.last_seen_at??null}));
   }
 
   async createZakovatTeam(initData:string,input:{name?:string;description?:string}) {

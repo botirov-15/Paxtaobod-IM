@@ -4,7 +4,7 @@ export interface AdminStudent{id:string;first_name:string|null;last_name:string|
 export interface AdminClass{id:string;name:string;grade:number;section:string;is_active:boolean;sort_order:number;}
 export interface AdminPresenceStudent{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt:string;}
 export interface AdminStarMilestone{userId:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;starsAtMilestone:number;achievedAt:string;}
-export type AdminOverview=Record<'app_users'|'classes'|'books'|'tests'|'assignments'|'zakovat_teams'|'news_posts',number>&{totalStudents:number;onlineNow:number;todayActive:number;onlineStudents:AdminPresenceStudent[];first500Achievers:AdminStarMilestone[]};
+export type AdminOverview=Record<'app_users'|'telegram_bot_users'|'classes'|'books'|'tests'|'assignments'|'zakovat_teams'|'news_posts',number>&{totalStudents:number;onlineNow:number;todayActive:number;onlineStudents:AdminPresenceStudent[];first500Achievers:AdminStarMilestone[];weeklyActivity:{date:string;label:string;count:number}[];topClasses:{name:string;stars:number;events:number}[];recentActivities:{id:string;studentName:string;className:string;action:string;detail:string;status:string;at:string}[]};
 export interface AdminAccount{id:string;user_id:string;status:string;approved_at:string|null;created_at:string;first_name:string|null;last_name:string|null;nickname:string|null;telegram_username:string|null;role_code:string;role_title:string;}
 export async function getAdminAccounts(){return post<AdminAccount[]>('/api/admin/admins',{initData:WebApp.initData});}
 export async function revokeAdminAccount(accountId:string){return post<{success:true;account:{id:string;status:string}}>('/api/admin/admins/revoke',{initData:WebApp.initData,accountId});}
@@ -17,14 +17,23 @@ export async function getAdminOverview(){return post<AdminOverview>('/api/admin/
 export interface AdminStudentsPage{items:AdminStudent[];total:number;offset:number;limit:number;}
 export async function getAdminStudents(search='',classId='',offset=0){return post<AdminStudentsPage>('/api/admin/students',{initData:WebApp.initData,search,classId:classId||undefined,offset});}
 export async function setAdminStudentAccess(userId:string,status:'blocked'|'profile_completed'){return post<{success:true;user:{id:string;registration_status:string}}>('/api/admin/students/access',{initData:WebApp.initData,userId,status});}
+export interface ManagedSubject{id:string;name:string;description:string|null;is_active:boolean;}
+export async function getAdminSubjects(){return post<ManagedSubject[]>('/api/admin/subjects',{initData:WebApp.initData});}
+export async function createAdminSubject(name:string,description=''){return post<ManagedSubject>('/api/admin/subjects/create',{initData:WebApp.initData,name,description});}
+export async function toggleAdminSubject(subjectId:string,isActive:boolean){return post<Pick<ManagedSubject,'id'|'name'|'is_active'>>('/api/admin/subjects/toggle',{initData:WebApp.initData,subjectId,isActive});}
 export async function getAdminClasses(){return post<AdminClass[]>('/api/admin/classes',{initData:WebApp.initData});}
 export async function createAdminClass(name:string){return post<AdminClass>('/api/admin/classes/create',{initData:WebApp.initData,name});}
 export async function toggleAdminClass(classId:string,isActive:boolean){return post<Pick<AdminClass,'id'|'name'|'is_active'>>('/api/admin/classes/toggle',{initData:WebApp.initData,classId,isActive});}
 
 export interface StudentNotification{id:string;type:string;title:string;body:string|null;payload:Record<string,unknown>;created_at:string;}
 export async function getStudentNotifications(){return post<StudentNotification[]>('/api/auth/notifications',{initData:WebApp.initData});}
+export async function markAllStudentNotificationsRead(){return post<{success:true;markedCount:number}>('/api/auth/notifications/read-all',{initData:WebApp.initData});}
 export async function markStudentNotificationRead(notificationId:string){return post<{success:true;id:string}>('/api/auth/notifications/read',{initData:WebApp.initData,notificationId});}
-export interface HomeSummary{stars:number;completedTests:number;weeklyRank:number|null;weeklyParticipants:number;}
+export type RankingPeriod='weekly'|'overall'|'class';
+export interface StudentRankEntry{userId:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;totalStars:number;weeklyStars:number;levelName:string;schoolRank:number;completedTests:number;completedGames:number;rank:number;}
+export interface StudentRankingData{period:RankingPeriod;className:string|null;weekStartsAt:string;entries:StudentRankEntry[];me:StudentRankEntry|null;}
+export async function getStudentRanking(period:RankingPeriod='weekly'){return post<StudentRankingData>('/api/auth/ranking',{initData:WebApp.initData,period});}
+export interface HomeSummary{stars:number;levelName:string;completedTests:number;weeklyRank:number|null;weeklyParticipants:number;}
 export async function getHomeSummary(){return post<HomeSummary>('/api/auth/home-summary',{initData:WebApp.initData});}
 export interface NewsMediaItem{path:string;url:string;kind:'image'|'video'|'audio';mime_type:string;file_name:string;}export interface SchoolNews{id:string;title:string;body:string;image_paths?:string[];media_items?:NewsMediaItem[];published_at:string|null;visible_at?:string|null;visibility_delay_hours?:number;status?:'draft'|'published';created_at?:string;likesCount?:number;likedByMe?:boolean;}
 export async function getPublishedNews(){return post<SchoolNews[]>('/api/auth/news/feed',{initData:WebApp.initData});}export async function toggleStudentNewsLike(newsId:string){return post<{newsId:string;liked:boolean;likesCount:number}>('/api/auth/news/like',{initData:WebApp.initData,newsId});}
@@ -44,7 +53,7 @@ export interface AdminRoleOption{code:string;title:string;description:string|nul
 export async function getAdminAccessRequests(){return post<{requests:AdminAccessRequest[];roles:AdminRoleOption[]}>('/api/admin/admin-access-requests',{initData:WebApp.initData});}
 export async function reviewAdminAccessRequest(requestId:string,decision:'approve'|'reject',roleCode?:string){return post<{success:true;request:AdminAccessRequest}>('/api/admin/admin-access-requests/review',{initData:WebApp.initData,requestId,decision,roleCode});}
 
-export interface StudentTest{id:string;title:string;description:string|null;difficulty:string|null;duration_seconds:number|null;reward_stars:number;subject_id:string|null;class_id:string|null;available_from:string|null;available_until:string|null;allow_retry:boolean;show_answers_after_finish:boolean;subjects:{name:string}|null;}
+export interface StudentTest{id:string;title:string;description:string|null;difficulty:string|null;duration_seconds:number|null;reward_stars:number;subject_id:string|null;class_id:string|null;available_from:string|null;available_until:string|null;allow_retry:boolean;show_answers_after_finish:boolean;question_count:number;class_name:string|null;subjects:{name:string}|null;}
 export interface StudentTestQuestion{id:string;question_text:string;image_path:string|null;options:string[];explanation?:string|null;sort_order:number;}
 export interface TestAttemptStart{attemptId:string;attemptNumber:number;startedAt:string;serverNow:string;durationSeconds:number|null;questions:StudentTestQuestion[];}
 export interface TestAttemptResult{attemptId:string;score:number;correctCount:number;totalQuestions:number;rewardStars:number;alreadyCompleted:boolean;showAnswers:boolean;answers?:{questionId:string;selectedOptionIndex:number|null;correctOptionIndex:number;isCorrect:boolean;explanation:string|null}[];}
@@ -66,7 +75,7 @@ export async function getAdminGames(){return post<AdminGame[]>('/api/admin/games
 export async function toggleAdminGame(gameId:string,isEnabled:boolean){return post<{success:true;game:AdminGame}>('/api/admin/games/toggle',{initData:WebApp.initData,gameId,isEnabled});}
 export async function updateAdminGameRewards(gameId:string,baseStars:number,minimumScore:number){return post<{success:true;game:AdminGame}>('/api/admin/games/rewards',{initData:WebApp.initData,gameId,baseStars,minimumScore});}
 
-export interface StudentBook{id:string;title:string;author:string|null;description:string|null;coverPath:string|null;subject:{name:string}|null;pdfUrl:string|null;readingRewardStars:number;readingStatus:'reading'|'completed'|null;readingStartedAt:string|null;}
+export interface StudentBook{id:string;title:string;author:string|null;description:string|null;coverPath:string|null;coverUrl:string|null;subject:{name:string}|null;pdfUrl:string|null;readingRewardStars:number;readingStatus:'reading'|'completed'|null;readingStartedAt:string|null;}
 export interface AdminBook{id:string;title:string;author:string|null;description:string|null;cover_path:string|null;subject_id:string|null;reading_reward_stars:number;status:string;created_at:string;}
 export async function getStudentBooks(){return post<StudentBook[]>('/api/auth/books',{initData:WebApp.initData});}
 export async function startStudentBookReading(bookId:string){return post<{bookId:string;pdfUrl:string;startedAt:string;alreadyCompleted:boolean}>('/api/auth/books/start',{initData:WebApp.initData,bookId});}
@@ -76,17 +85,17 @@ export async function createAdminBook(input:{title:string;author:string;descript
 export async function publishAdminBook(bookId:string,published:boolean){return post<{success:true;book:AdminBook}>('/api/admin/books/publish',{initData:WebApp.initData,bookId,published});}
 
 export interface StudentGame{id:string;code:string;title:string;description:string|null;iconPath:string|null;rewardStars:number;difficultyRewards:{easy:number;medium:number;hard:number};}
-export interface GameChallenge{type:'quiz'|'math'|'sudoku'|'word_search'|'board_puzzle';instructions:string;questions?:{id:string;question:string;options:string[]}[];puzzle?:number[][];grid?:string[][];words?:string[];board?:string[][];prompt?:string;}
+export interface GameChallenge{type:'quiz'|'math'|'sudoku'|'word_search'|'board_puzzle'|'chess';instructions:string;startFen?:string;questions?:{id:string;question:string;options:string[]}[];puzzle?:number[][];grid?:string[][];words?:string[];board?:string[][];prompt?:string;}
 export type GameDifficulty='easy'|'medium'|'hard';
 export interface GameStart{sessionId:string;game:{id:string;code:string;title:string};difficulty:GameDifficulty;rewardStars:number;challenge:GameChallenge;}
-export interface GameResult{sessionId:string;score:number;correctCount:number;totalCount:number;rewardStars:number;alreadyCompleted:boolean;review?:{answers?:{questionId:string;selectedOptionIndex:number|null;correctOptionIndex:number;isCorrect:boolean;explanation:string}[];solution?:number[][];correctCells?:number;words?:string[];foundWords?:string[];correctSquare?:string;selectedSquare?:string;};}
+export interface GameResult{sessionId:string;score:number;correctCount:number;totalCount:number;rewardStars:number;alreadyCompleted:boolean;review?:{answers?:{questionId:string;selectedOptionIndex:number|null;correctOptionIndex:number;isCorrect:boolean;explanation:string}[];solution?:number[][];correctCells?:number;words?:string[];foundWords?:string[];correctSquare?:string;selectedSquare?:string;outcome?:'win'|'draw'|'loss';moves?:string[];};}
 export async function getStudentGames(){return post<StudentGame[]>('/api/auth/games',{initData:WebApp.initData});}
 export async function startStudentGame(gameId:string,difficulty:GameDifficulty='medium'){return post<GameStart>('/api/auth/games/start',{initData:WebApp.initData,gameId,difficulty});}
 export async function finishStudentGame(sessionId:string,submission:Record<string,unknown>){return post<GameResult>('/api/auth/games/finish',{initData:WebApp.initData,sessionId,submission});}
 
 
 export interface StudentProfileSummary{
- profile:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;avatarPath:string|null;joinedAt:string};
+ profile:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;avatarPath:string|null;avatarUrl:string|null;bio:string;profileTheme:'emerald'|'gold'|'classic';selectedBadges:string[];joinedAt:string};
  totalStars:number;schoolRank:number;totalStudents:number;
  level:{name:string;requiredStars:number;nextName:string|null;nextStars:number|null;progress:number;starsRemaining:number};levelPath:{name:string;requiredStars:number;unlocked:boolean}[];
  followers:number;following:number;friends:number;booksRead:number;
@@ -94,7 +103,10 @@ export interface StudentProfileSummary{
  games:{completed:number;inProgress:{id:string;title:string;startedAt:string|null;score:number}[]};
  starHistory:{id:string;amount:number;activityType:string;reason:string|null;createdAt:string}[];achievements:{id:string;awardedAt:string;achievement:{id:string;title:string;description:string|null;icon_path:string|null}|null}[];certificates:{id:string;title:string;description:string|null;pdfPath:string|null;issuedAt:string}[];
 }
-export interface SocialPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;relationship?:'friend'|'incoming'|'sent'|'none';}
+export interface SocialPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;relationship?:'friend'|'incoming'|'sent'|'none';isFollowing?:boolean;}
+export async function updateStudentProfile(input:{nickname:string;bio:string;profileTheme:'emerald'|'gold'|'classic';selectedBadges:string[];avatarBase64?:string;avatarMimeType?:string;removeAvatar?:boolean}){return post<{success:boolean}>('/api/auth/profile/update',{initData:WebApp.initData,...input});}
+export async function getSocialFollows(direction:'followers'|'following'){return post<SocialPerson[]>('/api/auth/social/follows',{initData:WebApp.initData,direction});}
+export async function toggleSocialFollow(targetId:string){return post<{success:boolean;following:boolean;followersCount:number}>('/api/auth/social/follow/toggle',{initData:WebApp.initData,targetId});}
 export interface SocialRequest{id:string;sender_id:string;receiver_id:string;status:string;created_at:string;user:SocialPerson;}
 export interface SocialChat{id:string;user:SocialPerson|null;lastMessage:{body:string|null;messageType:string;createdAt:string;senderId:string}|null;unread:number;}
 export interface SocialOverview{friends:SocialPerson[];incoming:SocialRequest[];outgoing:SocialRequest[];chats:SocialChat[];}
@@ -140,7 +152,7 @@ export async function sendAdminSupportReply(conversationId:string,body:string){r
 export async function setAdminSupportStatus(conversationId:string,status:'open'|'closed'){return post<{id:string;status:'open'|'closed'}>('/api/admin/support/status',{initData:WebApp.initData,conversationId,status});}
 
 
-export interface ZakovatPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;name?:string;}
+export interface ZakovatPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;isOnline?:boolean;name?:string;}
 export interface ZakovatTeam{id:string;name:string;description:string|null;logo_path:string|null;captain_user_id:string;status:string;admin_note:string|null;created_at:string;myRole?:string;memberCount:number;members:(ZakovatPerson&{role:string})[];chatRoomId:string|null;}
 export interface ZakovatCompetition{id:string;title:string;description:string|null;status:string;starts_at:string|null;question_count:number;min_teams:number;max_teams:number;created_at:string;}
 export interface ZakovatOverview{enabled:boolean;optedIn:boolean;teams:ZakovatTeam[];pendingInvitations:{id:string;createdAt:string;team:{id:string;name:string;description:string|null;captain_user_id:string;status:string}|null}[];competitions:ZakovatCompetition[];liveCompetition:any;history:{competition_id:string;team_id:string;place:number;total_points:number;stars_per_member:number;awarded_at:string|null;competition_title:string;team_name:string}[];}

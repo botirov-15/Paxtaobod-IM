@@ -1,7 +1,49 @@
 import { timingSafeEqual } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
 import { bot } from '../../apps/bot/src/bot';
 
 let botInitialization: Promise<void> | undefined;
+
+function getServerSupabaseKey(): string | undefined {
+  const candidates=[process.env.SUPABASE_SERVICE_ROLE_KEY,process.env.SUPABASE_SECRET_KEY]
+    .filter((value):value is string=>Boolean(value));
+  return candidates.find(key=>{
+    if(key.startsWith('sb_secret_'))return true;
+    const parts=key.split('.');
+    if(parts.length!==3)return false;
+    try{
+      const payload=JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8')) as {role?:string};
+      return payload.role==='service_role';
+    }catch{return false;}
+  });
+}
+
+async function updateTelegramActivity(update: any): Promise<void> {
+  const from=update?.message?.from??update?.callback_query?.from;
+  if(!from?.id||from.is_bot)return;
+  const url=process.env.SUPABASE_URL;
+  const key=getServerSupabaseKey();
+  if(!url||!key)return;
+  try{
+    const supabase=createClient(url,key,{auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}});
+    const lastSeenAt=new Date().toISOString();
+    const {error:activityError}=await supabase.from('telegram_bot_activity').upsert({
+      telegram_id:String(from.id),
+      first_name:from.first_name??null,
+      last_name:from.last_name??null,
+      username:from.username??null,
+      last_seen_at:lastSeenAt,
+      last_update_type:update?.callback_query?'callback_query':'message',
+    },{onConflict:'telegram_id'});
+    if(activityError)console.error('Telegram bot activity tracking failed:',activityError.message);
+    const {error}=await supabase.from('app_users')
+      .update({last_seen_at:lastSeenAt})
+      .eq('telegram_id',String(from.id));
+    if(error)console.error('Mini App user activity tracking failed:',error.message);
+  }catch(error){
+    console.error('Telegram activity tracking failed:',error);
+  }
+}
 
 async function ensureBotInitialized(): Promise<void> {
   if (!botInitialization) {
@@ -85,6 +127,7 @@ export default async function handler(req: any, res: any) {
     }
 
     await ensureBotInitialized();
+    await updateTelegramActivity(update);
     await bot.handleUpdate(update);
     return res.status(200).send('OK');
   } catch (error) {
