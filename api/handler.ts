@@ -5,6 +5,7 @@ import backendHandler from '../apps/backend/src/serverless';
  * Vercel's static function entry point for every nested /api/* request.
  * The wildcard rewrite moves the original API path into the "path" query
  * parameter, avoiding framework-dependent catch-all filesystem routing.
+ * This entry point is intentionally a fixed filename so Vercel can always resolve it.
  */
 export default async function handler(req: Request, res: Response) {
   try {
