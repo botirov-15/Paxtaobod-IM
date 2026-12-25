@@ -299,6 +299,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .page-hero{position:relative;overflow:hidden;border-radius:24px;padding:23px 20px 18px;background:linear-gradient(135deg,#174B36 0%,#245D43 62%,#3C7353 100%);color:#F6F3E9;box-shadow:0 12px 28px #174b3617;margin:4px 0 25px}
 .page-hero:after{content:"";position:absolute;width:180px;height:180px;border:1px solid #ffffff20;border-radius:50%;right:-62px;top:-78px;box-shadow:0 0 0 22px #ffffff08,0 0 0 46px #ffffff06}
 .page-hero-icon{width:48px;height:48px;border-radius:15px;background:#ffffff19;border:1px solid #ffffff25;display:grid;place-items:center;color:#F4E1B4;margin-bottom:17px}
+.page-hero-art{position:absolute;z-index:0;right:18px;top:50%;transform:translateY(-50%);width:clamp(104px,22%,180px);max-height:88%;object-fit:contain;opacity:.9;pointer-events:none;filter:drop-shadow(0 8px 12px #0002)}
+.page-hero h1,.page-hero>p,.page-hero-meta,.page-hero-icon,.page-hero .eyebrow{max-width:calc(100% - 128px)}
+.student-book-cover{overflow:hidden;height:96px}
+.student-book-cover img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
 .page-hero .eyebrow{color:#E4D2A7}
 .page-hero h1{position:relative;z-index:1;font:800 clamp(24px,6vw,31px)/1.18 Manrope;margin:8px 0 9px;max-width:330px}
 .page-hero>p{position:relative;z-index:1;font-size:12px;line-height:1.65;color:#E7EEE7;max-width:340px;margin:0}
