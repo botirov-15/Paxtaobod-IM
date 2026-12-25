@@ -88,7 +88,7 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
   const [newsTitle, setNewsTitle] = useState('');
   const [newsBody, setNewsBody] = useState('');
   const [newsFiles, setNewsFiles] = useState<File[]>([]);
-  const [newsDelayHours, setNewsDelayHours] = useState(48);
+  const [newsDelayHours, setNewsDelayHours] = useState(0);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -255,7 +255,7 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
         const base64 = await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||'').split(',')[1]||'');reader.onerror=()=>reject(new Error('Media faylni o‘qib bo‘lmadi.'));reader.readAsDataURL(file);});
         mediaItems.push(await uploadAdminNewsMedia(base64,file.name,file.type));
       }
-      await createAdminNews(newsTitle, newsBody, mediaItems, newsDelayHours); setNewsTitle(''); setNewsBody(''); setNewsFiles([]); setNewsDelayHours(48);
+      await createAdminNews(newsTitle, newsBody, mediaItems, newsDelayHours); setNewsTitle(''); setNewsBody(''); setNewsFiles([]); setNewsDelayHours(0);
       const input=document.getElementById('admin-news-media') as HTMLInputElement|null;if(input)input.value='';
       await load(); setNotice('Yangilik va media fayllar qoralama sifatida saqlandi. E’lon qilinganda o‘quvchilarga xabar boradi.');
     }
