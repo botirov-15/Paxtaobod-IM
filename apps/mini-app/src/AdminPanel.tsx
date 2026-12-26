@@ -20,7 +20,6 @@ type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' 
 const navigation: { id: Section; label: string; group: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Boshqaruv paneli', group: 'ASOSIY', icon: LayoutDashboard },
   { id: 'students', label: 'O‘quvchilar', group: 'ASOSIY', icon: Users },
-  { id: 'registration', label: 'Ro‘yxatdan o‘tish arizalari', group: 'ASOSIY', icon: ClipboardList },
   { id: 'classes', label: 'Sinflar va fanlar', group: 'ASOSIY', icon: GraduationCap },
   { id: 'content', label: 'Kitoblar, testlar va yangiliklar', group: 'TA’LIM', icon: BookOpen },
   { id: 'games', label: 'O‘yinlar boshqaruvi', group: 'TA’LIM', icon: Gamepad2 },
