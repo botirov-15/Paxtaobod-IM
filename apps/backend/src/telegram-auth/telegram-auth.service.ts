@@ -60,9 +60,10 @@ export class TelegramAuthService {
     }
     this.adminLoginFailures.delete(auth.user.id);
     const sessionSecret=this.getAdminSessionSecret();
-    const payload=Buffer.from(JSON.stringify({sub:auth.user.id,exp:Math.floor(now/1000)+7200})).toString('base64url');
+    const sessionLifetimeSeconds=12*60*60;
+    const payload=Buffer.from(JSON.stringify({sub:auth.user.id,exp:Math.floor(now/1000)+sessionLifetimeSeconds})).toString('base64url');
     const signature=createHmac('sha256',sessionSecret).update(payload).digest('base64url');
-    return {success:true,token:'adm.'+payload+'.'+signature,expiresIn:7200};
+    return {success:true,token:'adm.'+payload+'.'+signature,expiresIn:sessionLifetimeSeconds};
   }
 
   async verifyAdminSession(token:string) {
