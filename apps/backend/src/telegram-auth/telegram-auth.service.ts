@@ -43,15 +43,18 @@ export class TelegramAuthService {
 
   async adminLogin(initData:string,login:string) {
     const auth=await this.authenticate(initData);
-    if(auth.user.role==='student') throw new ForbiddenException('Administrator hisobi talab qilinadi.');
     const now=Date.now();
     const current=this.adminLoginFailures.get(auth.user.id);
     if(current?.lockedUntil&&current.lockedUntil>now) throw new HttpException('Kirish urinishlari ko‘payib ketdi. 15 daqiqadan keyin qayta urinib ko‘ring.',HttpStatus.TOO_MANY_REQUESTS);
-    const configuredLogin=process.env.ADMIN_LOGIN;
-    if(!configuredLogin) throw new Error('ADMIN_LOGIN backend muhitida sozlanmagan.');
     const supplied=Buffer.from(typeof login==='string'?login:'','utf8');
-    const expected=Buffer.from(configuredLogin,'utf8');
-    if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected)){
+    const matches=(configured:string|undefined)=>{
+      if(!configured)return false;
+      const expected=Buffer.from(configured,'utf8');
+      return supplied.length===expected.length&&timingSafeEqual(supplied,expected);
+    };
+    const superAdminLogin=matches(process.env.ADMIN_LOGIN);
+    const helperAdminLogin=matches(process.env.HELPER_ADMIN_LOGIN);
+    if(!superAdminLogin&&!helperAdminLogin){
       const state=current&&now-current.windowStartedAt<15*60*1000?current:{count:0,windowStartedAt:now,lockedUntil:0};
       state.count+=1;
       if(state.count>=5)state.lockedUntil=now+15*60*1000;
@@ -59,11 +62,29 @@ export class TelegramAuthService {
       throw new UnauthorizedException('Login noto‘g‘ri.');
     }
     this.adminLoginFailures.delete(auth.user.id);
+    if(superAdminLogin){
+      const {data:superRole,error:roleError}=await this.supabase.client.from('admin_roles')
+        .select('id').eq('code','super_admin').eq('is_active',true).maybeSingle();
+      if(roleError||!superRole?.id)throw new Error('Super admin roli topilmadi.');
+      const {error:grantError}=await this.supabase.client.from('admin_accounts').upsert({
+        user_id:auth.user.id,role_id:superRole.id,status:'active',approved_at:new Date().toISOString(),permissions:['all'],
+      },{onConflict:'user_id,role_id'});
+      if(grantError)throw new Error('Super admin vakolatini berish amalga oshmadi.');
+    }else if(auth.user.role!=='super_admin'){
+      const {error:registerError}=await this.supabase.client.rpc('register_helper_admin',{p_user_id:auth.user.id});
+      if(registerError){
+        if(String(registerError.message??'').includes('12'))throw new ForbiddenException('Yordamchi administratorlar soni 12 taga yetgan.');
+        throw new ForbiddenException(registerError.message||'Yordamchi administrator sifatida ro‘yxatdan o‘tib bo‘lmadi.');
+      }
+    }
+    const role=await this.getPrimaryRole(auth.user.id);
+    if(role==='student')throw new ForbiddenException('Administrator vakolati berilmadi.');
+    const permissions=role==='super_admin'?['all']:await this.getAdminPermissions(auth.user.id);
     const sessionSecret=this.getAdminSessionSecret();
     const sessionLifetimeSeconds=12*60*60;
     const payload=Buffer.from(JSON.stringify({sub:auth.user.id,exp:Math.floor(now/1000)+sessionLifetimeSeconds})).toString('base64url');
     const signature=createHmac('sha256',sessionSecret).update(payload).digest('base64url');
-    return {success:true,token:'adm.'+payload+'.'+signature,expiresIn:sessionLifetimeSeconds};
+    return {success:true,token:'adm.'+payload+'.'+signature,expiresIn:sessionLifetimeSeconds,role,permissions};
   }
 
   async verifyAdminSession(token:string) {
@@ -82,7 +103,8 @@ export class TelegramAuthService {
     if(error||!user) throw new UnauthorizedException('Administrator foydalanuvchisi topilmadi.');
     const role=await this.getPrimaryRole(user.id);
     if(role==='student') throw new UnauthorizedException('Administrator vakolati bekor qilingan. Qayta kiring.');
-    return {id:user.id,role};
+    const permissions=role==='super_admin'?['all']:await this.getAdminPermissions(user.id);
+    return {id:user.id,role,permissions};
   }
 
   private verify(initData:string):TgUser {
@@ -114,8 +136,17 @@ export class TelegramAuthService {
       .eq('user_id',userId).eq('status','active').eq('admin_roles.is_active',true);
     if(error) throw new Error('Administrator ruxsatlarini tekshirish amalga oshmadi.');
     const roleCodes=(accounts??[]).map((account:any)=>account.admin_roles?.code).filter(Boolean);
-    const priority=['super_admin','student_manager','content_manager','test_manager','game_manager','moderator'];
+    const priority=['super_admin','helper_admin'];
     return priority.find(code=>roleCodes.includes(code))??'student';
+  }
+
+  private async getAdminPermissions(userId:string):Promise<string[]> {
+    const {data,error}=await this.supabase.client.from('admin_accounts')
+      .select('permissions,admin_roles!inner(code)')
+      .eq('user_id',userId).eq('status','active').eq('admin_roles.is_active',true)
+      .order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if(error)throw new Error('Administrator bo‘lim ruxsatlarini tekshirish amalga oshmadi.');
+    return Array.isArray(data?.permissions)?data.permissions.filter((value:any)=>typeof value==='string'):[];
   }
 
   async authenticate(initData:string) {
@@ -144,7 +175,8 @@ export class TelegramAuthService {
       if(grantError) throw new Error('Super admin ruxsatini berish amalga oshmadi.');
     }
     const role=await this.getPrimaryRole(data.id);
-    return {authenticated:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,registrationRejectionReason:data.registration_rejection_reason??null,profileComplete:data.registration_status==='profile_completed',role}};
+    const permissions=role==='super_admin'?['all']:role==='helper_admin'?await this.getAdminPermissions(data.id):[];
+    return {authenticated:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,registrationRejectionReason:data.registration_rejection_reason??null,profileComplete:data.registration_status==='profile_completed',role,permissions}};
   }
 
   async listClasses() {
@@ -176,19 +208,31 @@ export class TelegramAuthService {
       .select('id,profile_completed_at,registration_status').eq('telegram_id',tg.id).single();
     if(findError||!tgUser) throw new UnauthorizedException('Avval Telegram orqali tizimga kiring.');
     if(tgUser.profile_completed_at||tgUser.registration_status==='profile_completed') throw new ConflictException('Profil avval tasdiqlangan. O‘zgartirish uchun administratorga murojaat qiling.');
-    if(tgUser.registration_status==='registration_pending') throw new ConflictException('Ro‘yxatdan o‘tish arizangiz administrator tomonidan ko‘rib chiqilmoqda.');
     if(tgUser.registration_status==='restricted'||tgUser.registration_status==='blocked') throw new ForbiddenException('Hisobingizda ro‘yxatdan o‘tish cheklangan. Administrator bilan bog‘laning.');
     const {data:schoolClass}=await this.supabase.client.from('classes').select('id')
       .eq('id',classId).eq('is_active',true).maybeSingle();
     if(!schoolClass) throw new NotFoundException('Tanlangan sinf topilmadi yoki faol emas.');
+    const completedAt=new Date().toISOString();
     const {data,error}=await this.supabase.client.from('app_users').update({
       first_name:firstName,last_name:lastName,nickname,class_id:classId,
-      registration_status:'registration_pending',registration_rejection_reason:null,profile_completed_at:null
+      registration_status:'profile_completed',registration_rejection_reason:null,profile_completed_at:completedAt
     }).eq('id',tgUser.id).select('id,first_name,last_name,nickname,class_id,registration_status').single();
     if(error?.code==='23505') throw new ConflictException('Bu nickname band. Boshqasini tanlang.');
     if(error||!data) throw new Error('Profilni saqlash amalga oshmadi.');
+    void this.supabase.client.from('admin_accounts').select('user_id').eq('status','active').then(({data:admins,error:adminsError})=>{
+      if(adminsError){console.error('New student admin notification lookup failed:',adminsError.message);return;}
+      const recipients=[...new Set((admins??[]).map((item:any)=>item.user_id).filter(Boolean))];
+      if(!recipients.length)return;
+      void this.supabase.client.from('notifications').insert(recipients.map(userId=>({
+        user_id:userId,type:'new_student_registration',title:'Yangi o‘quvchi ro‘yxatdan o‘tdi',
+        body:firstName+' '+lastName+' (@'+nickname+') platformaga qo‘shildi.',
+        payload:{studentId:data.id,nickname,classId}
+      }))).then(({error:notificationError})=>{
+        if(notificationError)console.error('New student admin notification failed:',notificationError.message);
+      });
+    });
     const role=await this.getPrimaryRole(data.id);
-    return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:false,role}};
+    return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:true,role}};
   }
 
   async adminAccessStatus(initData:string) {
