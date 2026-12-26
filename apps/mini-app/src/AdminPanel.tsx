@@ -186,9 +186,10 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
     if(!notificationsOpen){setNotificationsOpen(true);return;}
     try{
       await markAdminNotificationsRead();
-      setAdminNotifications(rows=>rows.map(item=>({...item,read_at:item.read_at??new Date().toISOString()})));
+      await Promise.all(adminNotifications.map(item=>dismissAdminNotification(item.id)));
+      setAdminNotifications([]);
       setNotificationsOpen(false);
-    }catch(e){setError(e instanceof Error?e.message:'Bildirishnomalarni o‘qilgan deb belgilash amalga oshmadi.');}
+    }catch(e){setError(e instanceof Error?e.message:'Bildirishnomalarni o‘qib, tozalash amalga oshmadi.');}
   }
 
   async function dismissNotification(notificationId:string){
