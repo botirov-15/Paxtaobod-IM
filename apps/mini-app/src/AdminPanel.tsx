@@ -59,7 +59,7 @@ function EmptyState({ title, text }: { title: string; text: string }) {
 export default function AdminPanel({ role, permissions = [], currentUser, onLogout }: { role: string; permissions?: string[]; currentUser: AppUser|null; onLogout:()=>void }) {
   const [section, setSection] = useState<Section>(() => role==='super_admin'?'overview':permissions.includes('analytics')?'overview':permissions.some(item=>['books','tests','news'].includes(item))?'content':permissions.some(item=>['games','zakovat'].includes(item))?'games':permissions.includes('students')?'students':permissions.includes('classes')?'classes':permissions.includes('support')?'support':permissions.includes('moderation')?'moderation':'profile');
   const [contentSubSection, setContentSubSection] = useState<'books'|'tests'|'news'>('books');
-  const [gameSubSection, setGameSubSection] = useState<'games'|'zakovat'>('games');
+  const [gameSubSection, setGameSubSection] = useState<'games'|'zakovat'>(()=>role==='super_admin'||permissions.includes('games')?'games':'zakovat');
   const [stats, setStats] = useState<AdminOverview | null>(null);
   const [mediaFiles, setMediaFiles] = useState<AdminMediaFile[]>([]);
   const [mediaLoading, setMediaLoading] = useState(false);
