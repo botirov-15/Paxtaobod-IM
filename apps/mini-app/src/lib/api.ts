@@ -1,4 +1,20 @@
-import WebApp from '@twa-dev/sdk';const API=import.meta.env.VITE_API_BASE_URL??'';let adminSessionToken='';export function clearAdminSession(){adminSessionToken='';}async function post<T>(path:string,body:Record<string,unknown>={}):Promise<T>{const payload=path.startsWith('/api/admin/')&&adminSessionToken?{...body,initData:adminSessionToken}:body;const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const contentType=r.headers.get('content-type')??'';const raw=await r.text();let data:any={};if(raw){try{data=JSON.parse(raw);}catch{console.error('API returned a non-JSON response:',{path,status:r.status,contentType});throw new Error('Server JSON formatida javob bermadi (HTTP '+r.status+').');}}if(!r.ok){const message=typeof data?.message==='string'?data.message:Array.isArray(data?.message)?data.message.filter((x:unknown)=>typeof x==='string').join(' '):'';throw new Error(message||('Server so‘rovni rad etdi (HTTP '+r.status+').'));}return data as T;}
+import WebApp from '@twa-dev/sdk';const API=import.meta.env.VITE_API_BASE_URL??'';const ADMIN_SESSION_KEY='paxtaobod_admin_session_v1';
+type StoredAdminSession={token:string;expiresAt:number};
+function readAdminSession():string{
+ try{
+  const raw=sessionStorage.getItem(ADMIN_SESSION_KEY);
+  if(!raw)return '';
+  const session=JSON.parse(raw) as StoredAdminSession;
+  if(typeof session.token!=='string'||!session.token||typeof session.expiresAt!=='number'||session.expiresAt<=Date.now()){
+   sessionStorage.removeItem(ADMIN_SESSION_KEY);return '';
+  }
+  return session.token;
+ }catch{return '';}
+}
+let adminSessionToken=readAdminSession();
+export function hasAdminSession(){return Boolean(adminSessionToken);}
+export function clearAdminSession(){adminSessionToken='';try{sessionStorage.removeItem(ADMIN_SESSION_KEY);}catch{}}
+async function post<T>(path:string,body:Record<string,unknown>={}):Promise<T>{const payload=path.startsWith('/api/admin/')&&adminSessionToken?{...body,initData:adminSessionToken}:body;const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const contentType=r.headers.get('content-type')??'';const raw=await r.text();let data:any={};if(raw){try{data=JSON.parse(raw);}catch{console.error('API returned a non-JSON response:',{path,status:r.status,contentType});throw new Error('Server JSON formatida javob bermadi (HTTP '+r.status+').');}}if(!r.ok){const message=typeof data?.message==='string'?data.message:Array.isArray(data?.message)?data.message.filter((x:unknown)=>typeof x==='string').join(' '):'';throw new Error(message||('Server so‘rovni rad etdi (HTTP '+r.status+').'));}return data as T;}
 
 type ResponseCacheEntry={expiresAt:number;value:unknown};
 const responseCache=new Map<string,ResponseCacheEntry>();
@@ -21,7 +37,7 @@ function cachedPost<T>(path:string,body:Record<string,unknown>,ttlMs=20000):Prom
  pendingReadRequests.set(key,request);
  return request;
 }
-export async function loginAdmin(login:string){const result=await post<{success:true;token:string;expiresIn:number}>('/api/auth/admin-login',{initData:WebApp.initData,login});adminSessionToken=result.token;return result;}
+export async function loginAdmin(login:string){const result=await post<{success:true;token:string;expiresIn:number}>('/api/auth/admin-login',{initData:WebApp.initData,login});adminSessionToken=result.token;try{sessionStorage.setItem(ADMIN_SESSION_KEY,JSON.stringify({token:result.token,expiresAt:Date.now()+result.expiresIn*1000} satisfies StoredAdminSession));}catch{}return result;}
 export async function authenticateTelegram(){if(!WebApp.initData)return{authenticated:false as const};return post<{authenticated:true;user:AppUser}>('/api/auth/telegram',{initData:WebApp.initData});}export interface AppUser{id:string;firstName:string|null;lastName:string|null;nickname:string|null;classId:string|null;registrationStatus:string;registrationRejectionReason?:string|null;profileComplete:boolean;role:string;}export interface SchoolClass{id:string;name:string;grade:number;section:string;}export async function getClasses(){const r=await fetch(API+'/api/auth/classes');const data=await r.json().catch(()=>null) as unknown;if(!r.ok){const message=data&&typeof data==='object'&&'message' in data?(data as {message?:unknown}).message:undefined;const detail=typeof message==='string'?message:Array.isArray(message)?message.filter((x):x is string=>typeof x==='string').join(' '):'';throw new Error(detail||`Sinflarni yuklash amalga oshmadi (HTTP ${r.status}).`);}if(!Array.isArray(data))throw new Error('Server sinflar ro‘yxatini noto‘g‘ri formatda yubordi.');return data as SchoolClass[];}export async function completeProfile(input:{firstName:string;lastName:string;nickname:string;classId:string}){return post<{success:true;user:AppUser}>('/api/auth/profile',{...input,initData:WebApp.initData});}
 export interface AdminStudent{id:string;first_name:string|null;last_name:string|null;nickname:string|null;class_id:string|null;class_name:string|null;registration_status:string;telegram_username:string|null;created_at:string;stars:number;level:string;rank:number;completed_tests:number;completed_games:number;}
 export interface AdminClass{id:string;name:string;grade:number;section:string;is_active:boolean;sort_order:number;}
