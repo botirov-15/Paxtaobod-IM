@@ -1364,7 +1364,7 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     if(existing.error)throw new Error('Layk holatini tekshirish amalga oshmadi.');
     let liked=false;
     if(existing.data){const removed=await this.supabase.client.from('student_post_likes').delete().eq('post_id',postId).eq('user_id',user.id);if(removed.error)throw new Error('Laykni bekor qilib bo‘lmadi.');}
-    else{const added=await this.supabase.client.from('student_post_likes').insert({post_id:postId,user_id:user.id});if(added.error)throw new Error('Layk qo‘yilmadi.');liked=true;if(post.author_id!==user.id)await this.supabase.client.from('notifications').insert({user_id:post.author_id,type:'student_post_like',title:'Postingizga layk bosildi',body:'Bir o‘quvchi postingizga layk bosdi.',payload:{postId}});}
+    else{const added=await this.supabase.client.from('student_post_likes').insert({post_id:postId,user_id:user.id});if(added.error)throw new Error('Layk qo‘yilmadi.');liked=true;if(post.author_id!==user.id){void this.supabase.client.from('notifications').insert({user_id:post.author_id,type:'student_post_like',title:'Postingizga layk bosildi',body:'Bir o‘quvchi postingizga layk bosdi.',payload:{postId}}).then(({error}:any)=>{if(error)console.error('Post like notification failed:',error.message);});}}
     const count=await this.supabase.client.from('student_post_likes').select('post_id',{count:'exact',head:true}).eq('post_id',postId);
     if(count.error)throw new Error('Layklar sonini hisoblash amalga oshmadi.');
     return {postId,liked,likesCount:count.count??0};
