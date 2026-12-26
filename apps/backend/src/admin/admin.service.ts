@@ -182,7 +182,38 @@ async overview(initData:string){
       rank:Number(stat?.school_rank??0),completed_tests:Number(stat?.completed_tests??0),completed_games:Number(stat?.completed_games??0)};
   });
   return {items,total:count??0,offset,limit:100};
-}async classes(initData:string){await this.access(initData,['super_admin','classes']);const {data,error}=await this.supabase.client.from('classes').select('id,name,grade,section,is_active,sort_order').order('sort_order');if(error)throw new Error('Sinflarni yuklash amalga oshmadi.');return data??[];}async classInsights(initData:string){
+}async classes(initData:string){await this.access(initData,['super_admin','classes']);const {data,error}=await this.supabase.client.from('classes').select('id,name,grade,section,is_active,sort_order').order('sort_order');if(error)throw new Error('Sinflarni yuklash amalga oshmadi.');return data??[];}async studentProfileInsights(initData:string,studentId:string){
+  await this.access(initData,['super_admin','students']);
+  if(!studentId)throw new BadRequestException('O‘quvchi tanlanmagan.');
+  const {data:user,error:userError}=await this.supabase.client.from('app_users')
+    .select('id,first_name,last_name,nickname,telegram_username,class_id,registration_status,created_at,last_seen_at,bio')
+    .eq('id',studentId).maybeSingle();
+  if(userError||!user)throw new NotFoundException('O‘quvchi profili topilmadi.');
+  const [ranking,attempts,games,posts,comments,friends,books,achievements,certificates,classRow]=await Promise.all([
+    this.supabase.client.rpc('get_student_rankings'),
+    this.supabase.client.from('test_attempts').select('score,correct_count,total_questions,finished_at,status').eq('user_id',studentId).not('finished_at','is',null).order('finished_at',{ascending:false}).limit(500),
+    this.supabase.client.from('game_sessions').select('score,status,finished_at').eq('created_by',studentId).not('finished_at','is',null).order('finished_at',{ascending:false}).limit(500),
+    this.supabase.client.from('student_posts').select('id',{count:'exact',head:true}).eq('author_id',studentId),
+    this.supabase.client.from('student_post_comments').select('id',{count:'exact',head:true}).eq('user_id',studentId).is('deleted_at',null),
+    this.supabase.client.from('friend_requests').select('id',{count:'exact',head:true}).eq('status','accepted').or('sender_id.eq.'+studentId+',receiver_id.eq.'+studentId),
+    this.supabase.client.from('book_progress').select('status').eq('user_id',studentId).limit(500),
+    this.supabase.client.from('user_achievements').select('achievement_id',{count:'exact',head:true}).eq('user_id',studentId),
+    this.supabase.client.from('certificates').select('id',{count:'exact',head:true}).eq('user_id',studentId).is('revoked_at',null),
+    user.class_id?this.supabase.client.from('classes').select('name').eq('id',user.class_id).maybeSingle():Promise.resolve({data:null,error:null}),
+  ]);
+  if(ranking.error||attempts.error||games.error||posts.error||comments.error||friends.error||books.error||achievements.error||certificates.error||classRow.error)
+    throw new Error('O‘quvchi profili tahlilini yuklash amalga oshmadi.');
+  const rank=(ranking.data??[]).find((x:any)=>x.user_id===studentId);
+  const finishedAttempts=attempts.data??[],finishedGames=games.data??[];
+  const averageScore=finishedAttempts.length?Math.round(finishedAttempts.reduce((sum:number,x:any)=>sum+Number(x.score??0),0)/finishedAttempts.length*10)/10:0;
+  return {
+    profile:{id:user.id,firstName:user.first_name,lastName:user.last_name,nickname:user.nickname,telegramUsername:user.telegram_username,className:classRow.data?.name??null,status:user.registration_status,createdAt:user.created_at,lastSeenAt:user.last_seen_at,bio:user.bio},
+    stats:{stars:Number(rank?.total_stars??0),rank:Number(rank?.school_rank??0),level:rank?.level_name??'Boshlovchi',completedTests:finishedAttempts.length,averageTestScore:averageScore,correctAnswers:finishedAttempts.reduce((sum:number,x:any)=>sum+Number(x.correct_count??0),0),completedGames:finishedGames.length,posts:posts.count??0,comments:comments.count??0,friends:friends.count??0,booksStarted:(books.data??[]).length,booksCompleted:(books.data??[]).filter((x:any)=>x.status==='completed').length,achievements:achievements.count??0,certificates:certificates.count??0},
+    recentTests:finishedAttempts.slice(0,5).map((x:any)=>({score:Number(x.score??0),correctCount:Number(x.correct_count??0),totalQuestions:Number(x.total_questions??0),finishedAt:x.finished_at})),
+    recentGames:finishedGames.slice(0,5).map((x:any)=>({score:Number(x.score??0),status:x.status,finishedAt:x.finished_at})),
+  };
+}
+async classInsights(initData:string){
   await this.access(initData,['super_admin','classes']);
   const [classes,students,links,tests]=await Promise.all([
     this.supabase.client.from('classes').select('id').limit(500),
