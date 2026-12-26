@@ -898,19 +898,24 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       this.supabase.client.from('friend_requests').select('id,status').eq('sender_id',receiverId).eq('receiver_id',user.id).in('status',['pending','accepted']).maybeSingle(),
     ]);
     if(outgoing.error||incoming.error) throw new Error('Do‘stlik so‘rovini tekshirish amalga oshmadi.');
-    if(outgoing.data?.status==='accepted'||incoming.data?.status==='accepted') return {success:true,status:'accepted'};
-    if(incoming.data?.status==='pending'){
-      const {error}=await this.supabase.client.from('friend_requests').update({status:'accepted',responded_at:new Date().toISOString()}).eq('id',incoming.data.id);
-      if(error) throw new Error('Qarshi taklifni tasdiqlash amalga oshmadi.');
-      const {error:chatError}=await this.supabase.client.rpc('open_direct_chat',{p_user_a:user.id,p_user_b:receiverId});
-      if(chatError) throw new Error('Do‘stlik tasdiqlandi, lekin chat yaratilmadi.');
+    if(outgoing.data?.status==='accepted'||incoming.data?.status==='accepted'){
+      const {data:roomId,error:roomError}=await this.supabase.client.rpc('open_direct_chat',{p_user_a:user.id,p_user_b:receiverId});
+      if(roomError||!roomId)throw new Error('Do‘st chatini ochish amalga oshmadi.');
       return {success:true,status:'accepted'};
     }
-    if(outgoing.data?.status==='pending') return {success:true,status:'pending'};
-    const {error}=await this.supabase.client.from('friend_requests').insert({sender_id:user.id,receiver_id:receiverId,status:'pending'});
-    if(error?.code==='23505') throw new ConflictException('Do‘stlik so‘rovi allaqachon yuborilgan.');
-    if(error) throw new Error('Do‘stlik so‘rovini yuborish amalga oshmadi.');
-    return {success:true,status:'pending'};
+    if(incoming.data?.status==='pending'){
+      const {error}=await this.supabase.client.from('friend_requests').update({status:'accepted',responded_at:new Date().toISOString()}).eq('id',incoming.data.id);
+      if(error)throw new Error('Kelgan do‘stlik aloqasini tasdiqlash amalga oshmadi.');
+    }else if(outgoing.data?.status==='pending'){
+      const {error}=await this.supabase.client.from('friend_requests').update({status:'accepted',responded_at:new Date().toISOString()}).eq('id',outgoing.data.id);
+      if(error)throw new Error('Do‘stlik aloqasini faollashtirish amalga oshmadi.');
+    }else{
+      const {error}=await this.supabase.client.from('friend_requests').insert({sender_id:user.id,receiver_id:receiverId,status:'accepted',responded_at:new Date().toISOString()});
+      if(error?.code!=='23505'&&error)throw new Error('Do‘stni qo‘shish amalga oshmadi.');
+    }
+    const {data:roomId,error:roomError}=await this.supabase.client.rpc('open_direct_chat',{p_user_a:user.id,p_user_b:receiverId});
+    if(roomError||!roomId)throw new Error('Do‘st qo‘shildi, lekin chat ochilmadi.');
+    return {success:true,status:'accepted'};
   }
 
   async respondFriendRequest(initData:string,requestId:string,decision:'accept'|'decline') {
@@ -984,9 +989,9 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
   async openSocialChat(initData:string,friendId:string) {
     const user=await this.requireStudent(initData);
     if(!friendId||friendId===user.id) throw new BadRequestException('Chat ishtirokchisi noto‘g‘ri.');
-    const {data,error}=await this.supabase.client.from('friend_requests').select('id')
-      .eq('status','accepted').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+friendId+'),and(sender_id.eq.'+friendId+',receiver_id.eq.'+user.id+')').maybeSingle();
-    if(error||!data) throw new ForbiddenException('Chat ochish uchun avval do‘stlikni tasdiqlang.');
+    const {data:target,error:targetError}=await this.supabase.client.from('app_users').select('id')
+      .eq('id',friendId).eq('registration_status','profile_completed').maybeSingle();
+    if(targetError||!target)throw new NotFoundException('O‘quvchi topilmadi.');
     const blocked=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+friendId+'),and(blocker_id.eq.'+friendId+',blocked_id.eq.'+user.id+')').maybeSingle();
     if(blocked.error||blocked.data)throw new ForbiddenException('Bu foydalanuvchi bilan chat ochish cheklangan.');
     const {data:roomId,error:roomError}=await this.supabase.client.rpc('open_direct_chat',{p_user_a:user.id,p_user_b:friendId});
@@ -1005,11 +1010,8 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       const members=await this.supabase.client.from('chat_members').select('user_id').eq('room_id',roomId);
       const otherId=(members.data??[]).find((x:any)=>x.user_id!==user.id)?.user_id;
       if(members.error||!otherId)throw new ForbiddenException('Shaxsiy chat tarkibi noto‘g‘ri.');
-      const [blocked,friend]=await Promise.all([
-        this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')').maybeSingle(),
-        this.supabase.client.from('friend_requests').select('id').eq('status','accepted').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+otherId+'),and(sender_id.eq.'+otherId+',receiver_id.eq.'+user.id+')').maybeSingle(),
-      ]);
-      if(blocked.error||blocked.data||friend.error||!friend.data)throw new ForbiddenException('Bu foydalanuvchi bilan media almashish cheklangan.');
+        const blocked=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')').maybeSingle();
+      if(blocked.error||blocked.data)throw new ForbiddenException('Bu foydalanuvchi bilan chat cheklangan.');
     }
     if(room.data.room_type==='team'){
       const [teamMember,team]=await Promise.all([
@@ -1069,14 +1071,9 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       if(membersError||!members||members.length!==2)throw new ForbiddenException('Shaxsiy chat tarkibi noto‘g‘ri.');
       const otherId=members.find((x:any)=>x.user_id!==user.id)?.user_id;
       if(!otherId)throw new ForbiddenException('Chat ishtirokchisi topilmadi.');
-      const [friend,blocked]=await Promise.all([
-        this.supabase.client.from('friend_requests').select('id').eq('status','accepted')
-          .or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+otherId+'),and(sender_id.eq.'+otherId+',receiver_id.eq.'+user.id+')').maybeSingle(),
-        this.supabase.client.from('user_blocks').select('blocker_id')
-          .or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')').maybeSingle(),
-      ]);
-      if(friend.error||!friend.data||blocked.error||blocked.data)
-        throw new ForbiddenException('Bu foydalanuvchi bilan media almashish cheklangan.');
+      const blocked=await this.supabase.client.from('user_blocks').select('blocker_id')
+        .or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')').maybeSingle();
+      if(blocked.error||blocked.data)throw new ForbiddenException('Bu foydalanuvchi bilan media almashish cheklangan.');
     }
     const ext=mimeType==='image/jpeg'?'jpg':mimeType==='image/png'?'png':mimeType==='image/webp'?'webp':mimeType==='audio/ogg'?'ogg':mimeType==='audio/mpeg'?'mp3':mimeType==='application/pdf'?'pdf':mimeType==='text/plain'?'txt':mimeType==='application/vnd.openxmlformats-officedocument.wordprocessingml.document'?'docx':mimeType==='application/msword'?'doc':'webm';
     const path=user.id+'/'+roomId+'/'+randomUUID()+'.'+ext;
@@ -1110,9 +1107,6 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       const {data:members,error:membersError}=await this.supabase.client.from('chat_members').select('user_id').eq('room_id',roomId);
       if(membersError||!members||members.length!==2) throw new ForbiddenException('Shaxsiy chat tarkibi noto‘g‘ri.');
       const otherId=members.find((x:any)=>x.user_id!==user.id)?.user_id;
-      const {data:friend,error:friendError}=await this.supabase.client.from('friend_requests').select('id')
-        .eq('status','accepted').or('and(sender_id.eq.'+user.id+',receiver_id.eq.'+otherId+'),and(sender_id.eq.'+otherId+',receiver_id.eq.'+user.id+')').maybeSingle();
-      if(friendError||!friend) throw new ForbiddenException('Faqat tasdiqlangan do‘stga xabar yuborish mumkin.');
       const blocked=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.eq.'+otherId+'),and(blocker_id.eq.'+otherId+',blocked_id.eq.'+user.id+')').maybeSingle();
       if(blocked.error||blocked.data)throw new ForbiddenException('Bu foydalanuvchi bilan yozishish cheklangan.');
     } else if(room.data.room_type!=='group') throw new ForbiddenException('Ushbu chat turi qo‘llab-quvvatlanmaydi.');
@@ -1294,9 +1288,8 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
         this.supabase.client.from('chat_members').select('user_id').eq('room_id',targetRoomId),
       ]);
       const sourceFriend=sourceMembers.data?.find((x:any)=>x.user_id!==user.id)?.user_id,targetFriend=targetMembers.data?.find((x:any)=>x.user_id!==user.id)?.user_id;
-      const pairs=await this.supabase.client.from('friend_requests').select('id,sender_id,receiver_id').eq('status','accepted').or('and(sender_id.eq.'+user.id+',receiver_id.in.('+[sourceFriend,targetFriend].join(',')+')),and(receiver_id.eq.'+user.id+',sender_id.in.('+[sourceFriend,targetFriend].join(',')+'))');
       const blocked=await this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+user.id+',blocked_id.in.('+[sourceFriend,targetFriend].join(',')+')),and(blocked_id.eq.'+user.id+',blocker_id.in.('+[sourceFriend,targetFriend].join(',')+'))').limit(1);
-      if(sourceMembers.error||targetMembers.error||!sourceFriend||!targetFriend||pairs.error||pairs.data?.length!==2||blocked.error||blocked.data?.length)throw new ForbiddenException('Xabarni faqat tasdiqlangan va bloklanmagan do‘st chatiga yo‘naltirish mumkin.');
+      if(sourceMembers.error||targetMembers.error||!sourceFriend||!targetFriend||blocked.error||blocked.data?.length)throw new ForbiddenException('Xabarni bloklanmagan chatga yo‘naltirish mumkin.');
     }else if(sourceRoom.data.room_type==='team'){
       const teamIds=[sourceRoom.data.team_id,target.data.team_id].filter(Boolean);
       const teams=await this.supabase.client.from('zakovat_team_members').select('team_id').eq('user_id',user.id).eq('status','active').in('team_id',teamIds);

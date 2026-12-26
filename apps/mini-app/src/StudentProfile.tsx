@@ -96,7 +96,7 @@ useEffect(()=>{
  }
  async function requestFriend(person:SocialPerson){
   setBusy(person.id);setChatError('');
-  try{await sendSocialFriendRequest(person.id);await refresh();if(search.trim().length>=2)setResults(await searchSocialStudents(search.trim()));}
+  try{await sendSocialFriendRequest(person.id);await refresh();await startChat(person);if(search.trim().length>=2)setResults(await searchSocialStudents(search.trim()));}
   catch(e){setChatError(e instanceof Error?e.message:'Do‘stlik so‘rovini yuborib bo‘lmadi.');}
   finally{setBusy('');}
  }
@@ -166,21 +166,22 @@ useEffect(()=>{
  const initials=displayName.split(' ').slice(0,2).map(x=>x[0]).join('').toUpperCase();
  const fmt=(value:string)=>new Date(value).toLocaleString('uz-UZ',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'});
  const views:[View,string][]=[['overview','Umumiy'],['activity','Faollik'],['friends','Do‘stlar'],['chats','Chatlar']];
- return <section className={'sub profile-page profile-stitch profile-theme-'+(profile?.profile.profileTheme??'emerald')}>
-  <div className="profile-stitch-head">
+ const fullScreenChat=view==='support'||(view==='chats'&&chatViewMode==='private'&&!!activeRoom&&!activeTeamId);
+ return <section className={'sub profile-page profile-stitch profile-theme-'+(profile?.profile.profileTheme??'emerald')+(fullScreenChat?' profile-chat-fullscreen':'')}>
+  {!fullScreenChat&&<div className="profile-stitch-head">
    <div className="profile-stitch-identity">
     <div className="profile-stitch-avatar">{profile?.profile.avatarUrl?<img src={profile.profile.avatarUrl} alt="Profil rasmi"/>:initials||'O‘'}</div>
     <div><small>SHAXSIY KABINET</small><h1>{displayName}</h1><p>@{profile?.profile.nickname??user.nickname??'foydalanuvchi'} · {profile?.profile.className??'Sinf belgilanmagan'}</p></div>
     <span className="profile-stitch-verified"><ShieldCheck size={17}/></span>
    </div>
    <div className="profile-head-actions"><button type="button" className="profile-edit-button" onClick={()=>setView('settings')} aria-label="Profil sozlamalari" title="Profil sozlamalari"><Settings size={19}/></button><button type="button" className="profile-logout" onClick={()=>WebApp.close()}><LogOut size={16}/> Ilovadan chiqish</button></div>
-  </div>
-  <div className="profile-stitch-tabs" role="tablist" aria-label="Profil bo‘limlari">
+  </div>}
+  {!fullScreenChat&&<div className="profile-stitch-tabs" role="tablist" aria-label="Profil bo‘limlari">
    {views.map(([id,label])=><button key={id} type="button" role="tab" aria-selected={view===id} className={view===id?'active':''} onClick={()=>{setView(id);setChatError('');}}>{label}{id==='chats'&&!!((social?.chats.reduce((sum,c)=>sum+c.unread,0)??0)+groupChats.reduce((sum,c)=>sum+c.unread,0))&&<i>{(social?.chats.reduce((sum,c)=>sum+c.unread,0)??0)+groupChats.reduce((sum,c)=>sum+c.unread,0)}</i>}</button>)}
-  </div>
-  {error&&<div className="profile-error" role="alert">{error}<button onClick={()=>void refresh()}>Qayta urinish</button></div>}
-  {chatError&&<div className="profile-error" role="alert">{chatError}<button onClick={()=>setChatError('')}>Yopish</button></div>}
-  {loading&&!profile?<div className="profile-loading"><RefreshCw className="admin-spin"/> Profil ma’lumotlari yuklanmoqda…</div>:null}
+  </div>}
+  {!fullScreenChat&&error&&<div className="profile-error" role="alert">{error}<button onClick={()=>void refresh()}>Qayta urinish</button></div>}
+  {!fullScreenChat&&chatError&&<div className="profile-error" role="alert">{chatError}<button onClick={()=>setChatError('')}>Yopish</button></div>}
+  {!fullScreenChat&&loading&&!profile?<div className="profile-loading"><RefreshCw className="admin-spin"/> Profil ma’lumotlari yuklanmoqda…</div>:null}
   {view==='settings'&&profile&&<StudentProfileSettings profile={profile} onBack={()=>setView('overview')} onSaved={async()=>{await refresh();setView('overview');}}/>}
   {view==='overview'&&profile&&<>
    <article className="profile-level-card">
@@ -237,7 +238,7 @@ useEffect(()=>{
    {followTab==='friends'&&<>
    <label className="profile-search"><Search size={18}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Ism, familiya yoki nickname bo‘yicha qidiring"/></label>
    {social.incoming.length>0&&<div className="profile-social-group"><h3>Kelgan so‘rovlar · {social.incoming.length}</h3>{social.incoming.map(req=><article key={req.id}><span className="profile-person-avatar profile-presence-avatar">{(req.user.firstName??'O')[0]}{isOnline(req.user)&&<i/>}</span><div><b>{[req.user.firstName,req.user.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{req.user.nickname} · {req.user.className??'Sinf ko‘rsatilmagan'}</small></div><button disabled={!!busy} onClick={()=>void answerRequest(req.id,'accept')}><Check size={15}/> Qabul</button><button className="subtle" disabled={!!busy} onClick={()=>void answerRequest(req.id,'decline')}>Rad etish</button></article>)}</div>}
-   {search.trim().length>=2&&<div className="profile-social-group"><h3>Qidiruv natijalari</h3>{searching?<p className="profile-muted-empty">Qidirilmoqda…</p>:results.map(person=><article key={person.id}><span className="profile-person-avatar profile-presence-avatar">{(person.firstName??'O')[0]}{isOnline(person)&&<i/>}</span><div><b>{[person.firstName,person.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{person.nickname} · {person.className??'Sinf ko‘rsatilmagan'}</small></div>{person.relationship==='friend'?<button onClick={()=>void startChat(person)}><MessageCircle size={15}/> Xabar</button>:person.relationship==='sent'?<span className="profile-request-status">Yuborilgan</span>:person.relationship==='incoming'?<span className="profile-request-status">So‘rov yuborgan</span>:<button disabled={!!busy} onClick={()=>void requestFriend(person)}><UserPlus size={15}/> Do‘st bo‘lish</button>}<button type="button" className={person.isFollowing?'subtle':'profile-follow-action'} disabled={!!busy} onClick={()=>void toggleFollow(person)}>{person.isFollowing?'Kuzatilmoqda':'Kuzatish'}</button></article>)}{!searching&&!results.length&&<p className="profile-muted-empty">Mos o‘quvchi topilmadi.</p>}</div>}
+   {search.trim().length>=2&&<div className="profile-social-group"><h3>Qidiruv natijalari</h3>{searching?<p className="profile-muted-empty">Qidirilmoqda…</p>:results.map(person=><article key={person.id}><span className="profile-person-avatar profile-presence-avatar">{(person.firstName??'O')[0]}{isOnline(person)&&<i/>}</span><div><b>{[person.firstName,person.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{person.nickname} · {person.className??'Sinf ko‘rsatilmagan'}</small></div>{person.relationship==='friend'?<button onClick={()=>void startChat(person)}><MessageCircle size={15}/> Xabar</button>:person.relationship==='sent'?<span className="profile-request-status">Yuborilgan</span>:person.relationship==='incoming'?<span className="profile-request-status">So‘rov yuborgan</span>:<button disabled={!!busy} onClick={()=>void requestFriend(person)}><UserPlus size={15}/> Do‘st qo‘shish</button>}<button type="button" className={person.isFollowing?'subtle':'profile-follow-action'} disabled={!!busy} onClick={()=>void toggleFollow(person)}>{person.isFollowing?'Kuzatilmoqda':'Kuzatish'}</button></article>)}{!searching&&!results.length&&<p className="profile-muted-empty">Mos o‘quvchi topilmadi.</p>}</div>}
    <div className="profile-social-group"><h3>Mening do‘stlarim</h3>{social.friends.map(person=><article key={person.id}><span className="profile-person-avatar profile-presence-avatar">{(person.firstName??'O')[0]}{isOnline(person)&&<i/>}</span><div><b>{[person.firstName,person.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{person.nickname} · {person.className??'Sinf ko‘rsatilmagan'}</small></div><button onClick={()=>void startChat(person)}><MessageCircle size={15}/> Xabar</button></article>)}{!social.friends.length&&<p className="profile-muted-empty">Hali do‘stlar yo‘q. Qidiruv orqali sinfdoshlaringizni toping.</p>}</div>
    {social.outgoing.length>0&&<div className="profile-social-group"><h3>Yuborilgan so‘rovlar</h3>{social.outgoing.map(req=><article key={req.id}><span className="profile-person-avatar profile-presence-avatar">{(req.user.firstName??'O')[0]}{isOnline(req.user)&&<i/>}</span><div><b>{[req.user.firstName,req.user.lastName].filter(Boolean).join(' ')}</b><small>@{req.user.nickname}</small></div><span className="profile-request-status">Javob kutilmoqda</span></article>)}</div>}
    </>}

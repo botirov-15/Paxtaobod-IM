@@ -56,14 +56,29 @@ export async function getAdminMedia(){return post<AdminMediaFile[]>('/api/admin/
 export async function getAdminOverview(){return post<AdminOverview>('/api/admin/overview',{initData:WebApp.initData});}
 export async function getAdminNotifications(){return post<StudentNotification[]>('/api/admin/notifications',{initData:WebApp.initData});}
 export async function markAdminNotificationsRead(){return post<{success:true;markedCount:number}>('/api/admin/notifications/read-all',{initData:WebApp.initData});}
+export interface AdminColleague{id:string;firstName:string|null;lastName:string|null;nickname:string|null;telegramUsername:string|null;lastSeenAt:string|null;roleTitle:string;}
+export interface AdminColleagueMessage{id:string;sender_id:string;message_type:string;body:string|null;created_at:string;edited_at:string|null;deleted_at:string|null;}
+export async function getAdminColleagues(){return post<AdminColleague[]>('/api/admin/colleagues',{initData:WebApp.initData});}
+export async function openAdminColleagueChat(otherUserId:string){return post<{roomId:string}>('/api/admin/colleagues/chat/open',{initData:WebApp.initData,otherUserId});}
+export async function getAdminColleagueMessages(roomId:string){return post<AdminColleagueMessage[]>('/api/admin/colleagues/chat/messages',{initData:WebApp.initData,roomId});}
+export async function sendAdminColleagueMessage(roomId:string,body:string){return post<AdminColleagueMessage>('/api/admin/colleagues/chat/send',{initData:WebApp.initData,roomId,body});}
+
 export interface AdminStudentsPage{items:AdminStudent[];total:number;offset:number;limit:number;}
 export async function getAdminStudents(search='',classId='',offset=0){return post<AdminStudentsPage>('/api/admin/students',{initData:WebApp.initData,search,classId:classId||undefined,offset});}
+export interface AdminStudentProfileInsights{profile:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;telegramUsername:string|null;className:string|null;status:string;createdAt:string;lastSeenAt:string|null;bio:string|null};stats:{stars:number;rank:number;level:string;completedTests:number;averageTestScore:number;correctAnswers:number;completedGames:number;posts:number;comments:number;friends:number;booksStarted:number;booksCompleted:number;achievements:number;certificates:number};recentTests:{score:number;correctCount:number;totalQuestions:number;finishedAt:string}[];recentGames:{score:number;status:string;finishedAt:string}[];}
+export async function getAdminStudentProfileInsights(studentId:string){return post<AdminStudentProfileInsights>('/api/admin/students/profile-insights',{initData:WebApp.initData,studentId});}
+
 export async function setAdminStudentAccess(userId:string,status:'blocked'|'profile_completed'){return post<{success:true;user:{id:string;registration_status:string}}>('/api/admin/students/access',{initData:WebApp.initData,userId,status});}
 export interface ManagedSubject{id:string;name:string;description:string|null;is_active:boolean;}
 export async function getAdminSubjects(){return post<ManagedSubject[]>('/api/admin/subjects',{initData:WebApp.initData});}
 export async function createAdminSubject(name:string,description=''){return post<ManagedSubject>('/api/admin/subjects/create',{initData:WebApp.initData,name,description});}
 export async function toggleAdminSubject(subjectId:string,isActive:boolean){return post<Pick<ManagedSubject,'id'|'name'|'is_active'>>('/api/admin/subjects/toggle',{initData:WebApp.initData,subjectId,isActive});}
 export async function getAdminClasses(){return post<AdminClass[]>('/api/admin/classes',{initData:WebApp.initData});}
+export interface AdminClassInsight{classId:string;students:number;subjects:number;tests:number;}
+export interface AdminSubjectInsight{subjectId:string;classes:number;tests:number;}
+export async function getAdminClassInsights(){return post<AdminClassInsight[]>('/api/admin/classes/insights',{initData:WebApp.initData});}
+export async function getAdminSubjectInsights(){return post<AdminSubjectInsight[]>('/api/admin/subjects/insights',{initData:WebApp.initData});}
+
 export async function createAdminClass(name:string){return post<AdminClass>('/api/admin/classes/create',{initData:WebApp.initData,name});}
 export async function toggleAdminClass(classId:string,isActive:boolean){return post<Pick<AdminClass,'id'|'name'|'is_active'>>('/api/admin/classes/toggle',{initData:WebApp.initData,classId,isActive});}
 
@@ -213,7 +228,7 @@ export interface AdminZakovatQuestion{id:string;competition_id:string;sort_order
 export interface AdminZakovatDetail{competition:any;questions:AdminZakovatQuestion[];teams:{id:string;name:string;captain_user_id:string;status:string}[];rounds:any[];answers:any[];results:{team_id:string;place:number;total_points:number;stars_per_member:number;team:{id:string;name:string}|null}[];}
 export async function getAdminZakovat(){return post<AdminZakovatDashboard>('/api/admin/zakovat',{initData:WebApp.initData});}
 export async function reviewAdminZakovatTeam(teamId:string,decision:'approve'|'reject',note=''){return post('/api/admin/zakovat/teams/review',{initData:WebApp.initData,teamId,decision,note});}
-export async function createAdminZakovatCompetition(input:{title:string;description:string;questionCount:number;minTeams:number;maxTeams:number;firstPlaceStars:number;secondPlaceStars:number;thirdPlaceStars:number}){return post<ZakovatCompetition>('/api/admin/zakovat/competitions/create',{initData:WebApp.initData,...input});}
+export async function createAdminZakovatCompetition(input:{title:string;description:string;questionCount:number;minTeams:number;maxTeams:number;firstPlaceStars:number;secondPlaceStars:number;thirdPlaceStars:number;startsAt?:string}){return post<ZakovatCompetition>('/api/admin/zakovat/competitions/create',{initData:WebApp.initData,...input});}
 export async function saveAdminZakovatQuestion(input:{competitionId:string;questionId?:string;questionText:string;correctAnswer:string;timeLimitSeconds:number;points:number;answerMode:'manual'|'exact';imageBase64?:string;fileName?:string;removeImage?:boolean}){return post<AdminZakovatQuestion>('/api/admin/zakovat/questions/save',{initData:WebApp.initData,...input});}
 export async function deleteAdminZakovatQuestion(questionId:string){return post('/api/admin/zakovat/questions/delete',{initData:WebApp.initData,questionId});}
 export async function assignAdminZakovatTeams(competitionId:string,teamIds:string[]){return post('/api/admin/zakovat/teams/assign',{initData:WebApp.initData,competitionId,teamIds});}
@@ -221,4 +236,5 @@ export async function startAdminZakovatCompetition(competitionId:string){return 
 export async function openAdminZakovatQuestion(competitionId:string,questionId:string){return post('/api/admin/zakovat/questions/open',{initData:WebApp.initData,competitionId,questionId});}
 export async function getAdminZakovatCompetition(competitionId:string){return post<AdminZakovatDetail>('/api/admin/zakovat/competition',{initData:WebApp.initData,competitionId});}
 export async function reviewAdminZakovatAnswer(answerId:string,isCorrect:boolean,points:number){return post('/api/admin/zakovat/answers/review',{initData:WebApp.initData,answerId,isCorrect,points});}
+export async function cancelAdminZakovatCompetition(competitionId:string){return post<{success:true;status:'cancelled'}>('/api/admin/zakovat/competitions/cancel',{initData:WebApp.initData,competitionId});}
 export async function finalizeAdminZakovatCompetition(competitionId:string,places:{teamId:string;place:number}[]){return post('/api/admin/zakovat/competitions/finalize',{initData:WebApp.initData,competitionId,places});}
