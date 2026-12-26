@@ -370,7 +370,7 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
   }
 
   async function saveAdminPermissions(account:AdminAccount){
-    const selected=adminPermissionsDraft[account.id]??account.permissions??[];
+    const selected=[...new Set(['notifications',...(adminPermissionsDraft[account.id]??account.permissions??[])])];
     setBusy(true);setError('');setNotice('');
     try{await updateAdminPermissions(account.id,selected);await load();setNotice('Yordamchi admin ruxsatlari saqlandi.');}
     catch(e){setError(e instanceof Error?e.message:'Ruxsatlarni saqlash amalga oshmadi.');}
