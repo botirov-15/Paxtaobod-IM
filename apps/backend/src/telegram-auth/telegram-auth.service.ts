@@ -903,10 +903,16 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       if(roomError||!roomId)throw new Error('Do‘st chatini ochish amalga oshmadi.');
       return {success:true,status:'accepted'};
     }
-    const {error}=await this.supabase.client.from('friend_requests').upsert({
-      sender_id:user.id,receiver_id:receiverId,status:'accepted',responded_at:new Date().toISOString()
-    },{onConflict:'sender_id,receiver_id'});
-    if(error)throw new Error('Do‘stni qo‘shish amalga oshmadi.');
+    if(incoming.data?.status==='pending'){
+      const {error}=await this.supabase.client.from('friend_requests').update({status:'accepted',responded_at:new Date().toISOString()}).eq('id',incoming.data.id);
+      if(error)throw new Error('Kelgan do‘stlik aloqasini tasdiqlash amalga oshmadi.');
+    }else if(outgoing.data?.status==='pending'){
+      const {error}=await this.supabase.client.from('friend_requests').update({status:'accepted',responded_at:new Date().toISOString()}).eq('id',outgoing.data.id);
+      if(error)throw new Error('Do‘stlik aloqasini faollashtirish amalga oshmadi.');
+    }else{
+      const {error}=await this.supabase.client.from('friend_requests').insert({sender_id:user.id,receiver_id:receiverId,status:'accepted',responded_at:new Date().toISOString()});
+      if(error?.code!=='23505'&&error)throw new Error('Do‘stni qo‘shish amalga oshmadi.');
+    }
     const {data:roomId,error:roomError}=await this.supabase.client.rpc('open_direct_chat',{p_user_a:user.id,p_user_b:receiverId});
     if(roomError||!roomId)throw new Error('Do‘st qo‘shildi, lekin chat ochilmadi.');
     return {success:true,status:'accepted'};
