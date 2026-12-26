@@ -70,6 +70,8 @@ export class TelegramAuthService {
         user_id:auth.user.id,role_id:superRole.id,status:'active',approved_at:new Date().toISOString(),permissions:['all'],
       },{onConflict:'user_id,role_id'});
       if(grantError)throw new Error('Super admin vakolatini berish amalga oshmadi.');
+      const {data:helperRole}=await this.supabase.client.from('admin_roles').select('id').eq('code','helper_admin').maybeSingle();
+      if(helperRole?.id)await this.supabase.client.from('admin_accounts').update({status:'revoked',updated_at:new Date().toISOString()}).eq('user_id',auth.user.id).eq('role_id',helperRole.id).eq('status','active');
     }else if(auth.user.role!=='super_admin'){
       const {error:registerError}=await this.supabase.client.rpc('register_helper_admin',{p_user_id:auth.user.id});
       if(registerError){
