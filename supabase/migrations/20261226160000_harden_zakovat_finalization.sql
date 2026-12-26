@@ -18,6 +18,8 @@ DECLARE
   v_stars integer;
   v_joined_count integer;
   v_result_count integer := 0;
+  v_distinct_teams integer;
+  v_distinct_places integer;
   total_stars integer := 0;
   member_row record;
 BEGIN
