@@ -54,12 +54,18 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
  const bottomRef=useRef<HTMLDivElement|null>(null);
 
  async function refresh(){
-  setLoading(true);setError('');
-  try{const [p,s,posts]=await Promise.all([getStudentProfile(),getSocialOverview(),getStudentPosts()]);setProfile(p);setSocial(s);setStudentPosts(posts);}
-  catch(e){setError(e instanceof Error?e.message:'Profil ma’lumotlarini yuklash amalga oshmadi.');}
+  if(!profile)setLoading(true);
+  setError('');
+  try{
+   const p=await getStudentProfile();
+   setProfile(p);
+   setLoading(false);
+   getStudentPosts().then(setStudentPosts).catch(e=>setError(e instanceof Error?e.message:'Postlar ro‘yxatini yuklash amalga oshmadi.'));
+  }catch(e){setError(e instanceof Error?e.message:'Profil ma’lumotlarini yuklash amalga oshmadi.');}
   finally{setLoading(false);}
  }
  useEffect(()=>{void refresh();},[user.id]);
+ useEffect(()=>{if(view!=='friends'||social)return;let live=true;getSocialOverview().then(data=>{if(live)setSocial(data);}).catch(e=>{if(live)setChatError(e instanceof Error?e.message:'Do‘stlar ma’lumotlarini yuklash amalga oshmadi.');});return()=>{live=false;};},[view,user.id,social]);
  useEffect(()=>{const online=()=>setNetworkOnline(true),offline=()=>setNetworkOnline(false);setNetworkOnline(navigator.onLine);window.addEventListener('online',online);window.addEventListener('offline',offline);return()=>{window.removeEventListener('online',online);window.removeEventListener('offline',offline);};},[]);
  useEffect(()=>{
   if(view!=='friends'||search.trim().length<2){setResults([]);return;}
@@ -67,12 +73,12 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
   const timer=window.setTimeout(()=>{searchSocialStudents(search.trim()).then(data=>{if(live)setResults(data);}).catch(e=>{if(live)setChatError(e instanceof Error?e.message:'Qidiruv amalga oshmadi.');}).finally(()=>{if(live)setSearching(false);});},350);
   return()=>{live=false;window.clearTimeout(timer);};
  },[search,view]);
- useEffect(()=>{if(view!=='chats')return;let live=true;const pull=async()=>{try{const [socialData,teamsData,groupsData]=await Promise.all([getSocialOverview(),getStudentZakovat(),getStudentGroups()]);if(live){setSocial(socialData);setTeamOverview(teamsData);setGroupChats(groupsData);}}catch(e){if(live)setChatError(e instanceof Error?e.message:'Chat ma’lumotlarini yangilab bo‘lmadi.');}};setTeamLoading(true);void pull().finally(()=>{if(live)setTeamLoading(false);});const timer=window.setInterval(()=>void pull(),30000);return()=>{live=false;window.clearInterval(timer);};},[view,user.id]);
+ useEffect(()=>{if(view!=='chats')return;let live=true;const pull=async()=>{try{const [socialData,teamsData,groupsData]=await Promise.all([getSocialOverview(),getStudentZakovat(),getStudentGroups()]);if(live){setSocial(socialData);setTeamOverview(teamsData);setGroupChats(groupsData);}}catch(e){if(live)setChatError(e instanceof Error?e.message:'Chat ma’lumotlarini yangilab bo‘lmadi.');}};setTeamLoading(true);void pull().finally(()=>{if(live)setTeamLoading(false);});const timer=window.setInterval(()=>void pull(),60000);return()=>{live=false;window.clearInterval(timer);};},[view,user.id]);
 useEffect(()=>{
   if(!activeRoom)return;
   let live=true;
   const pull=()=>getSocialChatMessages(activeRoom).then(data=>{if(live){setMessages(data);setChatError('');}}).catch(e=>{if(live)setChatError(e instanceof Error?e.message:'Xabarlar yuklanmadi.');});
-  void pull();const timer=window.setInterval(pull,5000);
+  void pull();const timer=window.setInterval(pull,15000);
   return()=>{live=false;window.clearInterval(timer);};
  },[activeRoom]);
  useEffect(()=>{bottomRef.current?.scrollIntoView({behavior:'smooth',block:'end'});},[messages.length,activeRoom]);
@@ -210,8 +216,9 @@ useEffect(()=>{
     {profile.games.inProgress.map(item=><article key={item.id}><span className="profile-progress-icon"><Gamepad2 size={18}/></span><div><b>{item.title}</b><small>O‘yin · {item.startedAt?fmt(item.startedAt):'Jarayonda'}</small></div><button onClick={()=>onNavigate('games')}>Davom etish</button></article>)}
     {!profile.tests.inProgress.length&&!profile.games.inProgress.length&&<p className="profile-muted-empty">Hozircha davom etayotgan test yoki o‘yin yo‘q.</p>}
    </div>
-   <div className="profile-social-shortcuts"><button onClick={()=>setView('friends')}><Users size={18}/><span><b>Do‘stlar</b><small>{profile.friends} nafar</small></span><ChevronRight/></button><button onClick={()=>setView('chats')}><MessageCircle size={18}/><span><b>Chatlar</b><small>{social?.chats.length??0} ta suhbat</small></span><ChevronRight/></button></div><div className="profile-social-shortcuts"><button onClick={()=>setView('posts')}><ImagePlus size={18}/><span><b>Ijodiy postlarim</b><small>Rasm va yangilik ulashing</small></span><ChevronRight/></button><button onClick={()=>setView('support')}><ShieldCheck size={18}/><span><b>Administratorga yozish</b><small>Maxfiy murojaat</small></span><ChevronRight/></button></div><div className="profile-creative-section"><div className="profile-section-heading"><div><small>SHAXSIY IJOD</small><h2>Ijodiy ishlarim</h2></div><button type="button" onClick={()=>setView('posts')}>+ Yangi post</button></div><div className="profile-creative-grid">{studentPosts.filter(post=>post.author_id===user.id).slice(0,4).map(post=><button type="button" key={post.id} onClick={()=>setView('posts')}>{post.imageUrl?<img src={post.imageUrl} alt="Mening ijodiy postim"/>:<span>Rasm</span>}<small>{post.caption||'Ijodiy post'}</small></button>)}{!studentPosts.some(post=>post.author_id===user.id)&&<div className="profile-creative-empty"><ImagePlus size={22}/><b>Hali post joylamagansiz</b><small>Surat yoki ijodiy ishingizni boshqalar bilan ulashing.</small><button type="button" onClick={()=>setView('posts')}>Birinchi postni joylash</button></div>}</div></div>
+   <div className="profile-social-shortcuts"><button onClick={()=>setView('friends')}><Users size={18}/><span><b>Do‘stlar</b><small>{profile.friends} nafar</small></span><ChevronRight/></button><button onClick={()=>setView('chats')}><MessageCircle size={18}/><span><b>Chatlar</b><small>{social?.chats.length??0} ta suhbat</small></span><ChevronRight/></button></div><div className="profile-social-shortcuts"><button onClick={()=>setView('posts')}><ImagePlus size={18}/><span><b>Ijodiy postlarim</b><small>Rasm va yangilik ulashing</small></span><ChevronRight/></button><button onClick={()=>setView('support')}><ShieldCheck size={18}/><span><b>Administratorga yozish</b><small>Maxfiy murojaat</small></span><ChevronRight/></button></div><div className="profile-creative-section"><div className="profile-section-heading"><div><small>SHAXSIY IJOD</small><h2>Ijodiy ishlarim</h2></div><button type="button" aria-label="Yangi post yaratish" title="Yangi post yaratish" onClick={()=>setView('posts')}><ImagePlus size={17}/></button></div><div className="profile-creative-grid">{studentPosts.filter(post=>post.author_id===user.id).slice(0,4).map(post=><button type="button" key={post.id} onClick={()=>setView('posts')}>{post.imageUrl?<img src={post.imageUrl} alt="Mening ijodiy postim"/>:<span>Rasm</span>}<small>{post.caption||'Ijodiy post'}</small></button>)}{!studentPosts.some(post=>post.author_id===user.id)&&<div className="profile-creative-empty"><ImagePlus size={22}/><b>Hali post joylamagansiz</b><small>Surat yoki ijodiy ishingizni boshqalar bilan ulashing.</small><button type="button" aria-label="Birinchi postni joylash" title="Birinchi postni joylash" onClick={()=>setView('posts')}><ImagePlus size={16}/></button></div>}</div></div>
   </>}
+  {view==='friends'&&!social&&<div className="profile-loading"><RefreshCw className="admin-spin"/> Do‘stlar ma’lumotlari yuklanmoqda…</div>}
   {view==='posts'&&<StudentPosts userId={user.id} onBack={()=>{setView('overview');void refresh();}}/>}
   {view==='support'&&<StudentSupport onBack={()=>setView('overview')}/>}
   {view==='activity'&&profile&&<>

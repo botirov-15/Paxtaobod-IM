@@ -1778,3 +1778,11 @@ button{min-width:0}
  .games-hero .page-hero-art{right:-54px;width:84%;opacity:.27}
  .games-hero:before{background:linear-gradient(90deg,rgba(38,59,48,.98) 0%,rgba(38,59,48,.94) 45%,rgba(38,59,48,.62) 75%,rgba(38,59,48,.2) 100%)}
 }
+
+/* Prevent long dashboard values from colliding with labels */
+.stitch-stats article{overflow:hidden;min-width:0}
+.stitch-stats article>b{display:block;width:100%;min-height:23px;font-size:clamp(11px,3.8vw,17px);line-height:1.15;overflow-wrap:anywhere;word-break:normal;white-space:normal}
+.stitch-stats article>small{display:block;width:100%;min-height:24px;line-height:1.3;overflow-wrap:anywhere}
+.profile-creative-section .profile-section-heading>button{width:36px;height:36px;min-width:36px;padding:0;display:grid;place-items:center;font-size:0;line-height:0}
+.profile-creative-empty>button{width:34px;height:34px;min-width:34px;padding:0;display:grid;place-items:center;font-size:0;line-height:0}
+@media(max-width:360px){.stitch-stats{gap:6px}.stitch-stats article{padding:10px 7px}.stitch-stats article>b{font-size:clamp(10px,3.5vw,14px)}.stitch-stats article>small{font-size:8px}}

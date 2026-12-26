@@ -13,7 +13,7 @@ export default function AdminZakovat({role}:{role:string}){
  const[title,setTitle]=useState('');const[description,setDescription]=useState('');const[questionCount,setQuestionCount]=useState(10);const[minTeams,setMinTeams]=useState(3);const[maxTeams,setMaxTeams]=useState(5);const[firstStars,setFirstStars]=useState(10);const[secondStars,setSecondStars]=useState(5);const[thirdStars,setThirdStars]=useState(3);
  const[questionId,setQuestionId]=useState('');const[questionText,setQuestionText]=useState('');const[correctAnswer,setCorrectAnswer]=useState('');const[timeLimit,setTimeLimit]=useState(60);const[points,setPoints]=useState(1);const[answerMode,setAnswerMode]=useState<'manual'|'exact'>('manual');const[questionFile,setQuestionFile]=useState<File|null>(null);
  const[places,setPlaces]=useState<Record<string,number>>({});const[clock,setClock]=useState(Date.now());
- const canManage=role==='super_admin'||role==='content_manager'||role==='game_manager';
+ const canManage=role==='super_admin'||role==='game_manager';
  async function load(){setLoading(true);setError('');try{const result=await getAdminZakovat();setDashboard(result);}catch(e){setError(e instanceof Error?e.message:'Zakovat boshqaruvini yuklab bo‘lmadi.');}finally{setLoading(false);}}
  async function loadDetail(id:string){setSelectedId(id);setError('');try{const result=await getAdminZakovatCompetition(id);setDetail(result);setSelectedTeams(result.teams.map(t=>t.id));setPlaces(Object.fromEntries(result.teams.map((t,i)=>[t.id,i+1])));}catch(e){setError(e instanceof Error?e.message:'Musobaqa ma’lumotlari yuklanmadi.');}}
  useEffect(()=>{void load();},[]);

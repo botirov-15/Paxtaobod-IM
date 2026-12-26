@@ -47,7 +47,7 @@ function EmptyState({ title, text }: { title: string; text: string }) {
 export default function AdminPanel({ role, currentUser, onLogout }: { role: string; currentUser: AppUser|null; onLogout:()=>void }) {
   const [section, setSection] = useState<Section>('overview');
   const [contentSubSection, setContentSubSection] = useState<'books'|'tests'|'news'>('books');
-  const [gameSubSection, setGameSubSection] = useState<'games'|'zakovat'>(role === 'content_manager' ? 'zakovat' : 'games');
+  const [gameSubSection, setGameSubSection] = useState<'games'|'zakovat'>('games');
   const [stats, setStats] = useState<AdminOverview | null>(null);
   const [mediaFiles, setMediaFiles] = useState<AdminMediaFile[]>([]);
   const [mediaLoading, setMediaLoading] = useState(false);
@@ -300,6 +300,14 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
   ] as const;
   const weeklyMax=Math.max(1,...(stats?.weeklyActivity??[]).map(day=>day.count));
   const grouped = ['ASOSIY', 'TA’LIM', 'NAZORAT', 'TIZIM'];
+  const visibleSections:Section[]=role==='super_admin'
+    ?navigation.map(item=>item.id)
+    :role==='student_manager'?['overview','students','registration','classes','moderation','support','profile']
+    :role==='content_manager'?['overview','content','games','profile']
+    :role==='test_manager'?['overview','content','profile']
+    :role==='game_manager'?['overview','games','profile']
+    :role==='moderator'?['overview','moderation','support','profile']
+    :['profile'];
   const current = navigation.find(n => n.id === section)!;
 
   return <div className="admin-workspace">
@@ -312,7 +320,7 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
       <nav className="admin-side-nav" aria-label="Administrator navigatsiyasi">
         {grouped.map(group => <div className="admin-nav-group" key={group}>
           <small>{group}</small>
-          {navigation.filter(item => item.group === group).map(item => {
+          {navigation.filter(item => item.group === group && visibleSections.includes(item.id)).map(item => {
             const Icon = item.icon;
             return <button key={item.id} type="button" className={section === item.id ? 'active' : ''} onClick={() => { setSection(item.id); setNotice(''); setError(''); }}>
               <Icon size={17}/><span>{item.label}</span>{section === item.id && <ChevronRight size={15}/>}
@@ -326,7 +334,7 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
     <main className="admin-main">
       <header className="admin-topbar">
         <div><small>PAXTAOBOD / ADMIN</small><b>{labels[section]}</b></div>
-        <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span><button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button><button className="admin-exit" type="button" onClick={onLogout}><LogOut size={14}/> Chiqish</button></div>
+        <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span><button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button></div>
       </header>
 
       <div className="admin-content">
@@ -381,7 +389,7 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
 
         {section === 'students' && canManage && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>O‘QUVCHI MA’LUMOTLARI</small><h2>O‘quvchilar ro‘yxati</h2></div><span className="admin-count">{studentTotal.toLocaleString('uz-UZ')} ta natija</span></div><form className="admin-search" onSubmit={e=>{e.preventDefault();setStudentOffset(0);setQuery(search.trim());}}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Ism, familiya yoki nickname"/><select value={studentClassFilter} onChange={e=>{setStudentClassFilter(e.target.value);setStudentOffset(0);}}><option value="">Barcha sinflar</option>{classes.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select><button type="submit">Qidirish</button></form><div className="admin-table-scroll"><table className="admin-table"><thead><tr><th>O‘QUVCHI</th><th>NICKNAME</th><th>SINF</th><th>YULDUZ</th><th>DARAJA</th><th>UMUMIY O‘RIN</th><th>TEST / O‘YIN</th><th>RO‘YXATDAN O‘TISH</th><th>QO‘SHILGAN SANA</th><th>AMAL</th></tr></thead><tbody>{students.map(s=><tr key={s.id}><td><b>{[s.first_name,s.last_name].filter(Boolean).join(' ')||'Profil to‘ldirilmagan'}</b></td><td>@{s.nickname??'—'}</td><td>{s.class_name??'—'}</td><td><b className="admin-student-stars"><Star size={13}/>{s.stars.toLocaleString('uz-UZ')}</b></td><td>{s.level}</td><td><b>{s.rank?'#'+s.rank:'—'}</b></td><td>{s.completed_tests} / {s.completed_games}</td><td><span className={'admin-status '+(s.registration_status==='profile_completed'?'complete':s.registration_status==='blocked'||s.registration_status==='registration_rejected'?'rejected':'waiting')}>{s.registration_status==='profile_completed'?'Tasdiqlangan':s.registration_status==='blocked'?'Bloklangan':s.registration_status==='registration_rejected'?'Rad etilgan':s.registration_status==='registration_pending'?'Kutilmoqda':'Profil to‘ldirilmagan'}</span></td><td>{new Date(s.created_at).toLocaleDateString('uz-UZ')}</td><td>{(s.registration_status==='profile_completed'||s.registration_status==='blocked')&&<button type="button" className={'admin-status-button '+(s.registration_status==='blocked'?'on':'off')} disabled={busy} onClick={()=>void changeStudentAccess(s)}>{s.registration_status==='blocked'?'Kirishni ochish':'Bloklash'}</button>}</td></tr>)}</tbody></table>{!students.length&&<EmptyState title="O‘quvchilar topilmadi" text="Qidiruv shartini o‘zgartiring yoki yangi o‘quvchilar ro‘yxatdan o‘tishini kuting."/>}</div><div className="admin-pagination"><span>{studentTotal?`${studentOffset+1}–${Math.min(studentOffset+students.length,studentTotal)} / ${studentTotal}`:'0 ta natija'} · Sahifa {Math.floor(studentOffset/100)+1} / {Math.max(1,Math.ceil(studentTotal/100))}</span><div><button type="button" disabled={studentOffset===0||loading} onClick={()=>setStudentOffset(value=>Math.max(0,value-100))}>Oldingi</button><button type="button" disabled={studentOffset+100>=studentTotal||loading} onClick={()=>setStudentOffset(value=>value+100)}>Keyingi</button></div></div></section>}
 
-        {section === 'games' && (canManageGames || role === 'content_manager') && <div className="admin-games-workspace">
+        {section === 'games' && canManageGames && <div className="admin-games-workspace">
           <div className="admin-subtabs"><button type="button" className={gameSubSection==='games'?'active':''} onClick={()=>setGameSubSection('games')} disabled={!canManageGames}>O‘yinlar</button><button type="button" className={gameSubSection==='zakovat'?'active':''} onClick={()=>setGameSubSection('zakovat')}>Jamoaviy musobaqalar</button></div>
           {gameSubSection === 'games' && canManageGames && <section className="admin-panel-card"><div className="admin-panel-heading"><div><small>{games.length} TA O‘YIN KATALOGI</small><h2>O‘yinlarni boshqarish</h2></div><span className="admin-count">{games.filter(game=>game.is_enabled).length} ta faol</span></div><div className="admin-games-list">{games.map(game=><article key={game.id}><div className="admin-game-symbol"><Gamepad2 size={19}/></div><div><b>{game.title}</b><small>{game.description||game.code}</small><code>{game.code}</code></div><button type="button" disabled={busy} className={'admin-status-button '+(game.is_enabled?'on':'off')} onClick={()=>void changeGame(game)}>{game.is_enabled?'Faol':'Nofaol'}</button><form className="admin-game-rewards" onSubmit={e=>void saveGameRewards(game,e)}><label>Eng ko‘p yulduz<input name="baseStars" type="number" min="0" max="20" step="1" defaultValue={Number(game.reward_config?.base_stars??10)} disabled={busy}/></label><label>Minimal natija (%)<input name="minimumScore" type="number" min="0" max="100" step="1" defaultValue={Number(game.reward_config?.minimum_score??0)} disabled={busy}/></label><button type="submit" disabled={busy}>Mukofotni saqlash</button></form></article>)}</div></section>}
           {gameSubSection === 'zakovat' && <AdminZakovat role={role}/>}
