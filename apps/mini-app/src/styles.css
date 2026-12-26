@@ -1843,3 +1843,23 @@ button{min-width:0}
 .admin-colleague-placeholder b{font-size:13px;color:var(--admin-text,#334155)}
 .admin-colleague-placeholder p{max-width:280px;margin:0;font-size:11px;line-height:1.5}
 @media(max-width:680px){.admin-colleague-layout{grid-template-columns:1fr}.admin-colleague-list{max-height:230px;overflow:auto}.admin-colleague-conversation{min-height:360px}}
+
+
+.admin-insight-line{display:block;margin-top:5px;color:var(--admin-muted,#64748b);font-size:10px!important;line-height:1.4}
+.admin-student-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.admin-student-actions .admin-status-button{display:inline-flex;align-items:center;gap:4px}
+.admin-analysis-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:16px;background:#0b1729a8;backdrop-filter:blur(5px)}
+.admin-analysis-modal{width:min(760px,100%);max-height:min(88vh,820px);overflow:auto;padding:20px;border-radius:18px;background:var(--admin-card,#fff);color:var(--admin-text,#1e293b);box-shadow:0 24px 80px #0004}
+.admin-analysis-modal>header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:18px}
+.admin-analysis-modal>header small{font-size:10px;color:var(--admin-muted,#64748b);font-weight:800;letter-spacing:.08em}
+.admin-analysis-modal>header h2{margin:5px 0;font-size:20px}
+.admin-analysis-modal>header p{margin:0;color:var(--admin-muted,#64748b);font-size:12px}
+.admin-analysis-modal>header button{border:0;background:transparent;color:inherit;padding:6px}
+.admin-analysis-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.admin-analysis-grid article{display:grid;gap:7px;padding:12px;border:1px solid var(--admin-border,#e1e7ed);border-radius:12px}
+.admin-analysis-grid small{font-size:10px;color:var(--admin-muted,#64748b)}
+.admin-analysis-grid b{font-size:19px}
+.admin-analysis-latest{margin-top:16px;padding:14px;border:1px solid var(--admin-border,#e1e7ed);border-radius:12px}
+.admin-analysis-latest h3{margin:0 0 8px;font-size:13px}
+.admin-analysis-latest p,.admin-analysis-latest small{font-size:11px;color:var(--admin-muted,#64748b);line-height:1.6}
+@media(max-width:620px){.admin-analysis-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-analysis-modal{padding:14px}}
