@@ -134,8 +134,7 @@ export class TelegramAuthService {
       .single();
     if(error||!data) throw new Error('Foydalanuvchi sessiyasini yaratish yoki yangilash amalga oshmadi.');
     const activity={telegram_id:tg.id,first_name:data.first_name??null,last_name:data.last_name??null,username:tg.username??null,last_seen_at:new Date().toISOString(),last_update_type:'mini_app'};
-    const {error:activityError}=await this.supabase.client.from('telegram_bot_activity').upsert(activity,{onConflict:'telegram_id'});
-    if(activityError)console.error('Mini App activity tracking failed:',activityError.message);
+    void this.supabase.client.from('telegram_bot_activity').upsert(activity,{onConflict:'telegram_id'}).then(({error:activityError})=>{if(activityError)console.error('Mini App activity tracking failed:',activityError.message);}).catch(activityError=>console.error('Mini App activity tracking failed:',activityError));
     const initialAdminId=process.env.INITIAL_SUPER_ADMIN_TELEGRAM_ID;
     if(initialAdminId && /^\d+$/.test(initialAdminId) && Number(initialAdminId)===tg.id) {
       const {data:superRole,error:roleError}=await this.supabase.client.from('admin_roles')
@@ -1511,8 +1510,11 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
   }
 
   async setZakovatOptIn(initData:string,enabled:boolean) {
-    const user=await this.requireStudent(initData);
-    if(enabled)await this.requirePlatformFeature('zakovat_enabled','Zakovat qatnashuvi administrator tomonidan vaqtincha to‘xtatilgan.');
+    const [user,featureEnabled]=await Promise.all([
+      this.requireStudent(initData),
+      enabled?this.platformFeatureEnabled('zakovat_enabled',true):Promise.resolve(true),
+    ]);
+    if(!featureEnabled)throw new ForbiddenException('Zakovat qatnashuvi administrator tomonidan vaqtincha to‘xtatilgan.');
     const {error}=await this.supabase.client.from('zakovat_opt_ins').upsert({user_id:user.id,is_active:Boolean(enabled),updated_at:new Date().toISOString()},{onConflict:'user_id'});
     if(error) throw new Error('Zakovat qatnashish holatini saqlab bo‘lmadi.');
     return {success:true,optedIn:Boolean(enabled)};
@@ -1545,24 +1547,26 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
   }
 
   async createZakovatTeam(initData:string,input:{name?:string;description?:string}) {
-    const user=await this.requireStudent(initData);
-    await this.requirePlatformFeature('zakovat_enabled','Zakovat qatnashuvi administrator tomonidan vaqtincha to‘xtatilgan.');
+    const [user,featureEnabled]=await Promise.all([
+      this.requireStudent(initData),
+      this.platformFeatureEnabled('zakovat_enabled',true),
+    ]);
+    if(!featureEnabled)throw new ForbiddenException('Zakovat qatnashuvi administrator tomonidan vaqtincha to‘xtatilgan.');
     const name=String(input.name??'').trim();
     const description=String(input.description??'').trim().slice(0,300);
     if(name.length<3||name.length>40) throw new BadRequestException('Jamoa nomi 3–40 belgi bo‘lishi kerak.');
-    const [opt,membership]=await Promise.all([
-      this.supabase.client.from('zakovat_opt_ins').select('is_active').eq('user_id',user.id).maybeSingle(),
-      this.supabase.client.from('zakovat_team_members').select('id').eq('user_id',user.id).eq('status','active').maybeSingle(),
-    ]);
-    if(opt.error||membership.error) throw new Error('Jamoa tuzish huquqini tekshirib bo‘lmadi.');
-    if(!opt.data?.is_active) throw new BadRequestException('Avval Zakovatga qatnashish uchun “+” tugmasini bosing.');
-    if(membership.data) throw new ConflictException('Siz allaqachon boshqa jamoa tarkibidasiz.');
-    const {data:team,error}=await this.supabase.client.from('zakovat_teams').insert({name,description:description||null,captain_user_id:user.id,status:'draft'}).select('id,name,status').single();
-    if(error?.code==='23505') throw new ConflictException('Bu jamoa nomi band.');
-    if(error||!team) throw new Error('Jamoa yaratilmadi.');
-    const {error:memberError}=await this.supabase.client.from('zakovat_team_members').insert({team_id:team.id,user_id:user.id,member_role:'captain',status:'active'});
-    if(memberError) {await this.supabase.client.from('zakovat_teams').delete().eq('id',team.id);if(memberError.code==='23505')throw new ConflictException('Siz boshqa jamoaga qo‘shilgansiz.');throw new Error('Jamoa sardorini ro‘yxatdan o‘tkazib bo‘lmadi.');}
-    return {success:true,team};
+    const {data,error}=await this.supabase.client.rpc('create_zakovat_team',{
+      p_user_id:user.id,
+      p_name:name,
+      p_description:description||null,
+    });
+    if(error) {
+      const message=String(error.message??'');
+      if(message.includes('Avval Zakovat'))throw new BadRequestException(message);
+      if(message.includes('boshqa jamoa')||message.includes('band'))throw new ConflictException(message);
+      throw new Error(message||'Jamoa yaratilmadi.');
+    }
+    return data;
   }
 
   async inviteZakovatMember(initData:string,teamId:string,invitedUserId:string) {

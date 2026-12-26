@@ -1666,3 +1666,40 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(prefers-reduced-motion:reduce){
  .profile-stitch-head,.profile-stitch-avatar,.profile-follow-stats button,.profile-creative-grid>button{animation:none!important;transition:none!important}
 }
+
+
+/* Zakovat: keep the hero artwork decorative and out of the text's way */
+.zakovat-hero{position:relative;isolation:isolate;min-height:226px;padding:22px 18px 17px}
+.zakovat-hero:after{z-index:0;right:-72px;top:-92px;opacity:.55}
+.zakovat-hero .page-hero-art{z-index:0;top:auto;right:9px;bottom:5px;transform:none;width:clamp(88px,31%,126px);height:clamp(112px,70%,164px);max-height:none;object-fit:contain;object-position:center bottom;opacity:.46;filter:drop-shadow(0 8px 12px #081a10a8);mix-blend-mode:screen}
+.zakovat-hero .page-hero-icon,.zakovat-hero .eyebrow,.zakovat-hero h1,.zakovat-hero>p,.zakovat-hero .page-hero-meta{position:relative;z-index:1;max-width:calc(100% - 108px)}
+.zakovat-hero .page-hero-icon{margin-bottom:12px}
+.zakovat-hero h1{font-size:clamp(21px,5.5vw,28px);line-height:1.16}
+.zakovat-hero>p{font-size:11px;line-height:1.5}
+.zakovat-hero .page-hero-meta{gap:6px;margin-top:13px}
+.zakovat-hero .page-hero-meta span{padding:6px 8px;font-size:9px}
+@media(max-width:360px){
+ .zakovat-hero{min-height:220px;padding:19px 14px 15px}
+ .zakovat-hero .page-hero-art{right:5px;width:88px;height:118px;opacity:.4}
+ .zakovat-hero .page-hero-icon,.zakovat-hero .eyebrow,.zakovat-hero h1,.zakovat-hero>p,.zakovat-hero .page-hero-meta{max-width:calc(100% - 92px)}
+ .zakovat-hero .page-hero-meta span{font-size:8px;padding:5px 7px}
+}
+
+/* Quiet refresh controls: available when needed, never compete with content */
+.shell main :is(.refresh,.admin-refresh,.admin-zakovat-refresh,.zakovat-refresh,.zakovat-refresh-wide,.test-reload){
+ min-height:32px;width:auto;min-width:32px;padding:6px 9px;
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ border:1px solid transparent;border-radius:10px;
+ background:transparent;color:#788477;
+ box-shadow:none;font-size:9px;font-weight:600;
+ opacity:.76;transition:background .18s ease,color .18s ease,opacity .18s ease;
+}
+.shell main :is(.refresh,.admin-refresh,.admin-zakovat-refresh,.zakovat-refresh,.zakovat-refresh-wide,.test-reload):hover{
+ background:#174b3609;color:#47634f;opacity:1;
+}
+.shell main :is(.refresh,.admin-refresh,.admin-zakovat-refresh,.zakovat-refresh,.zakovat-refresh-wide,.test-reload):active{
+ transform:scale(.96);background:#174b3610;
+}
+.shell main :is(.refresh,.admin-refresh,.admin-zakovat-refresh,.zakovat-refresh,.zakovat-refresh-wide,.test-reload) svg{width:15px;height:15px;flex:0 0 auto}
+.shell main :is(.refresh,.admin-refresh,.admin-zakovat-refresh,.zakovat-refresh,.zakovat-refresh-wide,.test-reload):focus-visible{outline:2px solid #9a7a3d;outline-offset:2px}
+.shell main :is(.refresh,.admin-refresh,.admin-zakovat-refresh,.zakovat-refresh-wide,.test-reload):disabled{opacity:.4}
