@@ -1892,3 +1892,9 @@ button{min-width:0}
 .profile-chat-fullscreen .student-support-info{display:none!important}
 
 .admin-zakovat-detail-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.admin-zakovat-detail-tools button{border:1px solid #e7b6b6;border-radius:9px;padding:7px 10px;background:#fff7f7;color:#a33;font-size:11px;font-weight:700}
+
+.admin-notification-item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.admin-notification-item-top>b{min-width:0;flex:1}
+.admin-notification-dismiss{flex:0 0 28px;width:28px;height:28px;margin:-5px -4px 0 0;border:0;border-radius:8px;background:transparent;color:var(--admin-muted,#64748b);display:grid;place-items:center;cursor:pointer}
+.admin-notification-dismiss:hover{background:var(--admin-soft,#f4f8fc);color:#dc4b4b}
+.admin-notification-dismiss:focus-visible,.admin-notification-heading button:focus-visible{outline:2px solid var(--admin-accent,#3976d5);outline-offset:2px}

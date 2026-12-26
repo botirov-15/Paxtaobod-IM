@@ -56,6 +56,7 @@ export async function getAdminMedia(){return post<AdminMediaFile[]>('/api/admin/
 export async function getAdminOverview(){return post<AdminOverview>('/api/admin/overview',{initData:WebApp.initData});}
 export async function getAdminNotifications(){return post<StudentNotification[]>('/api/admin/notifications',{initData:WebApp.initData});}
 export async function markAdminNotificationsRead(){return post<{success:true;markedCount:number}>('/api/admin/notifications/read-all',{initData:WebApp.initData});}
+export async function dismissAdminNotification(notificationId:string){return post<{success:true;id:string}>('/api/admin/notifications/dismiss',{initData:WebApp.initData,notificationId});}
 export interface AdminColleague{id:string;firstName:string|null;lastName:string|null;nickname:string|null;telegramUsername:string|null;lastSeenAt:string|null;roleTitle:string;}
 export interface AdminColleagueMessage{id:string;sender_id:string;message_type:string;body:string|null;created_at:string;edited_at:string|null;deleted_at:string|null;}
 export async function getAdminColleagues(){return post<AdminColleague[]>('/api/admin/colleagues',{initData:WebApp.initData});}

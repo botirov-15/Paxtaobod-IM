@@ -15,6 +15,15 @@ async markAdminNotificationsRead(initData:string){
   if(error)throw new Error('Bildirishnomalarni o‘qilgan deb belgilash amalga oshmadi.');
   return {success:true,markedCount:data?.length??0};
 }
+async dismissAdminNotification(initData:string,notificationId:string){
+  const admin=await this.access(initData,['super_admin','notifications']);
+  if(!notificationId)throw new BadRequestException('Bildirishnomani tanlang.');
+  const {data,error}=await this.supabase.client.from('notifications')
+    .delete().eq('id',notificationId).eq('user_id',admin.id).select('id').maybeSingle();
+  if(error)throw new Error('Bildirishnomani o‘chirish amalga oshmadi.');
+  if(!data)throw new NotFoundException('Bildirishnoma topilmadi.');
+  return {success:true,id:data.id};
+}
 async adminColleagues(initData:string){
   const current=await this.access(initData,['super_admin','notifications']);
   const {data:accounts,error}=await this.supabase.client.from('admin_accounts')

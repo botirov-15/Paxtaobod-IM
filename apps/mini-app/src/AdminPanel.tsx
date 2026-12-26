@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import {
   createAdminClass, getAdminClasses, getAdminSubjects, getAdminClassInsights, getAdminSubjectInsights, createAdminSubject, toggleAdminSubject, getAdminOverview, getAdminMedia, getAdminSettings, updateAdminSettings, getAdminAccounts, revokeAdminAccount, updateAdminPermissions, getAdminStudents, getAdminStudentProfileInsights, setAdminStudentAccess,
-  toggleAdminClass, getAdminNews, createAdminNews, uploadAdminNewsMedia, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, updateAdminGameRewards, getAdminBooks, createAdminBook, publishAdminBook, getAdminTests, getAdminTestClasses, getAdminTestSubjects, createAdminTest, publishAdminTest, deleteAdminTest, deleteAdminNews, getAdminNotifications, markAdminNotificationsRead
+  toggleAdminClass, getAdminNews, createAdminNews, uploadAdminNewsMedia, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, updateAdminGameRewards, getAdminBooks, createAdminBook, publishAdminBook, getAdminTests, getAdminTestClasses, getAdminTestSubjects, createAdminTest, publishAdminTest, deleteAdminTest, deleteAdminNews, getAdminNotifications, markAdminNotificationsRead, dismissAdminNotification
 } from './lib/api';
 
 type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' | 'games' | 'moderation' | 'support' | 'analytics' | 'admins' | 'media' | 'settings' | 'staff-chat' | 'profile';
@@ -183,14 +183,19 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
   },[role,permissions.join('|')]);
 
   async function toggleAdminNotifications(){
-    const next=!notificationsOpen;
-    setNotificationsOpen(next);
-    if(next){
-      try{
-        await markAdminNotificationsRead();
-        setAdminNotifications(rows=>rows.map(item=>({...item,read_at:item.read_at??new Date().toISOString()})));
-      }catch{}
-    }
+    if(!notificationsOpen){setNotificationsOpen(true);return;}
+    try{
+      await markAdminNotificationsRead();
+      setAdminNotifications(rows=>rows.map(item=>({...item,read_at:item.read_at??new Date().toISOString()})));
+      setNotificationsOpen(false);
+    }catch(e){setError(e instanceof Error?e.message:'Bildirishnomalarni o‘qilgan deb belgilash amalga oshmadi.');}
+  }
+
+  async function dismissNotification(notificationId:string){
+    try{
+      await dismissAdminNotification(notificationId);
+      setAdminNotifications(rows=>rows.filter(item=>item.id!==notificationId));
+    }catch(e){setError(e instanceof Error?e.message:'Bildirishnomani o‘chirish amalga oshmadi.');}
   }
 
   async function revokeAdmin(account:AdminAccount){if(!window.confirm('Ushbu administratorning vakolatini bekor qilasizmi?'))return;setBusy(true);setError('');setNotice('');try{await revokeAdminAccount(account.id);await load();setNotice('Administrator vakolati bekor qilindi.');}catch(e){setError(e instanceof Error?e.message:'Administrator vakolatini bekor qilib bo‘lmadi.');}finally{setBusy(false);}}
@@ -434,7 +439,7 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
     <main className="admin-main">
       <header className="admin-topbar">
         <div><small>PAXTAOBOD / ADMIN</small><b>{labels[section]}</b></div>
-        <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span>{(isSuperAdmin||permissions.includes('notifications'))&&<div className="admin-notification-wrap"><button className="admin-notification-trigger" type="button" onClick={()=>void toggleAdminNotifications()} aria-label="Bildirishnomalar"><Bell size={18}/>{adminNotifications.some(item=>!item.read_at)&&<span>{adminNotifications.filter(item=>!item.read_at).length}</span>}</button>{notificationsOpen&&<div className="admin-notification-panel"><div className="admin-notification-heading"><b>Bildirishnomalar</b><button type="button" onClick={()=>setNotificationsOpen(false)} aria-label="Yopish"><XCircle size={16}/></button></div>{adminNotifications.map(item=><article key={item.id} className={!item.read_at?'unread':''}><b>{item.title}</b><p>{item.body||'Yangi bildirishnoma'}</p><small>{new Date(item.created_at).toLocaleString('uz-UZ')}</small></article>)}{!adminNotifications.length&&<p className="admin-notification-empty">Hozircha bildirishnomalar yo‘q.</p>}</div>}</div>}<button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button></div>
+        <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span>{(isSuperAdmin||permissions.includes('notifications'))&&<div className="admin-notification-wrap"><button className="admin-notification-trigger" type="button" onClick={()=>void toggleAdminNotifications()} aria-label="Bildirishnomalar"><Bell size={18}/>{adminNotifications.some(item=>!item.read_at)&&<span>{adminNotifications.filter(item=>!item.read_at).length}</span>}</button>{notificationsOpen&&<div className="admin-notification-panel"><div className="admin-notification-heading"><b>Bildirishnomalar</b><button type="button" onClick={()=>void toggleAdminNotifications()} aria-label="Yopish"><XCircle size={16}/></button></div>{adminNotifications.map(item=><article key={item.id} className={!item.read_at?'unread':''}><div className="admin-notification-item-top"><b>{item.title}</b><button type="button" className="admin-notification-dismiss" onClick={()=>void dismissNotification(item.id)} aria-label="Bildirishnomani o‘chirish" title="O‘chirish"><XCircle size={15}/></button></div><p>{item.body||'Yangi bildirishnoma'}</p><small>{new Date(item.created_at).toLocaleString('uz-UZ')}</small></article>)}{!adminNotifications.length&&<p className="admin-notification-empty">Hozircha bildirishnomalar yo‘q.</p>}</div>}</div>}<button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button></div>
       </header>
 
       <div className="admin-content">
