@@ -56,6 +56,13 @@ export async function getAdminMedia(){return post<AdminMediaFile[]>('/api/admin/
 export async function getAdminOverview(){return post<AdminOverview>('/api/admin/overview',{initData:WebApp.initData});}
 export async function getAdminNotifications(){return post<StudentNotification[]>('/api/admin/notifications',{initData:WebApp.initData});}
 export async function markAdminNotificationsRead(){return post<{success:true;markedCount:number}>('/api/admin/notifications/read-all',{initData:WebApp.initData});}
+export interface AdminColleague{id:string;firstName:string|null;lastName:string|null;nickname:string|null;telegramUsername:string|null;lastSeenAt:string|null;roleTitle:string;}
+export interface AdminColleagueMessage{id:string;sender_id:string;message_type:string;body:string|null;created_at:string;edited_at:string|null;deleted_at:string|null;}
+export async function getAdminColleagues(){return post<AdminColleague[]>('/api/admin/colleagues',{initData:WebApp.initData});}
+export async function openAdminColleagueChat(otherUserId:string){return post<{roomId:string}>('/api/admin/colleagues/chat/open',{initData:WebApp.initData,otherUserId});}
+export async function getAdminColleagueMessages(roomId:string){return post<AdminColleagueMessage[]>('/api/admin/colleagues/chat/messages',{initData:WebApp.initData,roomId});}
+export async function sendAdminColleagueMessage(roomId:string,body:string){return post<AdminColleagueMessage>('/api/admin/colleagues/chat/send',{initData:WebApp.initData,roomId,body});}
+
 export interface AdminStudentsPage{items:AdminStudent[];total:number;offset:number;limit:number;}
 export async function getAdminStudents(search='',classId='',offset=0){return post<AdminStudentsPage>('/api/admin/students',{initData:WebApp.initData,search,classId:classId||undefined,offset});}
 export async function setAdminStudentAccess(userId:string,status:'blocked'|'profile_completed'){return post<{success:true;user:{id:string;registration_status:string}}>('/api/admin/students/access',{initData:WebApp.initData,userId,status});}
