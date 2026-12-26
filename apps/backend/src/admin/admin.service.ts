@@ -192,7 +192,7 @@ async overview(initData:string){
   const [ranking,attempts,games,posts,comments,friends,books,achievements,certificates,classRow]=await Promise.all([
     this.supabase.client.rpc('get_student_rankings'),
     this.supabase.client.from('test_attempts').select('score,correct_count,total_questions,finished_at,status').eq('user_id',studentId).not('finished_at','is',null).order('finished_at',{ascending:false}).limit(500),
-    this.supabase.client.from('game_sessions').select('score,status,finished_at').eq('created_by',studentId).not('finished_at','is',null).order('finished_at',{ascending:false}).limit(500),
+    this.supabase.client.from('game_sessions').select('score,status,finished_at').eq('created_by',studentId).eq('status','completed').not('finished_at','is',null).order('finished_at',{ascending:false}).limit(500),
     this.supabase.client.from('student_posts').select('id',{count:'exact',head:true}).eq('author_id',studentId),
     this.supabase.client.from('student_post_comments').select('id',{count:'exact',head:true}).eq('user_id',studentId).is('deleted_at',null),
     this.supabase.client.from('friend_requests').select('id',{count:'exact',head:true}).eq('status','accepted').or('sender_id.eq.'+studentId+',receiver_id.eq.'+studentId),
@@ -208,7 +208,7 @@ async overview(initData:string){
   const averageScore=finishedAttempts.length?Math.round(finishedAttempts.reduce((sum:number,x:any)=>sum+Number(x.score??0),0)/finishedAttempts.length*10)/10:0;
   return {
     profile:{id:user.id,firstName:user.first_name,lastName:user.last_name,nickname:user.nickname,telegramUsername:user.telegram_username,className:classRow.data?.name??null,status:user.registration_status,createdAt:user.created_at,lastSeenAt:user.last_seen_at,bio:user.bio},
-    stats:{stars:Number(rank?.total_stars??0),rank:Number(rank?.school_rank??0),level:rank?.level_name??'Boshlovchi',completedTests:finishedAttempts.length,averageTestScore:averageScore,correctAnswers:finishedAttempts.reduce((sum:number,x:any)=>sum+Number(x.correct_count??0),0),completedGames:finishedGames.length,posts:posts.count??0,comments:comments.count??0,friends:friends.count??0,booksStarted:(books.data??[]).length,booksCompleted:(books.data??[]).filter((x:any)=>x.status==='completed').length,achievements:achievements.count??0,certificates:certificates.count??0},
+    stats:{stars:Number(rank?.total_stars??0),rank:Number(rank?.school_rank??0),level:rank?.level_name??'Boshlovchi',completedTests:finishedAttempts.length,averageTestScore:averageScore,correctAnswers:finishedAttempts.reduce((sum:number,x:any)=>sum+Number(x.correct_count??0),0),completedGames:Number(rank?.completed_games??finishedGames.length),posts:posts.count??0,comments:comments.count??0,friends:friends.count??0,booksStarted:(books.data??[]).length,booksCompleted:(books.data??[]).filter((x:any)=>x.status==='completed').length,achievements:achievements.count??0,certificates:certificates.count??0},
     recentTests:finishedAttempts.slice(0,5).map((x:any)=>({score:Number(x.score??0),correctCount:Number(x.correct_count??0),totalQuestions:Number(x.total_questions??0),finishedAt:x.finished_at})),
     recentGames:finishedGames.slice(0,5).map((x:any)=>({score:Number(x.score??0),status:x.status,finishedAt:x.finished_at})),
   };
