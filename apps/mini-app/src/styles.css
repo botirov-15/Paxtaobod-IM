@@ -1786,3 +1786,10 @@ button{min-width:0}
 .profile-creative-section .profile-section-heading>button{width:36px;height:36px;min-width:36px;padding:0;display:grid;place-items:center;font-size:0;line-height:0}
 .profile-creative-empty>button{width:34px;height:34px;min-width:34px;padding:0;display:grid;place-items:center;font-size:0;line-height:0}
 @media(max-width:360px){.stitch-stats{gap:6px}.stitch-stats article{padding:10px 7px}.stitch-stats article>b{font-size:clamp(10px,3.5vw,14px)}.stitch-stats article>small{font-size:8px}}
+
+
+.admin-helper-permissions{display:grid;gap:10px;margin-top:12px;padding:12px;border:1px solid var(--admin-border,#dce3e8);border-radius:12px;background:var(--admin-soft,#f7f9fb)}
+.admin-helper-permissions>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.admin-helper-permissions label{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--admin-text,#334155)}
+.admin-helper-permissions input{accent-color:var(--admin-accent,#2875d0)}
+.admin-helper-permissions>button{justify-self:start;border:0;border-radius:9px;padding:8px 12px;background:var(--admin-accent,#2875d0);color:white;font-weight:700;font-size:12px}
