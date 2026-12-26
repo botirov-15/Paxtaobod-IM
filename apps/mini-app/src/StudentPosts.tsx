@@ -7,10 +7,24 @@ import type {StudentPost,StudentPostComment} from './lib/api';
 export default function StudentPosts({userId,onBack}:{userId:string;onBack:()=>void}){
  const [posts,setPosts]=useState<StudentPost[]>([]),[showMine,setShowMine]=useState(false),[loading,setLoading]=useState(true),[busy,setBusy]=useState(''),[error,setError]=useState(''),[caption,setCaption]=useState(''),[file,setFile]=useState<File|null>(null),[commentsPost,setCommentsPost]=useState(''),[comments,setComments]=useState<StudentPostComment[]>([]),[comment,setComment]=useState('');
  const inputRef=useRef<HTMLInputElement|null>(null);
+ const likeLocks=useRef<Set<string>>(new Set());
  async function refresh(){setLoading(true);setError('');try{setPosts(await getStudentPosts());}catch(e){setError(e instanceof Error?e.message:'Postlar yuklanmadi.');}finally{setLoading(false);}}
  useEffect(()=>{void refresh();},[userId]);
  async function publish(e:FormEvent){e.preventDefault();if(!file){setError('Post uchun rasm tanlang.');return;}if(file.size>3*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){setError('JPEG, PNG yoki WebP rasm tanlang (3 MB gacha).');return;}setBusy('publish');setError('');try{const base64=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||'').split(',')[1]||'');reader.onerror=()=>reject(new Error('Rasmni o‘qib bo‘lmadi.'));reader.readAsDataURL(file);});await createStudentPost(caption,base64,file.name,file.type);setCaption('');setFile(null);if(inputRef.current)inputRef.current.value='';await refresh();}catch(e){setError(e instanceof Error?e.message:'Post joylanmadi.');}finally{setBusy('');}}
- async function like(post:StudentPost){setBusy(post.id);try{const result=await toggleStudentPostLike(post.id);setPosts(items=>items.map(x=>x.id===post.id?{...x,likedByMe:result.liked,likesCount:result.likesCount}:x));}catch(e){setError(e instanceof Error?e.message:'Layk saqlanmadi.');}finally{setBusy('');}}
+ async function like(post:StudentPost){
+  if(likeLocks.current.has(post.id))return;
+  likeLocks.current.add(post.id);
+  const nextLiked=!post.likedByMe;
+  const nextCount=Math.max(0,post.likesCount+(nextLiked?1:-1));
+  setPosts(items=>items.map(x=>x.id===post.id?{...x,likedByMe:nextLiked,likesCount:nextCount}:x));
+  try{
+   const result=await toggleStudentPostLike(post.id);
+   setPosts(items=>items.map(x=>x.id===post.id?{...x,likedByMe:result.liked,likesCount:result.likesCount}:x));
+  }catch(e){
+   setPosts(items=>items.map(x=>x.id===post.id?{...x,likedByMe:post.likedByMe,likesCount:post.likesCount}:x));
+   setError(e instanceof Error?e.message:'Layk saqlanmadi.');
+  }finally{likeLocks.current.delete(post.id);}
+ }
  async function openComments(postId:string){setCommentsPost(postId);setComment('');try{setComments(await getStudentPostComments(postId));}catch(e){setError(e instanceof Error?e.message:'Izohlar yuklanmadi.');}}
  async function submitComment(e:FormEvent){e.preventDefault();if(!commentsPost||!comment.trim())return;setBusy('comment');try{await addStudentPostComment(commentsPost,comment);setComment('');setComments(await getStudentPostComments(commentsPost));setPosts(items=>items.map(x=>x.id===commentsPost?{...x,commentsCount:x.commentsCount+1}:x));}catch(e){setError(e instanceof Error?e.message:'Izoh yuborilmadi.');}finally{setBusy('');}}
  async function report(postId:string){const reason=window.prompt('Shikoyat sababini kiriting','Nojo‘ya yoki maktab qoidalariga zid post');if(!reason?.trim())return;try{await reportStudentPost(postId,reason.trim());setError('Shikoyat administratorga yuborildi.');}catch(e){setError(e instanceof Error?e.message:'Shikoyat yuborilmadi.');}}
