@@ -71,6 +71,11 @@ export async function getAdminSubjects(){return post<ManagedSubject[]>('/api/adm
 export async function createAdminSubject(name:string,description=''){return post<ManagedSubject>('/api/admin/subjects/create',{initData:WebApp.initData,name,description});}
 export async function toggleAdminSubject(subjectId:string,isActive:boolean){return post<Pick<ManagedSubject,'id'|'name'|'is_active'>>('/api/admin/subjects/toggle',{initData:WebApp.initData,subjectId,isActive});}
 export async function getAdminClasses(){return post<AdminClass[]>('/api/admin/classes',{initData:WebApp.initData});}
+export interface AdminClassInsight{classId:string;students:number;subjects:number;tests:number;}
+export interface AdminSubjectInsight{subjectId:string;classes:number;tests:number;}
+export async function getAdminClassInsights(){return post<AdminClassInsight[]>('/api/admin/classes/insights',{initData:WebApp.initData});}
+export async function getAdminSubjectInsights(){return post<AdminSubjectInsight[]>('/api/admin/subjects/insights',{initData:WebApp.initData});}
+
 export async function createAdminClass(name:string){return post<AdminClass>('/api/admin/classes/create',{initData:WebApp.initData,name});}
 export async function toggleAdminClass(classId:string,isActive:boolean){return post<Pick<AdminClass,'id'|'name'|'is_active'>>('/api/admin/classes/toggle',{initData:WebApp.initData,classId,isActive});}
 
