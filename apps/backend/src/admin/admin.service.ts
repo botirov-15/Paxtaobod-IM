@@ -182,7 +182,32 @@ async overview(initData:string){
       rank:Number(stat?.school_rank??0),completed_tests:Number(stat?.completed_tests??0),completed_games:Number(stat?.completed_games??0)};
   });
   return {items,total:count??0,offset,limit:100};
-}async classes(initData:string){await this.access(initData,['super_admin','classes']);const {data,error}=await this.supabase.client.from('classes').select('id,name,grade,section,is_active,sort_order').order('sort_order');if(error)throw new Error('Sinflarni yuklash amalga oshmadi.');return data??[];}async createClass(initData:string,name:string){await this.access(initData,['super_admin','classes']);const normalized=name.trim().toUpperCase();const match=normalized.match(/^(5|6|7|8|9|10|11)-([A-Z])$/);if(!match)throw new BadRequestException('Sinf nomi 5-A dan 11-A gacha bo‘lgan formatda bo‘lishi kerak.');const grade=Number(match[1]);const section=match[2];const {data,error}=await this.supabase.client.from('classes').insert({name:normalized,grade,section,is_active:true,sort_order:grade*10}).select('id,name,grade,section,is_active').single();if(error?.code==='23505')throw new BadRequestException('Bu sinf allaqachon mavjud.');if(error||!data)throw new Error('Sinf yaratilmadi.');return data;}async toggleClass(initData:string,classId:string,isActive:boolean){await this.access(initData,['super_admin','classes']);if(!classId)throw new BadRequestException('Sinf ID kiritilmagan.');const {data,error}=await this.supabase.client.from('classes').update({is_active:isActive}).eq('id',classId).select('id,name,is_active').single();if(error?.code==='PGRST116')throw new NotFoundException('Sinf topilmadi.');if(error||!data)throw new Error('Sinf holatini yangilash amalga oshmadi.');return data;}
+}async classes(initData:string){await this.access(initData,['super_admin','classes']);const {data,error}=await this.supabase.client.from('classes').select('id,name,grade,section,is_active,sort_order').order('sort_order');if(error)throw new Error('Sinflarni yuklash amalga oshmadi.');return data??[];}async classInsights(initData:string){
+  await this.access(initData,['super_admin','classes']);
+  const [classes,students,links,tests]=await Promise.all([
+    this.supabase.client.from('classes').select('id').limit(500),
+    this.supabase.client.from('app_users').select('class_id').eq('registration_status','profile_completed').limit(10000),
+    this.supabase.client.from('class_subjects').select('class_id').limit(5000),
+    this.supabase.client.from('tests').select('class_id').neq('status','archived').limit(5000),
+  ]);
+  if(classes.error||students.error||links.error||tests.error)throw new Error('Sinf tahlili ma’lumotlarini yuklash amalga oshmadi.');
+  const count=(rows:any[],key:string)=>{const map=new Map<string,number>();for(const row of rows??[]){if(row[key])map.set(row[key],(map.get(row[key])??0)+1);}return map;};
+  const studentCounts=count(students.data??[],'class_id'),subjectCounts=count(links.data??[],'class_id'),testCounts=count(tests.data??[],'class_id');
+  return (classes.data??[]).map((c:any)=>({classId:c.id,students:studentCounts.get(c.id)??0,subjects:subjectCounts.get(c.id)??0,tests:testCounts.get(c.id)??0}));
+}
+async subjectInsights(initData:string){
+  await this.access(initData,['super_admin','classes']);
+  const [subjects,links,tests]=await Promise.all([
+    this.supabase.client.from('subjects').select('id').limit(500),
+    this.supabase.client.from('class_subjects').select('subject_id').limit(5000),
+    this.supabase.client.from('tests').select('subject_id').neq('status','archived').limit(5000),
+  ]);
+  if(subjects.error||links.error||tests.error)throw new Error('Fan tahlili ma’lumotlarini yuklash amalga oshmadi.');
+  const count=(rows:any[],key:string)=>{const map=new Map<string,number>();for(const row of rows??[]){if(row[key])map.set(row[key],(map.get(row[key])??0)+1);}return map;};
+  const classCounts=count(links.data??[],'subject_id'),testCounts=count(tests.data??[],'subject_id');
+  return (subjects.data??[]).map((subject:any)=>({subjectId:subject.id,classes:classCounts.get(subject.id)??0,tests:testCounts.get(subject.id)??0}));
+}
+async createClass(initData:string,name:string){await this.access(initData,['super_admin','classes']);const normalized=name.trim().toUpperCase();const match=normalized.match(/^(5|6|7|8|9|10|11)-([A-Z])$/);if(!match)throw new BadRequestException('Sinf nomi 5-A dan 11-A gacha bo‘lgan formatda bo‘lishi kerak.');const grade=Number(match[1]);const section=match[2];const {data,error}=await this.supabase.client.from('classes').insert({name:normalized,grade,section,is_active:true,sort_order:grade*10}).select('id,name,grade,section,is_active').single();if(error?.code==='23505')throw new BadRequestException('Bu sinf allaqachon mavjud.');if(error||!data)throw new Error('Sinf yaratilmadi.');return data;}async toggleClass(initData:string,classId:string,isActive:boolean){await this.access(initData,['super_admin','classes']);if(!classId)throw new BadRequestException('Sinf ID kiritilmagan.');const {data,error}=await this.supabase.client.from('classes').update({is_active:isActive}).eq('id',classId).select('id,name,is_active').single();if(error?.code==='PGRST116')throw new NotFoundException('Sinf topilmadi.');if(error||!data)throw new Error('Sinf holatini yangilash amalga oshmadi.');return data;}
 async subjects(initData:string){
   await this.access(initData,['super_admin','classes']);
   const {data,error}=await this.supabase.client.from('subjects').select('id,name,description,is_active').order('name');
