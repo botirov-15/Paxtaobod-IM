@@ -8,11 +8,11 @@ import {
   Activity, BookOpen, ChartNoAxesCombined, CheckCircle2, ChevronRight,
   ClipboardList, FileImage, Gamepad2, GraduationCap, LayoutDashboard, LoaderCircle,
   Plus, RefreshCw, Search, Settings2, ShieldCheck, Users, LogOut, UserRound, Award, Star,
-  XCircle, Headset
+  XCircle, Headset, Trash2
 } from 'lucide-react';
 import {
-  createAdminClass, getAdminClasses, getAdminSubjects, createAdminSubject, toggleAdminSubject, getAdminOverview, getAdminMedia, getAdminSettings, updateAdminSettings, getAdminAccounts, revokeAdminAccount, getAdminStudents, setAdminStudentAccess,
-  toggleAdminClass, getAdminNews, createAdminNews, uploadAdminNewsMedia, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, updateAdminGameRewards, getAdminBooks, createAdminBook, publishAdminBook, getAdminTests, getAdminTestClasses, getAdminTestSubjects, createAdminTest, publishAdminTest
+  createAdminClass, getAdminClasses, getAdminSubjects, createAdminSubject, toggleAdminSubject, getAdminOverview, getAdminMedia, getAdminSettings, updateAdminSettings, getAdminAccounts, revokeAdminAccount, updateAdminPermissions, getAdminStudents, setAdminStudentAccess,
+  toggleAdminClass, getAdminNews, createAdminNews, uploadAdminNewsMedia, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, updateAdminGameRewards, getAdminBooks, createAdminBook, publishAdminBook, getAdminTests, getAdminTestClasses, getAdminTestSubjects, createAdminTest, publishAdminTest, deleteAdminTest, deleteAdminNews
 } from './lib/api';
 
 type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' | 'games' | 'moderation' | 'support' | 'analytics' | 'admins' | 'media' | 'settings' | 'profile';
@@ -44,8 +44,8 @@ function EmptyState({ title, text }: { title: string; text: string }) {
   return <div className="admin-empty-state"><span><Activity size={22}/></span><b>{title}</b><p>{text}</p></div>;
 }
 
-export default function AdminPanel({ role, currentUser, onLogout }: { role: string; currentUser: AppUser|null; onLogout:()=>void }) {
-  const [section, setSection] = useState<Section>('overview');
+export default function AdminPanel({ role, permissions = [], currentUser, onLogout }: { role: string; permissions?: string[]; currentUser: AppUser|null; onLogout:()=>void }) {
+  const [section, setSection] = useState<Section>(() => role==='super_admin'?'overview':permissions.includes('analytics')?'overview':permissions.some(item=>['books','tests','news'].includes(item))?'content':permissions.some(item=>['games','zakovat'].includes(item))?'games':permissions.some(item=>['students','classes'].includes(item))?'students':permissions.includes('support')?'support':permissions.includes('moderation')?'moderation':'profile');
   const [contentSubSection, setContentSubSection] = useState<'books'|'tests'|'news'>('books');
   const [gameSubSection, setGameSubSection] = useState<'games'|'zakovat'>('games');
   const [stats, setStats] = useState<AdminOverview | null>(null);
@@ -60,8 +60,9 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
   const [rejectReason, setRejectReason] = useState('');
   const [adminAccessRequests, setAdminAccessRequests] = useState<AdminAccessRequest[]>([]);
   const [adminAccounts, setAdminAccounts] = useState<AdminAccount[]>([]);
+  const [adminPermissionsDraft, setAdminPermissionsDraft] = useState<Record<string,string[]>>({});
   const [adminRoles, setAdminRoles] = useState<AdminRoleOption[]>([]);
-  const [adminRoleChoice, setAdminRoleChoice] = useState('student_manager');
+  const [adminRoleChoice, setAdminRoleChoice] = useState('helper_admin');
   const [classes, setClasses] = useState<AdminClass[]>([]);
   const [subjects, setSubjects] = useState<ManagedSubject[]>([]);
   const [classSubSection, setClassSubSection] = useState<'classes'|'subjects'>('classes');
@@ -96,43 +97,59 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const canManage = role === 'super_admin' || role === 'student_manager';
-  const canManageNews = role === 'super_admin' || role === 'content_manager';
-  const canManageTests = role === 'super_admin' || role === 'test_manager';
-  const canManageGames = role === 'super_admin' || role === 'game_manager';
-  const activeContentTab = canManageNews ? contentSubSection : 'tests';
+  const isSuperAdmin=role==='super_admin';
+  const canManage = isSuperAdmin || permissions.includes('students') || permissions.includes('classes');
+  const canManageNews = isSuperAdmin || permissions.includes('news');
+  const canManageBooks = isSuperAdmin || permissions.includes('books');
+  const canManageTests = isSuperAdmin || permissions.includes('tests');
+  const canManageGames = isSuperAdmin || permissions.includes('games') || permissions.includes('zakovat');
+  const canManageModeration = isSuperAdmin || permissions.includes('moderation');
+  const canManageSupport = isSuperAdmin || permissions.includes('support');
+  const canManageAnalytics = isSuperAdmin || permissions.includes('analytics');
+  const activeContentTab = contentSubSection==='books'&&canManageBooks?'books':contentSubSection==='tests'&&canManageTests?'tests':contentSubSection==='news'&&canManageNews?'news':canManageBooks?'books':canManageTests?'tests':'news';
 
   const load = useCallback(async () => {
     setError('');
     setLoading(true);
     try {
-      const overview = await getAdminOverview();
-      setStats(overview);
-      const jobs: Promise<unknown>[] = [];
-      if (canManage) {
-        jobs.push(Promise.all([getAdminClasses(), getAdminStudents(query,studentClassFilter,studentOffset), getAdminRegistrationRequests(), getAdminSubjects()]).then(([c, page, requests, subjectRows]) => {
-          setClasses(c); setStudents(page.items); setStudentTotal(page.total); setRegistrationRequests(requests); setSubjects(subjectRows);
-        }));
+      if(section==='overview'||section==='analytics'){
+        if(canManageAnalytics)setStats(await getAdminOverview());
+      }else if(section==='students'&&canManage){
+        const [page,classesResult]=await Promise.all([getAdminStudents(query,studentClassFilter,studentOffset),getAdminClasses()]);
+        setStudents(page.items);setStudentTotal(page.total);setClasses(classesResult);
+      }else if(section==='registration'&&canManage){
+        setRegistrationRequests(await getAdminRegistrationRequests());
+      }else if(section==='classes'&&canManage){
+        const [classRows,subjectRows]=await Promise.all([getAdminClasses(),getAdminSubjects()]);
+        setClasses(classRows);setSubjects(subjectRows);
+      }else if(section==='content'){
+        if(activeContentTab==='books'&&canManageBooks)setBooks(await getAdminBooks());
+        if(activeContentTab==='tests'&&canManageTests){
+          const [testRows,classRows,subjectRows]=await Promise.all([getAdminTests(),getAdminTestClasses(),getAdminTestSubjects()]);
+          setTests(testRows);setTestClasses(classRows);setTestSubjects(subjectRows);
+          setTestClassId(current=>classRows.some(item=>item.id===current)?current:classRows[0]?.id??'');
+          setTestSubjectId(current=>subjectRows.some(item=>item.id===current)?current:subjectRows[0]?.id??'');
+        }
+        if(activeContentTab==='news'&&canManageNews)setNews(await getAdminNews());
+      }else if(section==='games'&&canManageGames){
+        setGames(await getAdminGames());
+      }else if(section==='admins'&&isSuperAdmin){
+        const [result,accounts]=await Promise.all([getAdminAccessRequests(),getAdminAccounts()]);
+        setAdminAccessRequests(result.requests);setAdminRoles(result.roles);setAdminAccounts(accounts);
+        setAdminPermissionsDraft(Object.fromEntries(accounts.map(account=>[account.id,account.permissions??[]])));
+        setAdminRoleChoice(current=>result.roles.some(item=>item.code===current)?current:result.roles[0]?.code??'helper_admin');
       }
-      if (canManageNews) jobs.push(Promise.all([getAdminNews(),getAdminBooks()]).then(([n,b])=>{setNews(n);setBooks(b);}));
-      if (canManageTests) jobs.push(Promise.all([getAdminTests(),getAdminTestClasses(),getAdminTestSubjects()]).then(([t,c,s])=>{setTests(t);setTestClasses(c);setTestSubjects(s);setTestClassId(current=>c.some(item=>item.id===current)?current:c[0]?.id??'');setTestSubjectId(current=>s.some(item=>item.id===current)?current:s[0]?.id??'');}));
-      if (canManageGames) jobs.push(getAdminGames().then(setGames));
-      if (role === 'super_admin') jobs.push(Promise.all([getAdminAccessRequests(),getAdminAccounts()]).then(([result,accounts]) => {
-        setAdminAccessRequests(result.requests); setAdminRoles(result.roles); setAdminAccounts(accounts);
-        setAdminRoleChoice(current => result.roles.some(item => item.code === current) ? current : result.roles[0]?.code ?? '');
-      }));
-      await Promise.all(jobs);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Ma’lumotlarni yuklashda xatolik yuz berdi.');
     } finally {
       setLoading(false);
     }
-  }, [canManage, canManageNews, canManageTests, canManageGames, query, studentClassFilter, studentOffset, role]);
+  }, [section,activeContentTab,canManage,canManageBooks,canManageNews,canManageTests,canManageGames,canManageAnalytics,isSuperAdmin,query,studentClassFilter,studentOffset]);
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => { if(section!=='media'||role!=='super_admin')return;let live=true;setMediaLoading(true);getAdminMedia().then(items=>{if(live)setMediaFiles(items);}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Media ro‘yxatini yuklash amalga oshmadi.');}).finally(()=>{if(live)setMediaLoading(false);});return()=>{live=false;};},[section,role]);
-  useEffect(() => { if(role!=='super_admin')return;let live=true;getAdminSettings().then(value=>{if(live){setPlatformSettings(value);setNewsDelayHours(value.newsDefaultVisibilityDelayHours);}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Tizim sozlamalarini yuklash amalga oshmadi.');});return()=>{live=false;};},[role]);
-  useEffect(()=>{if(section!=='overview')return;const timer=window.setInterval(()=>{getAdminOverview().then(setStats).catch(()=>{});},30000);return()=>window.clearInterval(timer);},[section]);
+  useEffect(() => { if(section!=='settings'||role!=='super_admin')return;let live=true;getAdminSettings().then(value=>{if(live){setPlatformSettings(value);setNewsDelayHours(value.newsDefaultVisibilityDelayHours);}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Tizim sozlamalarini yuklash amalga oshmadi.');});return()=>{live=false;};},[section,role]);
+  useEffect(()=>{if(section!=='overview'&&section!=='analytics')return;const timer=window.setInterval(()=>{getAdminOverview().then(setStats).catch(()=>{});},30000);return()=>window.clearInterval(timer);},[section]);
 
   async function revokeAdmin(account:AdminAccount){if(!window.confirm('Ushbu administratorning vakolatini bekor qilasizmi?'))return;setBusy(true);setError('');setNotice('');try{await revokeAdminAccount(account.id);await load();setNotice('Administrator vakolati bekor qilindi.');}catch(e){setError(e instanceof Error?e.message:'Administrator vakolatini bekor qilib bo‘lmadi.');}finally{setBusy(false);}}
 
@@ -300,14 +317,17 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
   ] as const;
   const weeklyMax=Math.max(1,...(stats?.weeklyActivity??[]).map(day=>day.count));
   const grouped = ['ASOSIY', 'TA’LIM', 'NAZORAT', 'TIZIM'];
-  const visibleSections:Section[]=role==='super_admin'
-    ?navigation.map(item=>item.id)
-    :role==='student_manager'?['overview','students','registration','classes','moderation','support','profile']
-    :role==='content_manager'?['overview','content','games','profile']
-    :role==='test_manager'?['overview','content','profile']
-    :role==='game_manager'?['overview','games','profile']
-    :role==='moderator'?['overview','moderation','support','profile']
-    :['profile'];
+  const visibleSections:Section[]=isSuperAdmin?navigation.map(item=>item.id):[
+    ...(canManageAnalytics?['overview','analytics'] as Section[]:[]),
+    ...(permissions.includes('students')?['students'] as Section[]:[]),
+    ...(permissions.includes('registration')?['registration'] as Section[]:[]),
+    ...(permissions.includes('classes')?['classes'] as Section[]:[]),
+    ...(canManageBooks||canManageTests||canManageNews?['content'] as Section[]:[]),
+    ...(canManageGames?['games'] as Section[]:[]),
+    ...(canManageModeration?['moderation'] as Section[]:[]),
+    ...(canManageSupport?['support'] as Section[]:[]),
+    'profile'
+  ];
   const current = navigation.find(n => n.id === section)!;
 
   return <div className="admin-workspace">
