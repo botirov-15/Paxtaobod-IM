@@ -302,8 +302,8 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
   const grouped = ['ASOSIY', 'TA’LIM', 'NAZORAT', 'TIZIM'];
   const visibleSections:Section[]=role==='super_admin'
     ?navigation.map(item=>item.id)
-    :role==='student_manager'?['overview','students','registration','classes','profile']
-    :role==='content_manager'?['overview','content','profile']
+    :role==='student_manager'?['overview','students','registration','classes','moderation','support','profile']
+    :role==='content_manager'?['overview','content','games','profile']
     :role==='test_manager'?['overview','content','profile']
     :role==='game_manager'?['overview','games','profile']
     :role==='moderator'?['overview','moderation','support','profile']
