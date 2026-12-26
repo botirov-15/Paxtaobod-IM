@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import AdminSupport from './AdminSupport';
+import AdminColleagueChat from './AdminColleagueChat';
 import AdminZakovat from './AdminZakovat';
 import AdminModeration from './AdminModeration';
 import type { FormEvent } from 'react';
@@ -15,7 +16,7 @@ import {
   toggleAdminClass, getAdminNews, createAdminNews, uploadAdminNewsMedia, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, updateAdminGameRewards, getAdminBooks, createAdminBook, publishAdminBook, getAdminTests, getAdminTestClasses, getAdminTestSubjects, createAdminTest, publishAdminTest, deleteAdminTest, deleteAdminNews, getAdminNotifications, markAdminNotificationsRead
 } from './lib/api';
 
-type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' | 'games' | 'moderation' | 'support' | 'analytics' | 'admins' | 'media' | 'settings' | 'profile';
+type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' | 'games' | 'moderation' | 'support' | 'analytics' | 'admins' | 'media' | 'settings' | 'staff-chat' | 'profile';
 
 const navigation: { id: Section; label: string; group: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Boshqaruv paneli', group: 'ASOSIY', icon: LayoutDashboard },
@@ -29,6 +30,7 @@ const navigation: { id: Section; label: string; group: string; icon: typeof Layo
   { id: 'admins', label: 'Administratorlar', group: 'TIZIM', icon: ShieldCheck },
   { id: 'media', label: 'Fayllar va media', group: 'TIZIM', icon: FileImage },
   { id: 'settings', label: 'Tizim sozlamalari', group: 'TIZIM', icon: Settings2 },
+  { id: 'staff-chat', label: 'Adminlar bilan chat', group: 'TIZIM', icon: Headset },
   { id: 'profile', label: 'Mening profilim', group: 'TIZIM', icon: UserRound },
 ];
 
@@ -49,7 +51,7 @@ const labels: Record<Section, string> = {
   overview: 'Boshqaruv paneli', students: 'O‘quvchilar', registration: 'Ro‘yxatdan o‘tish arizalari', classes: 'Sinflar va fanlar',
   content: 'Kontent boshqaruvi', games: 'O‘yinlar boshqaruvi',
   moderation: 'Moderatsiya', support: 'O‘quvchi murojaatlari', analytics: 'Statistika va tahlil', admins: 'Administratorlar',
-  media: 'Fayllar va media', settings: 'Tizim sozlamalari', profile: 'Administrator profili'
+  media: 'Fayllar va media', settings: 'Tizim sozlamalari', 'staff-chat': 'Adminlar bilan chat', profile: 'Administrator profili'
 };
 
 function EmptyState({ title, text }: { title: string; text: string }) {
@@ -57,7 +59,7 @@ function EmptyState({ title, text }: { title: string; text: string }) {
 }
 
 export default function AdminPanel({ role, permissions = [], currentUser, onLogout }: { role: string; permissions?: string[]; currentUser: AppUser|null; onLogout:()=>void }) {
-  const [section, setSection] = useState<Section>(() => role==='super_admin'?'overview':permissions.includes('analytics')?'overview':permissions.some(item=>['books','tests','news'].includes(item))?'content':permissions.some(item=>['games','zakovat'].includes(item))?'games':permissions.includes('students')?'students':permissions.includes('classes')?'classes':permissions.includes('support')?'support':permissions.includes('moderation')?'moderation':'profile');
+  const [section, setSection] = useState<Section>(() => role==='super_admin'?'overview':permissions.includes('analytics')?'overview':permissions.some(item=>['books','tests','news'].includes(item))?'content':permissions.some(item=>['games','zakovat'].includes(item))?'games':permissions.includes('students')?'students':permissions.includes('classes')?'classes':permissions.includes('support')?'support':permissions.includes('moderation')?'moderation':permissions.includes('notifications')?'staff-chat':'profile');
   const [contentSubSection, setContentSubSection] = useState<'books'|'tests'|'news'>('books');
   const [gameSubSection, setGameSubSection] = useState<'games'|'zakovat'>(()=>role==='super_admin'||permissions.includes('games')?'games':'zakovat');
   const [stats, setStats] = useState<AdminOverview | null>(null);
@@ -393,6 +395,7 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
     ...(canManageGames||canManageZakovat?['games'] as Section[]:[]),
     ...(canManageModeration?['moderation'] as Section[]:[]),
     ...(canManageSupport?['support'] as Section[]:[]),
+    ...(permissions.includes('notifications')?['staff-chat'] as Section[]:[]),
     'profile'
   ];
   const current = navigation.find(n => n.id === section)!;
@@ -429,7 +432,8 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
         {error && <div className="admin-alert error"><XCircle size={17}/>{error}</div>}
         {notice && <div className="admin-alert success"><CheckCircle2 size={17}/>{notice}</div>}
 
-        {section === 'profile' && <section className="admin-panel-card admin-own-profile">
+        {section === 'staff-chat' && <AdminColleagueChat currentUserId={currentUser?.id}/>}
+                {section === 'profile' && <section className="admin-panel-card admin-own-profile">
           <div className="admin-own-profile-hero"><span><UserRound size={30}/></span><div><small>SHAXSIY ADMINISTRATOR KABINETI</small><h2>{[currentUser?.firstName,currentUser?.lastName].filter(Boolean).join(' ')||'Administrator'}</h2><p>@{currentUser?.nickname||'telegram-admin'} · {role.replaceAll('_',' ')}</p></div><ShieldCheck size={24}/></div>
           <div className="admin-own-profile-grid">
             <article><small>Hisob turi</small><b>Administrator</b></article>
