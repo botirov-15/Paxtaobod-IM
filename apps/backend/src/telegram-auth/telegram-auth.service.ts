@@ -134,7 +134,7 @@ export class TelegramAuthService {
       .single();
     if(error||!data) throw new Error('Foydalanuvchi sessiyasini yaratish yoki yangilash amalga oshmadi.');
     const activity={telegram_id:tg.id,first_name:data.first_name??null,last_name:data.last_name??null,username:tg.username??null,last_seen_at:new Date().toISOString(),last_update_type:'mini_app'};
-    void this.supabase.client.from('telegram_bot_activity').upsert(activity,{onConflict:'telegram_id'}).then(({error:activityError})=>{if(activityError)console.error('Mini App activity tracking failed:',activityError.message);}).catch(activityError=>console.error('Mini App activity tracking failed:',activityError));
+    void this.supabase.client.from('telegram_bot_activity').upsert(activity,{onConflict:'telegram_id'}).then(({error:activityError})=>{if(activityError)console.error('Mini App activity tracking failed:',activityError.message);});
     const initialAdminId=process.env.INITIAL_SUPER_ADMIN_TELEGRAM_ID;
     if(initialAdminId && /^\d+$/.test(initialAdminId) && Number(initialAdminId)===tg.id) {
       const {data:superRole,error:roleError}=await this.supabase.client.from('admin_roles')
