@@ -5,7 +5,7 @@ import StudentSupport from './StudentSupport';
 import ChatMessageList from './ChatMessageList';
 import type {FormEvent} from 'react';
 import WebApp from '@twa-dev/sdk';
-import {Award,BookOpen,Check,ChevronRight,Gamepad2,MessageCircle,RefreshCw,Search,Send,ShieldCheck,Star,Trophy,UserPlus,Users,LogOut,ArrowLeft,Medal,Pin,WifiOff,ImagePlus,Mic,Square,Paperclip,Ban,X,Smile} from 'lucide-react';
+import {Award,BookOpen,Check,ChevronRight,Gamepad2,MessageCircle,RefreshCw,Search,Send,ShieldCheck,Settings,Star,Trophy,UserPlus,Users,LogOut,ArrowLeft,Medal,Pin,WifiOff,ImagePlus,Mic,Square,Paperclip,Ban,X,Smile} from 'lucide-react';
 import type {AppUser,StudentProfileSummary,SocialOverview,SocialPerson,ChatMessage,ZakovatOverview,ZakovatTeam,StudentPost,StudentGroupChat} from './lib/api';
 import {getStudentProfile,getSocialOverview,getStudentPosts,getStudentGroups,createStudentGroup,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,getSocialFollows,toggleSocialFollow,openSocialChat,getSocialChatMessages,sendSocialChatMessage,sendSocialChatMedia,getStudentZakovat,editSocialChatMessage,deleteSocialChatMessage,forwardSocialChatMessage,reportSocialChatMessage,blockSocialStudent} from './lib/api';
 
@@ -167,7 +167,7 @@ useEffect(()=>{
     <div><small>SHAXSIY KABINET</small><h1>{displayName}</h1><p>@{profile?.profile.nickname??user.nickname??'foydalanuvchi'} · {profile?.profile.className??'Sinf belgilanmagan'}</p></div>
     <span className="profile-stitch-verified"><ShieldCheck size={17}/></span>
    </div>
-   <div className="profile-head-actions"><button type="button" className="profile-edit-button" onClick={()=>setView('settings')}><ShieldCheck size={15}/> Profilni sozlash</button><button type="button" className="profile-logout" onClick={()=>WebApp.close()}><LogOut size={16}/> Ilovadan chiqish</button></div>
+   <div className="profile-head-actions"><button type="button" className="profile-edit-button" onClick={()=>setView('settings')} aria-label="Profil sozlamalari" title="Profil sozlamalari"><Settings size={19}/></button><button type="button" className="profile-logout" onClick={()=>WebApp.close()}><LogOut size={16}/> Ilovadan chiqish</button></div>
   </div>
   <div className="profile-stitch-tabs" role="tablist" aria-label="Profil bo‘limlari">
    {views.map(([id,label])=><button key={id} type="button" role="tab" aria-selected={view===id} className={view===id?'active':''} onClick={()=>{setView(id);setChatError('');}}>{label}{id==='chats'&&!!((social?.chats.reduce((sum,c)=>sum+c.unread,0)??0)+groupChats.reduce((sum,c)=>sum+c.unread,0))&&<i>{(social?.chats.reduce((sum,c)=>sum+c.unread,0)??0)+groupChats.reduce((sum,c)=>sum+c.unread,0)}</i>}</button>)}

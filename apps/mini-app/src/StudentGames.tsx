@@ -55,6 +55,8 @@ export default function StudentGames(){
   const row=8-Number(square[1]),col=square.charCodeAt(0)-97;
   const piece=challenge.board[row]?.[col]??'';
   if(!selectedFromSquare){
+   const expectedFrom=challenge.fromSquare?.toLowerCase();
+   if(expectedFrom&&square.toLowerCase()!==expectedFrom){setError('Avval oq donani '+expectedFrom.toUpperCase()+' katagidan tanlang.');return;}
    if(piece==='○'){setSelectedFromSquare(square);setSelectedSquare('');setError('Endi yurish katagini tanlang.');}
    else setError('Avval oq donani tanlang.');
    return;

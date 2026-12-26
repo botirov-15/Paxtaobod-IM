@@ -85,7 +85,7 @@ export async function createAdminBook(input:{title:string;author:string;descript
 export async function publishAdminBook(bookId:string,published:boolean){return post<{success:true;book:AdminBook}>('/api/admin/books/publish',{initData:WebApp.initData,bookId,published});}
 
 export interface StudentGame{id:string;code:string;title:string;description:string|null;iconPath:string|null;rewardStars:number;difficultyRewards:{easy:number;medium:number;hard:number};}
-export interface GameChallenge{type:'quiz'|'math'|'sudoku'|'word_search'|'board_puzzle'|'chess';instructions:string;startFen?:string;questions?:{id:string;question:string;options:string[]}[];puzzle?:number[][];grid?:string[][];words?:string[];board?:string[][];prompt?:string;}
+export interface GameChallenge{type:'quiz'|'math'|'sudoku'|'word_search'|'board_puzzle'|'chess';instructions:string;startFen?:string;fromSquare?:string|null;questions?:{id:string;question:string;options:string[]}[];puzzle?:number[][];grid?:string[][];words?:string[];board?:string[][];prompt?:string;}
 export type GameDifficulty='easy'|'medium'|'hard';
 export interface GameStart{sessionId:string;game:{id:string;code:string;title:string};difficulty:GameDifficulty;rewardStars:number;challenge:GameChallenge;}
 export interface GameResult{sessionId:string;score:number;correctCount:number;totalCount:number;rewardStars:number;alreadyCompleted:boolean;review?:{answers?:{questionId:string;selectedOptionIndex:number|null;correctOptionIndex:number;isCorrect:boolean;explanation:string}[];solution?:number[][];correctCells?:number;words?:string[];foundWords?:string[];correctSquare?:string;selectedSquare?:string;outcome?:'win'|'draw'|'loss';moves?:string[];};}
