@@ -3,16 +3,16 @@ import AdminSupport from './AdminSupport';
 import AdminZakovat from './AdminZakovat';
 import AdminModeration from './AdminModeration';
 import type { FormEvent } from 'react';
-import type { AdminOverview, AdminStudent, AdminClass, AdminRegistrationRequest, AdminAccessRequest, AdminRoleOption, AdminGame, AdminBook, AdminTest, AdminSubject, AdminMediaFile, AdminSettings, AdminAccount, SchoolNews, NewsMediaItem, AppUser, ManagedSubject } from './lib/api';
+import type { AdminOverview, AdminStudent, AdminClass, AdminRegistrationRequest, AdminAccessRequest, AdminRoleOption, AdminGame, AdminBook, AdminTest, AdminSubject, AdminMediaFile, AdminSettings, AdminAccount, SchoolNews, NewsMediaItem, AppUser, ManagedSubject, StudentNotification } from './lib/api';
 import {
   Activity, BookOpen, ChartNoAxesCombined, CheckCircle2, ChevronRight,
   ClipboardList, FileImage, Gamepad2, GraduationCap, LayoutDashboard, LoaderCircle,
   Plus, RefreshCw, Search, Settings2, ShieldCheck, Users, LogOut, UserRound, Award, Star,
-  XCircle, Headset, Trash2
+  XCircle, Headset, Trash2, Bell
 } from 'lucide-react';
 import {
   createAdminClass, getAdminClasses, getAdminSubjects, createAdminSubject, toggleAdminSubject, getAdminOverview, getAdminMedia, getAdminSettings, updateAdminSettings, getAdminAccounts, revokeAdminAccount, updateAdminPermissions, getAdminStudents, setAdminStudentAccess,
-  toggleAdminClass, getAdminNews, createAdminNews, uploadAdminNewsMedia, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, updateAdminGameRewards, getAdminBooks, createAdminBook, publishAdminBook, getAdminTests, getAdminTestClasses, getAdminTestSubjects, createAdminTest, publishAdminTest, deleteAdminTest, deleteAdminNews
+  toggleAdminClass, getAdminNews, createAdminNews, uploadAdminNewsMedia, publishAdminNews, getAdminRegistrationRequests, reviewAdminRegistration, getAdminAccessRequests, reviewAdminAccessRequest, getAdminGames, toggleAdminGame, updateAdminGameRewards, getAdminBooks, createAdminBook, publishAdminBook, getAdminTests, getAdminTestClasses, getAdminTestSubjects, createAdminTest, publishAdminTest, deleteAdminTest, deleteAdminNews, getAdminNotifications, markAdminNotificationsRead
 } from './lib/api';
 
 type Section = 'overview' | 'students' | 'registration' | 'classes' | 'content' | 'games' | 'moderation' | 'support' | 'analytics' | 'admins' | 'media' | 'settings' | 'profile';
@@ -109,6 +109,8 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [adminNotifications,setAdminNotifications]=useState<StudentNotification[]>([]);
+  const [notificationsOpen,setNotificationsOpen]=useState(false);
 
   const isSuperAdmin=role==='super_admin';
   const canManage = isSuperAdmin || permissions.includes('students');
@@ -166,6 +168,25 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
   useEffect(() => { if(section!=='media'||role!=='super_admin')return;let live=true;setMediaLoading(true);getAdminMedia().then(items=>{if(live)setMediaFiles(items);}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Media ro‘yxatini yuklash amalga oshmadi.');}).finally(()=>{if(live)setMediaLoading(false);});return()=>{live=false;};},[section,role]);
   useEffect(() => { if(section!=='settings'||role!=='super_admin')return;let live=true;getAdminSettings().then(value=>{if(live){setPlatformSettings(value);setNewsDelayHours(value.newsDefaultVisibilityDelayHours);}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Tizim sozlamalarini yuklash amalga oshmadi.');});return()=>{live=false;};},[section,role]);
   useEffect(()=>{if(section!=='overview'&&section!=='analytics')return;const timer=window.setInterval(()=>{getAdminOverview().then(setStats).catch(()=>{});},30000);return()=>window.clearInterval(timer);},[section]);
+  useEffect(()=>{
+    if(role!=='super_admin'&&!permissions.includes('notifications'))return;
+    let live=true;
+    const pull=async()=>{try{const rows=await getAdminNotifications();if(live)setAdminNotifications(rows);}catch{}};
+    void pull();
+    const timer=window.setInterval(()=>void pull(),15000);
+    return()=>{live=false;window.clearInterval(timer);};
+  },[role,permissions.join('|')]);
+
+  async function toggleAdminNotifications(){
+    const next=!notificationsOpen;
+    setNotificationsOpen(next);
+    if(next){
+      try{
+        await markAdminNotificationsRead();
+        setAdminNotifications(rows=>rows.map(item=>({...item,read_at:item.read_at??new Date().toISOString()})));
+      }catch{}
+    }
+  }
 
   async function revokeAdmin(account:AdminAccount){if(!window.confirm('Ushbu administratorning vakolatini bekor qilasizmi?'))return;setBusy(true);setError('');setNotice('');try{await revokeAdminAccount(account.id);await load();setNotice('Administrator vakolati bekor qilindi.');}catch(e){setError(e instanceof Error?e.message:'Administrator vakolatini bekor qilib bo‘lmadi.');}finally{setBusy(false);}}
 
@@ -401,7 +422,7 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
     <main className="admin-main">
       <header className="admin-topbar">
         <div><small>PAXTAOBOD / ADMIN</small><b>{labels[section]}</b></div>
-        <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span><button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button></div>
+        <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span>{(isSuperAdmin||permissions.includes('notifications'))&&<div className="admin-notification-wrap"><button className="admin-notification-trigger" type="button" onClick={()=>void toggleAdminNotifications()} aria-label="Bildirishnomalar"><Bell size={18}/>{adminNotifications.some(item=>!item.read_at)&&<span>{adminNotifications.filter(item=>!item.read_at).length}</span>}</button>{notificationsOpen&&<div className="admin-notification-panel"><div className="admin-notification-heading"><b>Bildirishnomalar</b><button type="button" onClick={()=>setNotificationsOpen(false)} aria-label="Yopish"><XCircle size={16}/></button></div>{adminNotifications.map(item=><article key={item.id} className={!item.read_at?'unread':''}><b>{item.title}</b><p>{item.body||'Yangi bildirishnoma'}</p><small>{new Date(item.created_at).toLocaleString('uz-UZ')}</small></article>)}{!adminNotifications.length&&<p className="admin-notification-empty">Hozircha bildirishnomalar yo‘q.</p>}</div>}</div>}<button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button></div>
       </header>
 
       <div className="admin-content">
