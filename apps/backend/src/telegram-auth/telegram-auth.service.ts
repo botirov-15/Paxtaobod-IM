@@ -108,16 +108,13 @@ export class TelegramAuthService {
   }
 
   private async getPrimaryRole(userId:string):Promise<string> {
-    const {data:accounts,error:accountsError}=await this.supabase.client.from('admin_accounts')
-      .select('role_id').eq('user_id',userId).eq('status','active');
-    if(accountsError) throw new Error('Administrator ruxsatlarini tekshirish amalga oshmadi.');
-    const roleIds=(accounts??[]).map(account=>account.role_id);
-    if(roleIds.length===0) return 'student';
-    const {data:roles,error:rolesError}=await this.supabase.client.from('admin_roles')
-      .select('code').in('id',roleIds).eq('is_active',true);
-    if(rolesError) throw new Error('Administrator rollarini tekshirish amalga oshmadi.');
+    const {data:accounts,error}=await this.supabase.client.from('admin_accounts')
+      .select('admin_roles!inner(code)')
+      .eq('user_id',userId).eq('status','active').eq('admin_roles.is_active',true);
+    if(error) throw new Error('Administrator ruxsatlarini tekshirish amalga oshmadi.');
+    const roleCodes=(accounts??[]).map((account:any)=>account.admin_roles?.code).filter(Boolean);
     const priority=['super_admin','student_manager','content_manager','test_manager','game_manager','moderator'];
-    return priority.find(code=>(roles??[]).some(role=>role.code===code))??'student';
+    return priority.find(code=>roleCodes.includes(code))??'student';
   }
 
   async authenticate(initData:string) {
