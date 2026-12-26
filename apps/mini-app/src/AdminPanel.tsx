@@ -300,6 +300,14 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
   ] as const;
   const weeklyMax=Math.max(1,...(stats?.weeklyActivity??[]).map(day=>day.count));
   const grouped = ['ASOSIY', 'TA’LIM', 'NAZORAT', 'TIZIM'];
+  const visibleSections:Section[]=role==='super_admin'
+    ?navigation.map(item=>item.id)
+    :role==='student_manager'?['overview','students','registration','classes','profile']
+    :role==='content_manager'?['overview','content','profile']
+    :role==='test_manager'?['overview','content','profile']
+    :role==='game_manager'?['overview','games','profile']
+    :role==='moderator'?['overview','moderation','support','profile']
+    :['profile'];
   const current = navigation.find(n => n.id === section)!;
 
   return <div className="admin-workspace">
@@ -312,7 +320,7 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
       <nav className="admin-side-nav" aria-label="Administrator navigatsiyasi">
         {grouped.map(group => <div className="admin-nav-group" key={group}>
           <small>{group}</small>
-          {navigation.filter(item => item.group === group).map(item => {
+          {navigation.filter(item => item.group === group && visibleSections.includes(item.id)).map(item => {
             const Icon = item.icon;
             return <button key={item.id} type="button" className={section === item.id ? 'active' : ''} onClick={() => { setSection(item.id); setNotice(''); setError(''); }}>
               <Icon size={17}/><span>{item.label}</span>{section === item.id && <ChevronRight size={15}/>}
@@ -326,7 +334,7 @@ export default function AdminPanel({ role, currentUser, onLogout }: { role: stri
     <main className="admin-main">
       <header className="admin-topbar">
         <div><small>PAXTAOBOD / ADMIN</small><b>{labels[section]}</b></div>
-        <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span><button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button><button className="admin-exit" type="button" onClick={onLogout}><LogOut size={14}/> Chiqish</button></div>
+        <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span><button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button></div>
       </header>
 
       <div className="admin-content">
