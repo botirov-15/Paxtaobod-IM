@@ -20,5 +20,8 @@
       "source": "/admin/:path*",
       "destination": "/"
     }
+  ],
+  "regions": [
+    "bom1"
   ]
 }
