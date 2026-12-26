@@ -1,6 +1,22 @@
 import {randomUUID} from 'node:crypto';
-import {BadRequestException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';import {SupabaseService} from '../supabase/supabase.service';import {TelegramAuthService} from '../telegram-auth/telegram-auth.service';@Injectable()export class AdminService{constructor(private readonly supabase:SupabaseService,private readonly auth:TelegramAuthService){}private async access(initData:string,allowed:string[]=['super_admin','student_manager','content_manager','test_manager','game_manager','moderator']){const user=initData.startsWith('adm.')?await this.auth.verifyAdminSession(initData):(await this.auth.authenticate(initData)).user;if(!allowed.includes(user.role))throw new ForbiddenException('Bu bo‘lim uchun administrator ruxsati kerak.');return user;}async media(initData:string){await this.access(initData,['super_admin']);const buckets=['book-pdfs','book-covers','school-books','news-images','news-media','zakovat-question-images','question-images','assignment-pdfs','certificates'];const collectBucket=async(bucket:string)=>{const files:any[]=[];const walk=async(prefix:string,depth:number):Promise<void>=>{const {data,error}=await this.supabase.client.storage.from(bucket).list(prefix,{limit:100,sortBy:{column:'created_at',order:'desc'}});if(error)throw new Error('Media fayllar ro‘yxatini yuklash amalga oshmadi: '+bucket);for(const file of data??[]){const path=prefix?prefix+'/'+file.name:file.name;if(file.id){files.push({bucket,name:path,created_at:file.created_at??null,updated_at:file.updated_at??null,size:Number(file.metadata?.size??0),mime_type:String(file.metadata?.mimetype??'')});}else if(depth<2&&file.name){await walk(path,depth+1);}}};await walk('',0);return files;};const results=await Promise.all(buckets.map(collectBucket));return results.flat().sort((a,b)=>String(b.created_at??'').localeCompare(String(a.created_at??'')));}async admins(initData:string){await this.access(initData,['super_admin']);const {data:accounts,error}=await this.supabase.client.from('admin_accounts').select('id,user_id,role_id,status,approved_at,created_at').order('created_at',{ascending:false});if(error)throw new Error('Administratorlar ro‘yxatini yuklash amalga oshmadi.');const userIds=[...new Set((accounts??[]).map((x:any)=>x.user_id))],roleIds=[...new Set((accounts??[]).map((x:any)=>x.role_id))];const [users,roles]=await Promise.all([userIds.length?this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,telegram_username').in('id',userIds):Promise.resolve({data:[],error:null}),roleIds.length?this.supabase.client.from('admin_roles').select('id,code,title').in('id',roleIds):Promise.resolve({data:[],error:null})]);if(users.error||roles.error)throw new Error('Administrator ma’lumotlarini yuklash amalga oshmadi.');const userMap=new Map((users.data??[]).map((x:any)=>[x.id,x])),roleMap=new Map((roles.data??[]).map((x:any)=>[x.id,x]));return(accounts??[]).map((account:any)=>{const user:any=userMap.get(account.user_id),role:any=roleMap.get(account.role_id);return{...account,first_name:user?.first_name??null,last_name:user?.last_name??null,nickname:user?.nickname??null,telegram_username:user?.telegram_username??null,role_code:role?.code??'unknown',role_title:role?.title??'Noma’lum rol'};});}async revokeAdminAccount(initData:string,accountId:string){const admin=await this.access(initData,['super_admin']);if(!accountId)throw new BadRequestException('Administrator hisobini tanlang.');const {data,error}=await this.supabase.client.rpc('admin_revoke_account',{p_account_id:accountId,p_reviewer_id:admin.id});if(error)throw new BadRequestException(error.message||'Administrator vakolatini bekor qilish amalga oshmadi.');return data;}async settings(initData:string){await this.access(initData,['super_admin']);const {data,error}=await this.supabase.client.from('platform_settings').select('key,value');if(error)throw new Error('Tizim sozlamalarini yuklash amalga oshmadi.');const values=new Map((data??[]).map((row:any)=>[row.key,row.value]));const delay=Number(values.get('news_default_visibility_delay_hours')??0);return{registrationEnabled:values.get('registration_enabled')!==false,zakovatEnabled:values.get('zakovat_enabled')!==false,newsDefaultVisibilityDelayHours:Number.isInteger(delay)?Math.max(0,Math.min(48,delay)):48};}async updateSettings(initData:string,input:{registrationEnabled?:boolean;zakovatEnabled?:boolean;newsDefaultVisibilityDelayHours?:number}){const admin=await this.access(initData,['super_admin']);if(typeof input.registrationEnabled!=='boolean'||typeof input.zakovatEnabled!=='boolean')throw new BadRequestException('Tizim holati sozlamalari noto‘g‘ri.');const delay=Number(input.newsDefaultVisibilityDelayHours);if(!Number.isInteger(delay)||delay<0||delay>48)throw new BadRequestException('Yangilik ochilish vaqti 0–48 soat oralig‘ida bo‘lishi kerak.');const rows=[{key:'registration_enabled',value:input.registrationEnabled,updated_by:admin.id,updated_at:new Date().toISOString()},{key:'zakovat_enabled',value:input.zakovatEnabled,updated_by:admin.id,updated_at:new Date().toISOString()},{key:'news_default_visibility_delay_hours',value:delay,updated_by:admin.id,updated_at:new Date().toISOString()}];const {error}=await this.supabase.client.from('platform_settings').upsert(rows,{onConflict:'key'});if(error)throw new Error('Tizim sozlamalarini saqlash amalga oshmadi.');return this.settings(initData);}async overview(initData:string){
-  await this.access(initData);
+import {BadRequestException,ForbiddenException,Injectable,NotFoundException} from '@nestjs/common';import {SupabaseService} from '../supabase/supabase.service';import {TelegramAuthService} from '../telegram-auth/telegram-auth.service';@Injectable()export class AdminService{constructor(private readonly supabase:SupabaseService,private readonly auth:TelegramAuthService){}private async access(initData:string,allowed:string[]=['super_admin']){const user=initData.startsWith('adm.')?await this.auth.verifyAdminSession(initData):(await this.auth.authenticate(initData)).user;if(user.role==='super_admin'&&allowed.includes('super_admin'))return user;if(user.role==='helper_admin'){const permissionMap:Record<string,string[]>={students:['students'],classes:['classes'],books:['books'],tests:['tests'],news:['news'],games:['games'],zakovat:['zakovat'],moderation:['moderation'],support:['support'],analytics:['analytics'],notifications:['notifications']};const required=allowed.filter(code=>code!=='super_admin').flatMap(code=>permissionMap[code]??[code]);const granted=Array.isArray((user as any).permissions)?(user as any).permissions:[];if(required.some(permission=>granted.includes(permission)))return user;}throw new ForbiddenException('Bu bo‘lim uchun administrator ruxsati kerak.');}async media(initData:string){await this.access(initData,['super_admin']);const buckets=['book-pdfs','book-covers','school-books','news-images','news-media','zakovat-question-images','question-images','assignment-pdfs','certificates'];const collectBucket=async(bucket:string)=>{const files:any[]=[];const walk=async(prefix:string,depth:number):Promise<void>=>{const {data,error}=await this.supabase.client.storage.from(bucket).list(prefix,{limit:100,sortBy:{column:'created_at',order:'desc'}});if(error)throw new Error('Media fayllar ro‘yxatini yuklash amalga oshmadi: '+bucket);for(const file of data??[]){const path=prefix?prefix+'/'+file.name:file.name;if(file.id){files.push({bucket,name:path,created_at:file.created_at??null,updated_at:file.updated_at??null,size:Number(file.metadata?.size??0),mime_type:String(file.metadata?.mimetype??'')});}else if(depth<2&&file.name){await walk(path,depth+1);}}};await walk('',0);return files;};const results=await Promise.all(buckets.map(collectBucket));return results.flat().sort((a,b)=>String(b.created_at??'').localeCompare(String(a.created_at??'')));}async admins(initData:string){await this.access(initData,['super_admin']);const {data:accounts,error}=await this.supabase.client.from('admin_accounts').select('id,user_id,role_id,status,approved_at,created_at,permissions').order('created_at',{ascending:false});if(error)throw new Error('Administratorlar ro‘yxatini yuklash amalga oshmadi.');const userIds=[...new Set((accounts??[]).map((x:any)=>x.user_id))],roleIds=[...new Set((accounts??[]).map((x:any)=>x.role_id))];const [users,roles]=await Promise.all([userIds.length?this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,telegram_username').in('id',userIds):Promise.resolve({data:[],error:null}),roleIds.length?this.supabase.client.from('admin_roles').select('id,code,title').in('id',roleIds):Promise.resolve({data:[],error:null})]);if(users.error||roles.error)throw new Error('Administrator ma’lumotlarini yuklash amalga oshmadi.');const userMap=new Map((users.data??[]).map((x:any)=>[x.id,x])),roleMap=new Map((roles.data??[]).map((x:any)=>[x.id,x]));return(accounts??[]).map((account:any)=>{const user:any=userMap.get(account.user_id),role:any=roleMap.get(account.role_id);return{...account,first_name:user?.first_name??null,last_name:user?.last_name??null,nickname:user?.nickname??null,telegram_username:user?.telegram_username??null,role_code:role?.code??'unknown',role_title:role?.title??'Noma’lum rol'};});}async revokeAdminAccount(initData:string,accountId:string){const admin=await this.access(initData,['super_admin']);if(!accountId)throw new BadRequestException('Administrator hisobini tanlang.');const {data,error}=await this.supabase.client.rpc('admin_revoke_account',{p_account_id:accountId,p_reviewer_id:admin.id});if(error)throw new BadRequestException(error.message||'Administrator vakolatini bekor qilish amalga oshmadi.');return data;}async updateAdminPermissions(initData:string,accountId:string,permissions:unknown){await this.access(initData,['super_admin']);if(!accountId||!Array.isArray(permissions))throw new BadRequestException('Administrator va ruxsatlar ro‘yxatini tanlang.');const allowed=['students','classes','books','tests','news','games','zakovat','moderation','support','analytics','notifications'];const clean=[...new Set(permissions.filter((value):value is string=>typeof value==='string'&&allowed.includes(value)))];const {data:account,error:readError}=await this.supabase.client.from('admin_accounts').select('id,admin_roles!inner(code)').eq('id',accountId).maybeSingle();if(readError||!account)throw new NotFoundException('Administrator topilmadi.');if((account as any).admin_roles?.code!=='helper_admin')throw new ForbiddenException('Ruxsatlar faqat yordamchi admin uchun o‘zgartiriladi.');const {data,error}=await this.supabase.client.from('admin_accounts').update({permissions:clean,updated_at:new Date().toISOString()}).eq('id',accountId).select('id,permissions').single();if(error||!data)throw new Error('Yordamchi admin ruxsatlari saqlanmadi.');return {success:true,account:data};}async settings(initData:string){await this.access(initData,['super_admin']);const {data,error}=await this.supabase.client.from('platform_settings').select('key,value');if(error)throw new Error('Tizim sozlamalarini yuklash amalga oshmadi.');const values=new Map((data??[]).map((row:any)=>[row.key,row.value]));const delay=Number(values.get('news_default_visibility_delay_hours')??0);return{registrationEnabled:values.get('registration_enabled')!==false,zakovatEnabled:values.get('zakovat_enabled')!==false,newsDefaultVisibilityDelayHours:Number.isInteger(delay)?Math.max(0,Math.min(48,delay)):48};}async updateSettings(initData:string,input:{registrationEnabled?:boolean;zakovatEnabled?:boolean;newsDefaultVisibilityDelayHours?:number}){const admin=await this.access(initData,['super_admin']);if(typeof input.registrationEnabled!=='boolean'||typeof input.zakovatEnabled!=='boolean')throw new BadRequestException('Tizim holati sozlamalari noto‘g‘ri.');const delay=Number(input.newsDefaultVisibilityDelayHours);if(!Number.isInteger(delay)||delay<0||delay>48)throw new BadRequestException('Yangilik ochilish vaqti 0–48 soat oralig‘ida bo‘lishi kerak.');const rows=[{key:'registration_enabled',value:input.registrationEnabled,updated_by:admin.id,updated_at:new Date().toISOString()},{key:'zakovat_enabled',value:input.zakovatEnabled,updated_by:admin.id,updated_at:new Date().toISOString()},{key:'news_default_visibility_delay_hours',value:delay,updated_by:admin.id,updated_at:new Date().toISOString()}];const {error}=await this.supabase.client.from('platform_settings').upsert(rows,{onConflict:'key'});if(error)throw new Error('Tizim sozlamalarini saqlash amalga oshmadi.');return this.settings(initData);}async adminNotifications(initData:string){
+  const admin=await this.access(initData,['super_admin','notifications']);
+  const {data,error}=await this.supabase.client.from('notifications')
+    .select('id,type,title,body,payload,created_at,read_at')
+    .eq('user_id',admin.id).order('created_at',{ascending:false}).limit(40);
+  if(error)throw new Error('Administrator bildirishnomalarini yuklash amalga oshmadi.');
+  return data??[];
+}
+async markAdminNotificationsRead(initData:string){
+  const admin=await this.access(initData,['super_admin','notifications']);
+  const {data,error}=await this.supabase.client.from('notifications')
+    .update({read_at:new Date().toISOString()})
+    .eq('user_id',admin.id).is('read_at',null).select('id');
+  if(error)throw new Error('Bildirishnomalarni o‘qilgan deb belgilash amalga oshmadi.');
+  return {success:true,markedCount:data?.length??0};
+}
+async overview(initData:string){
+  await this.access(initData,['super_admin','analytics']);
   const names=['app_users','classes','books','tests','assignments','zakovat_teams','news_posts'];
   const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
   if(adminError)throw new Error('Administrator hisoblarini ajratish amalga oshmadi.');
@@ -86,8 +102,8 @@ import {BadRequestException,ForbiddenException,Injectable,NotFoundException} fro
   const first500Achievers=(milestonesResult.data??[]).map((x:any)=>({userId:x.user_id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:x.class_name,starsAtMilestone:Number(x.stars_at_milestone),achievedAt:x.achieved_at}));
   return {...Object.fromEntries(counts),telegram_bot_users:botTotalResult.count??0,totalStudents:totalResult.count??0,
     onlineNow:onlineResult.count??0,todayActive:todayResult.count??0,onlineStudents,first500Achievers,weeklyActivity,topClasses,recentActivities};
-}async setStudentAccess(initData:string,userId:string,status:'blocked'|'profile_completed'){const admin=await this.access(initData,['super_admin','student_manager']);if(!userId||!['blocked','profile_completed'].includes(status))throw new BadRequestException('O‘quvchi holati noto‘g‘ri.');const {data,error}=await this.supabase.client.rpc('admin_set_student_access',{p_user_id:userId,p_admin_id:admin.id,p_status:status});if(error)throw new BadRequestException(error.message||'O‘quvchi kirish holatini yangilash amalga oshmadi.');return data;}async students(initData:string,input:{search?:string;classId?:string;offset?:number}){
-  await this.access(initData,['super_admin','student_manager']);
+}async setStudentAccess(initData:string,userId:string,status:'blocked'|'profile_completed'){const admin=await this.access(initData,['super_admin','students']);if(!userId||!['blocked','profile_completed'].includes(status))throw new BadRequestException('O‘quvchi holati noto‘g‘ri.');const {data,error}=await this.supabase.client.rpc('admin_set_student_access',{p_user_id:userId,p_admin_id:admin.id,p_status:status});if(error)throw new BadRequestException(error.message||'O‘quvchi kirish holatini yangilash amalga oshmadi.');return data;}async students(initData:string,input:{search?:string;classId?:string;offset?:number}){
+  await this.access(initData,['super_admin','students']);
   const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
   if(adminError) throw new Error('Administrator hisoblarini ajratish amalga oshmadi.');
   const adminIds=(adminAccounts??[]).map(account=>account.user_id).filter(Boolean);
@@ -112,15 +128,15 @@ import {BadRequestException,ForbiddenException,Injectable,NotFoundException} fro
       rank:Number(stat?.school_rank??0),completed_tests:Number(stat?.completed_tests??0),completed_games:Number(stat?.completed_games??0)};
   });
   return {items,total:count??0,offset,limit:100};
-}async classes(initData:string){await this.access(initData,['super_admin','student_manager']);const {data,error}=await this.supabase.client.from('classes').select('id,name,grade,section,is_active,sort_order').order('sort_order');if(error)throw new Error('Sinflarni yuklash amalga oshmadi.');return data??[];}async createClass(initData:string,name:string){await this.access(initData,['super_admin','student_manager']);const normalized=name.trim().toUpperCase();const match=normalized.match(/^(5|6|7|8|9|10|11)-([A-Z])$/);if(!match)throw new BadRequestException('Sinf nomi 5-A dan 11-A gacha bo‘lgan formatda bo‘lishi kerak.');const grade=Number(match[1]);const section=match[2];const {data,error}=await this.supabase.client.from('classes').insert({name:normalized,grade,section,is_active:true,sort_order:grade*10}).select('id,name,grade,section,is_active').single();if(error?.code==='23505')throw new BadRequestException('Bu sinf allaqachon mavjud.');if(error||!data)throw new Error('Sinf yaratilmadi.');return data;}async toggleClass(initData:string,classId:string,isActive:boolean){await this.access(initData,['super_admin','student_manager']);if(!classId)throw new BadRequestException('Sinf ID kiritilmagan.');const {data,error}=await this.supabase.client.from('classes').update({is_active:isActive}).eq('id',classId).select('id,name,is_active').single();if(error?.code==='PGRST116')throw new NotFoundException('Sinf topilmadi.');if(error||!data)throw new Error('Sinf holatini yangilash amalga oshmadi.');return data;}
+}async classes(initData:string){await this.access(initData,['super_admin','classes']);const {data,error}=await this.supabase.client.from('classes').select('id,name,grade,section,is_active,sort_order').order('sort_order');if(error)throw new Error('Sinflarni yuklash amalga oshmadi.');return data??[];}async createClass(initData:string,name:string){await this.access(initData,['super_admin','classes']);const normalized=name.trim().toUpperCase();const match=normalized.match(/^(5|6|7|8|9|10|11)-([A-Z])$/);if(!match)throw new BadRequestException('Sinf nomi 5-A dan 11-A gacha bo‘lgan formatda bo‘lishi kerak.');const grade=Number(match[1]);const section=match[2];const {data,error}=await this.supabase.client.from('classes').insert({name:normalized,grade,section,is_active:true,sort_order:grade*10}).select('id,name,grade,section,is_active').single();if(error?.code==='23505')throw new BadRequestException('Bu sinf allaqachon mavjud.');if(error||!data)throw new Error('Sinf yaratilmadi.');return data;}async toggleClass(initData:string,classId:string,isActive:boolean){await this.access(initData,['super_admin','classes']);if(!classId)throw new BadRequestException('Sinf ID kiritilmagan.');const {data,error}=await this.supabase.client.from('classes').update({is_active:isActive}).eq('id',classId).select('id,name,is_active').single();if(error?.code==='PGRST116')throw new NotFoundException('Sinf topilmadi.');if(error||!data)throw new Error('Sinf holatini yangilash amalga oshmadi.');return data;}
 async subjects(initData:string){
-  await this.access(initData,['super_admin','student_manager']);
+  await this.access(initData,['super_admin','classes']);
   const {data,error}=await this.supabase.client.from('subjects').select('id,name,description,is_active').order('name');
   if(error)throw new Error('Fanlar ro‘yxatini yuklash amalga oshmadi.');
   return data??[];
 }
 async createSubject(initData:string,name:string,description?:string){
-  await this.access(initData,['super_admin','student_manager']);
+  await this.access(initData,['super_admin','classes']);
   const normalized=name.trim().replace(/\s+/g,' ');
   if(normalized.length<2||normalized.length>60)throw new BadRequestException('Fan nomi 2–60 belgi oralig‘ida bo‘lishi kerak.');
   const {data:duplicate,error:duplicateError}=await this.supabase.client.from('subjects').select('id').ilike('name',normalized).limit(1).maybeSingle();
@@ -132,15 +148,15 @@ async createSubject(initData:string,name:string,description?:string){
   return data;
 }
 async toggleSubject(initData:string,subjectId:string,isActive:boolean){
-  await this.access(initData,['super_admin','student_manager']);
+  await this.access(initData,['super_admin','classes']);
   if(!subjectId||typeof isActive!=='boolean')throw new BadRequestException('Fan holati noto‘g‘ri.');
   const {data,error}=await this.supabase.client.from('subjects').update({is_active:isActive,updated_at:new Date().toISOString()}).eq('id',subjectId).select('id,name,is_active').maybeSingle();
   if(error)throw new Error('Fan holatini yangilash amalga oshmadi.');
   if(!data)throw new NotFoundException('Fan topilmadi.');
   return data;
 }
-async testClasses(initData:string){await this.access(initData,['super_admin','test_manager']);const {data,error}=await this.supabase.client.from('classes').select('id,name,grade,section,is_active,sort_order').eq('is_active',true).order('sort_order');if(error)throw new Error('Test sinflarini yuklash amalga oshmadi.');return data??[];}async testSubjects(initData:string){await this.access(initData,['super_admin','test_manager']);const {data,error}=await this.supabase.client.from('subjects').select('id,name').eq('is_active',true).order('name');if(error)throw new Error('Test fanlarini yuklash amalga oshmadi.');return data??[];}async tests(initData:string){await this.access(initData,['super_admin','test_manager']);const {data,error}=await this.supabase.client.from('tests').select('id,title,description,class_id,subject_id,status,duration_seconds,reward_stars,available_from,available_until,created_at').order('created_at',{ascending:false}).limit(100);if(error)throw new Error('Testlar ro‘yxatini yuklash amalga oshmadi.');const ids=(data??[]).map(x=>x.id);const counts=ids.length?await this.supabase.client.from('test_questions').select('test_id').in('test_id',ids):{data:[],error:null};if(counts.error)throw new Error('Test savollari sonini yuklash amalga oshmadi.');const map=new Map<string,number>();for(const q of counts.data??[])map.set(q.test_id,(map.get(q.test_id)??0)+1);return(data??[]).map(x=>({...x,question_count:map.get(x.id)??0}));}
-async createTest(initData:string,input:{title?:string;description?:string;classId?:string;subjectId?:string;durationSeconds?:number;rewardStars?:number;questions?:{questionText:string;options:string[];correctOptionIndex:number;explanation?:string}[]}){const admin=await this.access(initData,['super_admin','test_manager']);const title=String(input.title??'').trim();const classId=String(input.classId??'');const subjectId=String(input.subjectId??'');if(!classId)throw new BadRequestException('Test uchun sinfni tanlash majburiy.');if(!subjectId)throw new BadRequestException('Test uchun fanni tanlash majburiy.');const [classResult,subjectResult]=await Promise.all([this.supabase.client.from('classes').select('id').eq('id',classId).eq('is_active',true).maybeSingle(),this.supabase.client.from('subjects').select('id').eq('id',subjectId).eq('is_active',true).maybeSingle()]);if(classResult.error||!classResult.data)throw new BadRequestException('Tanlangan sinf faol emas yoki topilmadi.');if(subjectResult.error||!subjectResult.data)throw new BadRequestException('Tanlangan fan faol emas yoki topilmadi.');const questions=Array.isArray(input.questions)?input.questions:[];const duration=Number(input.durationSeconds??0);const stars=Number(input.rewardStars??0);if(title.length<3||title.length>180)throw new BadRequestException('Test nomi 3–180 belgi bo‘lishi kerak.');if(!questions.length||questions.length>100)throw new BadRequestException('Testda 1–100 ta savol bo‘lishi kerak.');if(!Number.isInteger(duration)||duration<0||duration>14400||!Number.isInteger(stars)||stars<0||stars>100)throw new BadRequestException('Vaqt yoki yulduz miqdori noto‘g‘ri.');for(const q of questions){const text=String(q.questionText??'').trim();const options=Array.isArray(q.options)?q.options.map(x=>String(x).trim()):[];if(text.length<5||text.length>2000||options.length<2||options.length>6||options.some(x=>!x||x.length>300)||!Number.isInteger(q.correctOptionIndex)||q.correctOptionIndex<0||q.correctOptionIndex>=options.length)throw new BadRequestException('Savol matni, variantlari yoki to‘g‘ri javobi noto‘g‘ri.');}const {data,error}=await this.supabase.client.rpc('admin_create_test',{
+async testClasses(initData:string){await this.access(initData,['super_admin','tests']);const {data,error}=await this.supabase.client.from('classes').select('id,name,grade,section,is_active,sort_order').eq('is_active',true).order('sort_order');if(error)throw new Error('Test sinflarini yuklash amalga oshmadi.');return data??[];}async testSubjects(initData:string){await this.access(initData,['super_admin','tests']);const {data,error}=await this.supabase.client.from('subjects').select('id,name').eq('is_active',true).order('name');if(error)throw new Error('Test fanlarini yuklash amalga oshmadi.');return data??[];}async tests(initData:string){await this.access(initData,['super_admin','tests']);const {data,error}=await this.supabase.client.from('tests').select('id,title,description,class_id,subject_id,status,duration_seconds,reward_stars,available_from,available_until,created_at').order('created_at',{ascending:false}).limit(100);if(error)throw new Error('Testlar ro‘yxatini yuklash amalga oshmadi.');const ids=(data??[]).map(x=>x.id);const counts=ids.length?await this.supabase.client.from('test_questions').select('test_id').in('test_id',ids):{data:[],error:null};if(counts.error)throw new Error('Test savollari sonini yuklash amalga oshmadi.');const map=new Map<string,number>();for(const q of counts.data??[])map.set(q.test_id,(map.get(q.test_id)??0)+1);return(data??[]).map(x=>({...x,question_count:map.get(x.id)??0}));}async deleteTest(initData:string,testId:string){await this.access(initData,['super_admin','tests']);if(!testId)throw new BadRequestException('Test tanlanmagan.');const {data,error}=await this.supabase.client.from('tests').update({status:'archived',updated_at:new Date().toISOString()}).eq('id',testId).select('id,title,status').maybeSingle();if(error||!data)throw new NotFoundException('Test topilmadi yoki arxivlanmadi.');return data;}
+async createTest(initData:string,input:{title?:string;description?:string;classId?:string;subjectId?:string;durationSeconds?:number;rewardStars?:number;questions?:{questionText:string;options:string[];correctOptionIndex:number;explanation?:string}[]}){const admin=await this.access(initData,['super_admin','tests']);const title=String(input.title??'').trim();const classId=String(input.classId??'');const subjectId=String(input.subjectId??'');if(!classId)throw new BadRequestException('Test uchun sinfni tanlash majburiy.');if(!subjectId)throw new BadRequestException('Test uchun fanni tanlash majburiy.');const [classResult,subjectResult]=await Promise.all([this.supabase.client.from('classes').select('id').eq('id',classId).eq('is_active',true).maybeSingle(),this.supabase.client.from('subjects').select('id').eq('id',subjectId).eq('is_active',true).maybeSingle()]);if(classResult.error||!classResult.data)throw new BadRequestException('Tanlangan sinf faol emas yoki topilmadi.');if(subjectResult.error||!subjectResult.data)throw new BadRequestException('Tanlangan fan faol emas yoki topilmadi.');const questions=Array.isArray(input.questions)?input.questions:[];const duration=Number(input.durationSeconds??0);const stars=Number(input.rewardStars??0);if(title.length<3||title.length>180)throw new BadRequestException('Test nomi 3–180 belgi bo‘lishi kerak.');if(!questions.length||questions.length>100)throw new BadRequestException('Testda 1–100 ta savol bo‘lishi kerak.');if(!Number.isInteger(duration)||duration<0||duration>14400||!Number.isInteger(stars)||stars<0||stars>100)throw new BadRequestException('Vaqt yoki yulduz miqdori noto‘g‘ri.');for(const q of questions){const text=String(q.questionText??'').trim();const options=Array.isArray(q.options)?q.options.map(x=>String(x).trim()):[];if(text.length<5||text.length>2000||options.length<2||options.length>6||options.some(x=>!x||x.length>300)||!Number.isInteger(q.correctOptionIndex)||q.correctOptionIndex<0||q.correctOptionIndex>=options.length)throw new BadRequestException('Savol matni, variantlari yoki to‘g‘ri javobi noto‘g‘ri.');}const {data,error}=await this.supabase.client.rpc('admin_create_test',{
   p_admin_id:admin.id,
   p_title:title,
   p_description:String(input.description??'').trim()||null,
@@ -153,10 +169,10 @@ async createTest(initData:string,input:{title?:string;description?:string;classI
 if(error||!data) throw new Error('Test va savollarini atomik saqlash amalga oshmadi: '+(error?.message??'Server javobi bo‘sh.'));
 return data;
 }
-async publishTest(initData:string,testId:string,published:boolean){await this.access(initData,['super_admin','test_manager']);if(!testId)throw new BadRequestException('Test tanlanmagan.');const {data:target,error:targetError}=await this.supabase.client.from('tests').select('id,class_id,subject_id').eq('id',testId).maybeSingle();if(targetError||!target)throw new NotFoundException('Test topilmadi.');if(published){if(!target.class_id)throw new BadRequestException('Testni e’lon qilishdan oldin unga aniq sinf biriktiring.');const {data:targetClass,error:classError}=await this.supabase.client.from('classes').select('id').eq('id',target.class_id).eq('is_active',true).maybeSingle();if(classError||!targetClass)throw new BadRequestException('Test biriktirilgan sinf faol emas.');if(target.subject_id){const {data:targetSubject,error:subjectError}=await this.supabase.client.from('subjects').select('id').eq('id',target.subject_id).eq('is_active',true).maybeSingle();if(subjectError||!targetSubject)throw new BadRequestException('Test biriktirilgan fan faol emas.');}const {count,error:countError}=await this.supabase.client.from('test_questions').select('id',{count:'exact',head:true}).eq('test_id',testId);if(countError||!count)throw new BadRequestException('E’lon qilishdan oldin testga kamida bitta savol qo‘shing.');}const {data,error}=await this.supabase.client.from('tests').update({status:published?'published':'draft',updated_at:new Date().toISOString()}).eq('id',testId).select('id,title,status').maybeSingle();if(error||!data)throw new NotFoundException('Test topilmadi yoki holatini o‘zgartirib bo‘lmadi.');return data;}
-async news(initData:string){await this.access(initData,['super_admin','content_manager']);const {data,error}=await this.supabase.client.from('news_posts').select('id,title,body,media_items,image_paths,status,published_at,visible_at,visibility_delay_hours,created_at').order('created_at',{ascending:false}).limit(50);if(error)throw new Error('Yangiliklarni yuklash amalga oshmadi.');return data??[];}
+async publishTest(initData:string,testId:string,published:boolean){await this.access(initData,['super_admin','tests']);if(!testId)throw new BadRequestException('Test tanlanmagan.');const {data:target,error:targetError}=await this.supabase.client.from('tests').select('id,class_id,subject_id,status').eq('id',testId).maybeSingle();if(targetError||!target)throw new NotFoundException('Test topilmadi.');if(target.status==='archived')throw new BadRequestException('Arxivlangan testni qayta e’lon qilib bo‘lmaydi.');if(published){if(!target.class_id)throw new BadRequestException('Testni e’lon qilishdan oldin unga aniq sinf biriktiring.');const {data:targetClass,error:classError}=await this.supabase.client.from('classes').select('id').eq('id',target.class_id).eq('is_active',true).maybeSingle();if(classError||!targetClass)throw new BadRequestException('Test biriktirilgan sinf faol emas.');if(target.subject_id){const {data:targetSubject,error:subjectError}=await this.supabase.client.from('subjects').select('id').eq('id',target.subject_id).eq('is_active',true).maybeSingle();if(subjectError||!targetSubject)throw new BadRequestException('Test biriktirilgan fan faol emas.');}const {count,error:countError}=await this.supabase.client.from('test_questions').select('id',{count:'exact',head:true}).eq('test_id',testId);if(countError||!count)throw new BadRequestException('E’lon qilishdan oldin testga kamida bitta savol qo‘shing.');}const {data,error}=await this.supabase.client.from('tests').update({status:published?'published':'draft',updated_at:new Date().toISOString()}).eq('id',testId).select('id,title,status').maybeSingle();if(error||!data)throw new NotFoundException('Test topilmadi yoki holatini o‘zgartirib bo‘lmadi.');return data;}
+async news(initData:string){await this.access(initData,['super_admin','news']);const {data,error}=await this.supabase.client.from('news_posts').select('id,title,body,media_items,image_paths,status,published_at,visible_at,visibility_delay_hours,created_at').order('created_at',{ascending:false}).limit(50);if(error)throw new Error('Yangiliklarni yuklash amalga oshmadi.');const ids=(data??[]).map(item=>item.id);const [likesResult]=await Promise.all([ids.length?this.supabase.client.from('news_likes').select('post_id').in('post_id',ids):Promise.resolve({data:[],error:null})]);if(likesResult.error)throw new Error('Yangiliklar tahlilini yuklash amalga oshmadi.');const counts=new Map<string,number>();for(const like of likesResult.data??[])counts.set(like.post_id,(counts.get(like.post_id)??0)+1);return(data??[]).map(item=>({...item,likesCount:counts.get(item.id)??0}));}
 async uploadNewsMedia(initData:string,input:{fileBase64?:string;fileName?:string;mimeType?:string}){
-  const user=await this.access(initData,['super_admin','content_manager']);
+  const user=await this.access(initData,['super_admin','news']);
   const mime=String(input.mimeType??'').toLowerCase();
   const allowed:Record<string,{kind:'image'|'video'|'audio';ext:string}>={'image/jpeg':{kind:'image',ext:'jpg'},'image/png':{kind:'image',ext:'png'},'image/webp':{kind:'image',ext:'webp'},'video/mp4':{kind:'video',ext:'mp4'},'video/webm':{kind:'video',ext:'webm'},'audio/mpeg':{kind:'audio',ext:'mp3'},'audio/mp3':{kind:'audio',ext:'mp3'},'audio/mp4':{kind:'audio',ext:'m4a'},'audio/ogg':{kind:'audio',ext:'ogg'},'audio/wav':{kind:'audio',ext:'wav'}};
   const format=allowed[mime];
@@ -172,7 +188,7 @@ async uploadNewsMedia(initData:string,input:{fileBase64?:string;fileName?:string
   return {path,url,kind:format.kind,mime_type:mime,file_name:safeName};
 }
 async createNews(initData:string,input:{title?:string;body?:string;mediaItems?:{path:string;url:string;kind:string;mime_type:string;file_name:string}[];visibilityDelayHours?:number}){
-  const user=await this.access(initData,['super_admin','content_manager']);
+  const user=await this.access(initData,['super_admin','news']);
   const title=input.title?.trim();const body=input.body?.trim();
   if(!title||title.length>120||!body||body.length<10||body.length>5000)throw new BadRequestException('Sarlavha 1–120 belgi, matn esa 10–5000 belgi bo‘lishi kerak.');
   const mediaItems=Array.isArray(input.mediaItems)?input.mediaItems:[];const delay=Number(input.visibilityDelayHours??0);if(!Number.isInteger(delay)||delay<0||delay>48)throw new BadRequestException('Yangilikni ochish muddati 0–48 soat oralig‘ida bo‘lishi kerak.');
@@ -181,11 +197,13 @@ async createNews(initData:string,input:{title?:string;body?:string;mediaItems?:{
   if(error||!data)throw new Error('Yangilik qoralama sifatida saqlanmadi.');
   return data;
 }
+async deleteNews(initData:string,id:string){await this.access(initData,['super_admin','news']);if(!id)throw new BadRequestException('Yangilik ID kiritilmagan.');const {data,error}=await this.supabase.client.from('news_posts').update({status:'archived',updated_at:new Date().toISOString()}).eq('id',id).select('id,title,status').maybeSingle();if(error||!data)throw new NotFoundException('Yangilik topilmadi yoki arxivlanmadi.');return data;}
 async publishNews(initData:string,id:string,published:boolean){
-  await this.access(initData,['super_admin','content_manager']);
+  await this.access(initData,['super_admin','news']);
   if(!id)throw new BadRequestException('Yangilik ID kiritilmagan.');
-  const {data:existing,error:readError}=await this.supabase.client.from('news_posts').select('id,visibility_delay_hours').eq('id',id).maybeSingle();
+  const {data:existing,error:readError}=await this.supabase.client.from('news_posts').select('id,visibility_delay_hours,status').eq('id',id).maybeSingle();
   if(readError||!existing)throw new NotFoundException('Yangilik topilmadi.');
+  if(existing.status==='archived')throw new BadRequestException('Arxivlangan yangilikni qayta e’lon qilib bo‘lmaydi.');
   const publishedAt=published?new Date():null;
   const delay=Math.max(0,Math.min(48,Number(existing.visibility_delay_hours??0)));
   const visibleAt=publishedAt?new Date(publishedAt.getTime()+delay*3600000):null;
@@ -212,7 +230,7 @@ async publishNews(initData:string,id:string,published:boolean){
 }
 
 async moderationReports(initData:string){
-  await this.access(initData,['super_admin','student_manager','moderator']);
+  await this.access(initData,['super_admin','moderation']);
   const {data,error}=await this.supabase.client.from('reports').select('id,reporter_id,reported_user_id,message_id,post_id,reason,details,status,resolution,created_at').order('created_at',{ascending:false}).limit(150);
   if(error)throw new Error('Shikoyatlar ro‘yxatini yuklash amalga oshmadi.');
   if(!data?.length)return [];
@@ -231,7 +249,7 @@ async moderationReports(initData:string){
   }));
 }
 async reviewModerationReport(initData:string,reportId:string,decision:'resolved'|'rejected',resolution=''){
-  const admin=await this.access(initData,['super_admin','student_manager','moderator']);
+  const admin=await this.access(initData,['super_admin','moderation']);
   if(!reportId||!['resolved','rejected'].includes(decision))throw new BadRequestException('Shikoyat qarori noto‘g‘ri.');
   const {data:report,error:reportError}=await this.supabase.client.from('reports').select('id,post_id,message_id').eq('id',reportId).eq('status','pending').maybeSingle();
   if(reportError||!report)throw new NotFoundException('Ko‘rib chiqilayotgan shikoyat topilmadi.');
@@ -242,7 +260,7 @@ async reviewModerationReport(initData:string,reportId:string,decision:'resolved'
   return data;
 }
 async supportConversations(initData:string){
-  const admin=await this.access(initData,['super_admin','student_manager','moderator']);
+  const admin=await this.access(initData,['super_admin','support']);
   const {data:conversations,error}=await this.supabase.client.from('admin_support_conversations').select('id,student_id,room_id,status,subject,created_at,updated_at,closed_at').order('updated_at',{ascending:false}).limit(100);
   if(error)throw new Error('Murojaatlar ro‘yxatini yuklash amalga oshmadi.');
   if(!conversations?.length)return [];
@@ -269,7 +287,7 @@ async supportConversations(initData:string){
   });
 }
 async supportMessages(initData:string,conversationId:string){
-  const admin=await this.access(initData,['super_admin','student_manager','moderator']);
+  const admin=await this.access(initData,['super_admin','support']);
   const {data:conv,error}=await this.supabase.client.from('admin_support_conversations').select('id,room_id,student_id,status,subject').eq('id',conversationId).maybeSingle();
   if(error||!conv)throw new NotFoundException('Murojaat topilmadi.');
   const membership=await this.supabase.client.from('chat_members').upsert({room_id:conv.room_id,user_id:admin.id},{onConflict:'room_id,user_id',ignoreDuplicates:true});
@@ -284,26 +302,26 @@ async supportMessages(initData:string,conversationId:string){
   return {conversation:conv,student:student.data,messages:data};
 }
 async sendSupportReply(initData:string,conversationId:string,body:string){
-  const admin=await this.access(initData,['super_admin','student_manager','moderator']),message=String(body??'').trim();
-  if(!conversationId||!message||message.length>3000)throw new BadRequestException('Javob 1–3000 belgi oralig‘ida bo‘lishi kerak.');
+  const admin=await this.access(initData,['super_admin','support']);
+  if(!conversationId||!body?.trim()||body.length>3000)throw new BadRequestException('Javob 1–3000 belgi oralig‘ida bo‘lishi kerak.');
   const {data:conv,error}=await this.supabase.client.from('admin_support_conversations').select('id,room_id,student_id,status').eq('id',conversationId).maybeSingle();
   if(error||!conv)throw new NotFoundException('Murojaat topilmadi.');
   if(conv.status!=='open')throw new BadRequestException('Yopilgan murojaatga javob yuborib bo‘lmaydi.');
-  const inserted=await this.supabase.client.from('chat_messages').insert({room_id:conv.room_id,sender_id:admin.id,message_type:'text',body:message}).select('id,created_at').single();
+  const inserted=await this.supabase.client.from('chat_messages').insert({room_id:conv.room_id,sender_id:admin.id,message_type:'text',body:body.trim()}).select('id,created_at').single();
   if(inserted.error||!inserted.data)throw new Error('Administrator javobi yuborilmadi.');
   await this.supabase.client.from('admin_support_conversations').update({updated_at:new Date().toISOString()}).eq('id',conversationId);
   await this.supabase.client.from('notifications').insert({user_id:conv.student_id,type:'admin_support_reply',title:'Administrator javob berdi',body:'Murojaatingizga yangi javob keldi.',payload:{conversationId}});
   return {success:true,id:inserted.data.id,created_at:inserted.data.created_at};
 }
 async setSupportStatus(initData:string,conversationId:string,status:'open'|'closed'){
-  await this.access(initData,['super_admin','student_manager','moderator']);
+  await this.access(initData,['super_admin','support']);
   if(!conversationId||!['open','closed'].includes(status))throw new BadRequestException('Murojaat holati noto‘g‘ri.');
   const {data,error}=await this.supabase.client.from('admin_support_conversations').update({status,closed_at:status==='closed'?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq('id',conversationId).select('id,status').maybeSingle();
   if(error||!data)throw new NotFoundException('Murojaat topilmadi.');
   return data;
 }
 async registrationRequests(initData:string){
-  await this.access(initData,['super_admin','student_manager']);
+  await this.access(initData,['super_admin','students']);
   const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
   if(adminError) throw new Error('Administrator hisoblarini tekshirish amalga oshmadi.');
   const adminIds=(adminAccounts??[]).map(account=>account.user_id).filter(Boolean);
@@ -319,7 +337,7 @@ async registrationRequests(initData:string){
   return (data??[]).map(item=>({...item,class_name:item.class_id?classMap.get(item.class_id)??null:null}));
 }
 async reviewRegistration(initData:string,userId:string,decision:string,reason?:string){
-  const reviewer=await this.access(initData,['super_admin','student_manager']);
+  const reviewer=await this.access(initData,['super_admin','students']);
   if(!userId) throw new BadRequestException('Ariza foydalanuvchisi ko‘rsatilmagan.');
   if(decision!=='approve'&&decision!=='reject') throw new BadRequestException('Ariza bo‘yicha qaror noto‘g‘ri.');
   if(decision==='reject'&&(!reason?.trim()||reason.trim().length>500))
@@ -335,7 +353,7 @@ async reviewRegistration(initData:string,userId:string,decision:string,reason?:s
 }
 
 async books(initData:string){
-  await this.access(initData,['super_admin','content_manager']);
+  await this.access(initData,['super_admin','books']);
   const {data,error}=await this.supabase.client.from('books')
     .select('id,title,author,description,cover_path,subject_id,reading_reward_stars,status,created_at')
     .order('created_at',{ascending:false}).limit(100);
@@ -343,7 +361,7 @@ async books(initData:string){
   return data??[];
 }
 async createBook(initData:string,input:{title?:string;author?:string;description?:string;pdfBase64?:string;fileName?:string;readingRewardStars?:number}){
-  const user=await this.access(initData,['super_admin','content_manager']);
+  const user=await this.access(initData,['super_admin','books']);
   const title=input.title?.trim();
   const author=input.author?.trim()||null;
   const description=input.description?.trim()||null;const reward=Number(input.readingRewardStars??5);if(!Number.isInteger(reward)||reward<0||reward>100)throw new BadRequestException('Kitob mukofoti 0–100 yulduz oralig‘ida bo‘lishi kerak.');
@@ -368,7 +386,7 @@ async createBook(initData:string,input:{title?:string;author?:string;description
   return {success:true,book:data};
 }
 async publishBook(initData:string,bookId:string,published:boolean){
-  await this.access(initData,['super_admin','content_manager']);
+  await this.access(initData,['super_admin','books']);
   if(!bookId) throw new BadRequestException('Kitob tanlanmagan.');
   const {data,error}=await this.supabase.client.from('books')
     .update({status:published?'published':'archived',published_at:published?new Date().toISOString():null,updated_at:new Date().toISOString()})
@@ -378,7 +396,7 @@ async publishBook(initData:string,bookId:string,published:boolean){
   return {success:true,book:data};
 }
 async games(initData:string){
-  await this.access(initData,['super_admin','game_manager']);
+  await this.access(initData,['super_admin','games']);
   const {data,error}=await this.supabase.client.from('games')
     .select('id,code,title,description,icon_path,config,reward_config,is_enabled,updated_at')
     .order('title',{ascending:true});
@@ -386,7 +404,7 @@ async games(initData:string){
   return data??[];
 }
 async toggleGame(initData:string,gameId:string,isEnabled:boolean){
-  await this.access(initData,['super_admin','game_manager']);
+  await this.access(initData,['super_admin','games']);
   if(!gameId) throw new BadRequestException('O‘yin tanlanmagan.');
   const {data,error}=await this.supabase.client.from('games')
     .update({is_enabled:isEnabled,updated_at:new Date().toISOString()})
@@ -396,7 +414,7 @@ async toggleGame(initData:string,gameId:string,isEnabled:boolean){
   return {success:true,game:data};
 }
 async updateGameRewards(initData:string,gameId:string,baseStars?:number,minimumScore?:number){
-  await this.access(initData,['super_admin','game_manager']);
+  await this.access(initData,['super_admin','games']);
   if(!gameId) throw new BadRequestException('O‘yin tanlanmagan.');
   if(!Number.isInteger(baseStars)||baseStars!<0||baseStars!>20) throw new BadRequestException('Yulduzlar soni 0 dan 20 gacha butun son bo‘lishi kerak.');
   if(!Number.isInteger(minimumScore)||minimumScore!<0||minimumScore!>100) throw new BadRequestException('Minimal natija 0 dan 100 gacha bo‘lishi kerak.');
@@ -428,8 +446,10 @@ async reviewAdminAccessRequest(initData:string,requestId:string,decision:string,
   const reviewer=await this.access(initData,['super_admin']);
   if(!requestId) throw new BadRequestException('Administrator so‘rovi ID kiritilmagan.');
   if(decision!=='approve'&&decision!=='reject') throw new BadRequestException('So‘rov bo‘yicha qaror noto‘g‘ri.');
-  const allowedRoles=['student_manager','content_manager','test_manager','game_manager','moderator'];
+  const allowedRoles=['helper_admin'];
   if(decision==='approve'&&(!roleCode||!allowedRoles.includes(roleCode))) throw new BadRequestException('Beriladigan administrator roli noto‘g‘ri.');
+  const requestInfo=await this.supabase.client.from('admin_access_requests').select('user_id').eq('id',requestId).maybeSingle();
+  if(requestInfo.error||!requestInfo.data)throw new NotFoundException('Administrator so‘rovi topilmadi.');
   const {data,error}=await this.supabase.client.rpc('admin_review_access_request',{
     p_request_id:requestId,
     p_reviewer_id:reviewer.id,
@@ -437,11 +457,18 @@ async reviewAdminAccessRequest(initData:string,requestId:string,decision:string,
     p_role_code:decision==='approve'?roleCode:null,
   });
   if(error) throw new BadRequestException(error.message||'Administrator so‘rovini ko‘rib chiqish amalga oshmadi.');
+  if(decision==='approve'){
+    const role=this.supabase.client.from('admin_roles').select('id').eq('code','helper_admin').maybeSingle();
+    const {data:helperRole,error:roleError}=await role;
+    if(roleError||!helperRole)throw new Error('Yordamchi admin roli topilmadi.');
+    const {error:permissionError}=await this.supabase.client.from('admin_accounts').update({permissions:['notifications']}).eq('user_id',requestInfo.data.user_id).eq('role_id',helperRole.id);
+    if(permissionError)throw new Error('Yangi yordamchi admin bildirishnoma ruxsatini saqlash amalga oshmadi.');
+  }
   return data;
 }
 
 async zakovatDashboard(initData:string){
-  await this.access(initData,['super_admin','content_manager','game_manager']);
+  await this.access(initData,['super_admin','zakovat']);
   const [teams,competitions]=await Promise.all([
     this.supabase.client.from('zakovat_teams').select('id,name,status,captain_user_id,created_at,admin_note').order('created_at',{ascending:false}).limit(100),
     this.supabase.client.from('zakovat_competitions').select('id,title,status,starts_at,question_count,min_teams,max_teams,created_at').order('created_at',{ascending:false}).limit(50),
@@ -463,7 +490,7 @@ async zakovatDashboard(initData:string){
 }
 
 async reviewZakovatTeam(initData:string,teamId:string,decision:'approve'|'reject',note?:string){
-  const admin=await this.access(initData,['super_admin','content_manager','game_manager']);
+  const admin=await this.access(initData,['super_admin','zakovat']);
   if(!teamId||!['approve','reject'].includes(decision)) throw new BadRequestException('Jamoa qarori noto‘g‘ri.');
   const {data:team,error}=await this.supabase.client.from('zakovat_teams').select('id,name,status').eq('id',teamId).maybeSingle();
   if(error||!team) throw new NotFoundException('Jamoa topilmadi.');
@@ -507,7 +534,7 @@ async reviewZakovatTeam(initData:string,teamId:string,decision:'approve'|'reject
   return {success:true,team:updated};
 }
 async createZakovatCompetition(initData:string,input:{title?:string;description?:string;questionCount?:number;minTeams?:number;maxTeams?:number;firstPlaceStars?:number;secondPlaceStars?:number;thirdPlaceStars?:number;startsAt?:string}){
-  const admin=await this.access(initData,['super_admin','content_manager','game_manager']);
+  const admin=await this.access(initData,['super_admin','zakovat']);
   const title=String(input.title??'').trim();const questionCount=Number(input.questionCount);
   const minTeams=Number(input.minTeams??3);const maxTeams=Number(input.maxTeams??5);
   const first=Number(input.firstPlaceStars??10);const second=Number(input.secondPlaceStars??5);const third=Number(input.thirdPlaceStars??3);
@@ -526,7 +553,7 @@ async createZakovatCompetition(initData:string,input:{title?:string;description?
 }
 
 async saveZakovatQuestion(initData:string,input:{competitionId?:string;questionId?:string;questionText?:string;correctAnswer?:string;timeLimitSeconds?:number;points?:number;answerMode?:'manual'|'exact';imageBase64?:string;fileName?:string;removeImage?:boolean}){
-  await this.access(initData,['super_admin','content_manager','game_manager']);
+  await this.access(initData,['super_admin','zakovat']);
   const competitionId=String(input.competitionId??'');const questionText=String(input.questionText??'').trim();const correctAnswer=String(input.correctAnswer??'').trim();
   const time=Number(input.timeLimitSeconds??60);const points=Number(input.points??1);
   if(!competitionId||questionText.length<5||questionText.length>3000||correctAnswer.length<1||correctAnswer.length>500) throw new BadRequestException('Savol yoki to‘g‘ri javob noto‘g‘ri kiritilgan.');
@@ -573,7 +600,7 @@ async saveZakovatQuestion(initData:string,input:{competitionId?:string;questionI
 }
 
 async deleteZakovatQuestion(initData:string,questionId:string){
-  await this.access(initData,['super_admin','content_manager','game_manager']);
+  await this.access(initData,['super_admin','zakovat']);
   if(!questionId) throw new BadRequestException('Savol tanlanmagan.');
   const {data,error}=await this.supabase.client.rpc('admin_delete_zakovat_question',{p_question_id:questionId});
   if(error) throw new BadRequestException(error.message||'Savolni xavfsiz o‘chirish amalga oshmadi.');
@@ -585,7 +612,7 @@ async deleteZakovatQuestion(initData:string,questionId:string){
 }
 
 async assignZakovatTeams(initData:string,competitionId:string,teamIds:string[]){
-  await this.access(initData,['super_admin','content_manager','game_manager']);
+  await this.access(initData,['super_admin','zakovat']);
   if(!competitionId) throw new BadRequestException('Musobaqa tanlanmagan.');
   const unique=[...new Set((teamIds??[]).filter(Boolean))];
   const {data,error}=await this.supabase.client.rpc('admin_assign_zakovat_teams',{
@@ -597,7 +624,7 @@ async assignZakovatTeams(initData:string,competitionId:string,teamIds:string[]){
 }
 
 async startZakovatCompetition(initData:string,competitionId:string){
-  await this.access(initData,['super_admin','content_manager','game_manager']);
+  await this.access(initData,['super_admin','zakovat']);
   if(!competitionId) throw new BadRequestException('Musobaqa tanlanmagan.');
   const {data,error}=await this.supabase.client.rpc('admin_start_zakovat_competition',{p_competition_id:competitionId});
   if(error) throw new BadRequestException(error.message||'Zakovat musobaqasini xavfsiz boshlash amalga oshmadi.');
@@ -605,7 +632,7 @@ async startZakovatCompetition(initData:string,competitionId:string){
 }
 
 async openZakovatQuestion(initData:string,competitionId:string,questionId:string){
-  await this.access(initData,['super_admin','content_manager','game_manager']);
+  await this.access(initData,['super_admin','zakovat']);
   const {data:competition,error:competitionError}=await this.supabase.client.from('zakovat_competitions').select('starts_at').eq('id',competitionId).maybeSingle();
   if(competitionError||!competition) throw new NotFoundException('Musobaqa topilmadi.');
   if(competition.starts_at&&new Date(competition.starts_at).getTime()>Date.now()) throw new BadRequestException('Musobaqaning belgilangan boshlanish vaqti hali kelmagan.');
@@ -615,7 +642,7 @@ async openZakovatQuestion(initData:string,competitionId:string,questionId:string
 }
 
 async getZakovatCompetitionAdmin(initData:string,competitionId:string){
-  await this.access(initData,['super_admin','content_manager','game_manager']);
+  await this.access(initData,['super_admin','zakovat']);
   const {data:competition,error}=await this.supabase.client.from('zakovat_competitions').select('*').eq('id',competitionId).maybeSingle();
   if(error||!competition) throw new NotFoundException('Musobaqa topilmadi.');
   const [questions,participants,answers,results]=await Promise.all([
@@ -640,7 +667,7 @@ async getZakovatCompetitionAdmin(initData:string,competitionId:string){
 }
 
 async reviewZakovatAnswer(initData:string,answerId:string,isCorrect:boolean,points:number){
-  const admin=await this.access(initData,['super_admin','content_manager','game_manager']);
+  const admin=await this.access(initData,['super_admin','zakovat']);
   const score=Number(points);
   if(!answerId||!Number.isInteger(score)||score<0||score>100) throw new BadRequestException('Javob yoki ball noto‘g‘ri.');
   const {data:answer,error:answerError}=await this.supabase.client.from('zakovat_answers').select('id,question_id,competition_id').eq('id',answerId).maybeSingle();
@@ -660,7 +687,7 @@ async reviewZakovatAnswer(initData:string,answerId:string,isCorrect:boolean,poin
 }
 
 async finalizeZakovatCompetition(initData:string,competitionId:string,places:{teamId:string;place:number}[]){
-  const admin=await this.access(initData,['super_admin','content_manager','game_manager']);
+  const admin=await this.access(initData,['super_admin','zakovat']);
   const uniquePlaces=new Set(places.map(x=>x.place));const uniqueTeams=new Set(places.map(x=>x.teamId));
   if(!places.length||uniquePlaces.size!==places.length||uniqueTeams.size!==places.length) throw new BadRequestException('Har bir jamoaga alohida o‘rin bering.');
   const {data:competition,error:competitionError}=await this.supabase.client.from('zakovat_competitions').select('id,status,question_count').eq('id',competitionId).maybeSingle();
