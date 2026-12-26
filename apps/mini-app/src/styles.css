@@ -1885,3 +1885,8 @@ button{min-width:0}
 .profile-chat-fullscreen .student-support-messages{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;padding:14px 12px}
 .profile-chat-fullscreen .student-support-composer,.profile-chat-fullscreen .student-support-closed{flex:0 0 auto;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);background:#fff;border-top:1px solid #e8e1d2}
 @media(max-width:600px){.profile-chat-fullscreen .chat-stitch-context h2{font-size:15px}.profile-chat-fullscreen .chat-stitch-conversation{border-radius:0}}
+
+.profile-chat-fullscreen .chat-stitch-context,
+.profile-chat-fullscreen .chat-stitch-modes{display:none!important}
+.profile-chat-fullscreen .chat-stitch-messages{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto}
+.profile-chat-fullscreen .student-support-info{display:none!important}
