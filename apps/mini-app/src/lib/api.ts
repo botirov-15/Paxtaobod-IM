@@ -54,6 +54,8 @@ export async function updateAdminSettings(settings:AdminSettings){return post<Ad
 export interface AdminMediaFile{bucket:string;name:string;created_at:string|null;updated_at:string|null;size:number;mime_type:string;}
 export async function getAdminMedia(){return post<AdminMediaFile[]>('/api/admin/media',{initData:WebApp.initData});}
 export async function getAdminOverview(){return post<AdminOverview>('/api/admin/overview',{initData:WebApp.initData});}
+export async function getAdminNotifications(){return post<StudentNotification[]>('/api/admin/notifications',{initData:WebApp.initData});}
+export async function markAdminNotificationsRead(){return post<{success:true;markedCount:number}>('/api/admin/notifications/read-all',{initData:WebApp.initData});}
 export interface AdminStudentsPage{items:AdminStudent[];total:number;offset:number;limit:number;}
 export async function getAdminStudents(search='',classId='',offset=0){return post<AdminStudentsPage>('/api/admin/students',{initData:WebApp.initData,search,classId:classId||undefined,offset});}
 export async function setAdminStudentAccess(userId:string,status:'blocked'|'profile_completed'){return post<{success:true;user:{id:string;registration_status:string}}>('/api/admin/students/access',{initData:WebApp.initData,userId,status});}
@@ -65,7 +67,7 @@ export async function getAdminClasses(){return post<AdminClass[]>('/api/admin/cl
 export async function createAdminClass(name:string){return post<AdminClass>('/api/admin/classes/create',{initData:WebApp.initData,name});}
 export async function toggleAdminClass(classId:string,isActive:boolean){return post<Pick<AdminClass,'id'|'name'|'is_active'>>('/api/admin/classes/toggle',{initData:WebApp.initData,classId,isActive});}
 
-export interface StudentNotification{id:string;type:string;title:string;body:string|null;payload:Record<string,unknown>;created_at:string;}
+export interface StudentNotification{id:string;type:string;title:string;body:string|null;payload:Record<string,unknown>;created_at:string;read_at?:string|null;}
 export async function getStudentNotifications(){return cachedPost<StudentNotification[]>('/api/auth/notifications',{initData:WebApp.initData},15000);}
 export async function markAllStudentNotificationsRead(){const result=await post<{success:true;markedCount:number}>('/api/auth/notifications/read-all',{initData:WebApp.initData});invalidateCached('/api/auth/notifications');return result;}
 export async function markStudentNotificationRead(notificationId:string){const result=await post<{success:true;id:string}>('/api/auth/notifications/read',{initData:WebApp.initData,notificationId});invalidateCached('/api/auth/notifications');return result;}
