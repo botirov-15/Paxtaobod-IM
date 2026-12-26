@@ -65,6 +65,9 @@ export async function sendAdminColleagueMessage(roomId:string,body:string){retur
 
 export interface AdminStudentsPage{items:AdminStudent[];total:number;offset:number;limit:number;}
 export async function getAdminStudents(search='',classId='',offset=0){return post<AdminStudentsPage>('/api/admin/students',{initData:WebApp.initData,search,classId:classId||undefined,offset});}
+export interface AdminStudentProfileInsights{profile:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;telegramUsername:string|null;className:string|null;status:string;createdAt:string;lastSeenAt:string|null;bio:string|null};stats:{stars:number;rank:number;level:string;completedTests:number;averageTestScore:number;correctAnswers:number;completedGames:number;posts:number;comments:number;friends:number;booksStarted:number;booksCompleted:number;achievements:number;certificates:number};recentTests:{score:number;correctCount:number;totalQuestions:number;finishedAt:string}[];recentGames:{score:number;status:string;finishedAt:string}[];}
+export async function getAdminStudentProfileInsights(studentId:string){return post<AdminStudentProfileInsights>('/api/admin/students/profile-insights',{initData:WebApp.initData,studentId});}
+
 export async function setAdminStudentAccess(userId:string,status:'blocked'|'profile_completed'){return post<{success:true;user:{id:string;registration_status:string}}>('/api/admin/students/access',{initData:WebApp.initData,userId,status});}
 export interface ManagedSubject{id:string;name:string;description:string|null;is_active:boolean;}
 export async function getAdminSubjects(){return post<ManagedSubject[]>('/api/admin/subjects',{initData:WebApp.initData});}
