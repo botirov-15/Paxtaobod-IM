@@ -15,6 +15,60 @@ async markAdminNotificationsRead(initData:string){
   if(error)throw new Error('Bildirishnomalarni o‘qilgan deb belgilash amalga oshmadi.');
   return {success:true,markedCount:data?.length??0};
 }
+async adminColleagues(initData:string){
+  const current=await this.access(initData,['super_admin','notifications']);
+  const {data:accounts,error}=await this.supabase.client.from('admin_accounts')
+    .select('user_id,permissions,admin_roles!inner(code,title)').eq('status','active');
+  if(error)throw new Error('Yordamchi administratorlar ro‘yxatini yuklash amalga oshmadi.');
+  const ids=[...new Set((accounts??[]).map((x:any)=>x.user_id).filter((id:string)=>id!==current.id))];
+  if(!ids.length)return [];
+  const {data:users,error:userError}=await this.supabase.client.from('app_users')
+    .select('id,first_name,last_name,nickname,telegram_username,last_seen_at').in('id',ids);
+  if(userError)throw new Error('Administrator profillarini yuklash amalga oshmadi.');
+  const roleByUser=new Map((accounts??[]).map((x:any)=>[x.user_id,x.admin_roles]));
+  return (users??[]).map((u:any)=>({id:u.id,firstName:u.first_name,lastName:u.last_name,nickname:u.nickname,telegramUsername:u.telegram_username,lastSeenAt:u.last_seen_at,roleTitle:(roleByUser.get(u.id) as any)?.title??'Yordamchi admin'}));
+}
+async openAdminColleagueChat(initData:string,otherUserId:string){
+  const current=await this.access(initData,['super_admin','notifications']);
+  if(!otherUserId||otherUserId===current.id)throw new BadRequestException('Suhbatdosh noto‘g‘ri.');
+  const {data:other,error}=await this.supabase.client.from('admin_accounts').select('id')
+    .eq('user_id',otherUserId).eq('status','active').limit(1).maybeSingle();
+  if(error||!other)throw new ForbiddenException('Faqat faol administrator bilan yozishish mumkin.');
+  const {data:roomId,error:roomError}=await this.supabase.client.rpc('open_direct_chat',{p_user_a:current.id,p_user_b:otherUserId});
+  if(roomError||!roomId)throw new Error('Administratorlar chatini ochish amalga oshmadi.');
+  return {roomId};
+}
+async adminColleagueMessages(initData:string,roomId:string){
+  const current=await this.access(initData,['super_admin','notifications']);
+  const membership=await this.supabase.client.from('chat_members').select('room_id').eq('room_id',roomId).eq('user_id',current.id).maybeSingle();
+  const room=await this.supabase.client.from('chat_rooms').select('id,room_type').eq('id',roomId).maybeSingle();
+  if(membership.error||!membership.data||room.error||room.data?.room_type!=='direct')throw new ForbiddenException('Administratorlar chatiga kirish huquqi yo‘q.');
+  const members=await this.supabase.client.from('chat_members').select('user_id,last_read_at').eq('room_id',roomId);
+  if(members.error||members.data?.length!==2)throw new ForbiddenException('Chat tarkibi noto‘g‘ri.');
+  const otherId=members.data.find((x:any)=>x.user_id!==current.id)?.user_id;
+  const activeAdmin=await this.supabase.client.from('admin_accounts').select('id').eq('user_id',otherId).eq('status','active').limit(1).maybeSingle();
+  if(activeAdmin.error||!activeAdmin.data)throw new ForbiddenException('Suhbatdosh endi administrator emas.');
+  const {data,error}=await this.supabase.client.from('chat_messages')
+    .select('id,sender_id,message_type,body,created_at,edited_at,deleted_at')
+    .eq('room_id',roomId).order('created_at',{ascending:false}).limit(100);
+  if(error)throw new Error('Administratorlar xabarlarini yuklash amalga oshmadi.');
+  await this.supabase.client.from('chat_members').update({last_read_at:new Date().toISOString()}).eq('room_id',roomId).eq('user_id',current.id);
+  return (data??[]).reverse().map((m:any)=>({...m,body:m.deleted_at?'Xabar o‘chirildi':m.body}));
+}
+async sendAdminColleagueMessage(initData:string,roomId:string,body:string){
+  const current=await this.access(initData,['super_admin','notifications']);
+  const message=String(body??'').trim();
+  if(!roomId||!message||message.length>2000)throw new BadRequestException('Xabar 1–2000 belgi oralig‘ida bo‘lishi kerak.');
+  const members=await this.supabase.client.from('chat_members').select('user_id').eq('room_id',roomId);
+  if(members.error||!members.data?.some((x:any)=>x.user_id===current.id)||members.data.length!==2)throw new ForbiddenException('Bu chatga yozish huquqi yo‘q.');
+  const otherId=members.data.find((x:any)=>x.user_id!==current.id)?.user_id;
+  const activeAdmin=await this.supabase.client.from('admin_accounts').select('id').eq('user_id',otherId).eq('status','active').limit(1).maybeSingle();
+  if(activeAdmin.error||!activeAdmin.data)throw new ForbiddenException('Suhbatdosh endi administrator emas.');
+  const {data,error}=await this.supabase.client.from('chat_messages').insert({room_id:roomId,sender_id:current.id,message_type:'text',body:message})
+    .select('id,sender_id,message_type,body,created_at').single();
+  if(error||!data)throw new Error('Administrator xabari yuborilmadi.');
+  return data;
+}
 async overview(initData:string){
   await this.access(initData,['super_admin','analytics']);
   const names=['app_users','classes','books','tests','assignments','zakovat_teams','news_posts'];
