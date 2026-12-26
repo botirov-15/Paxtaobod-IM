@@ -219,7 +219,7 @@ async classInsights(initData:string){
     this.supabase.client.from('classes').select('id').limit(500),
     this.supabase.client.from('app_users').select('class_id').eq('registration_status','profile_completed').limit(10000),
     this.supabase.client.from('class_subjects').select('class_id').limit(5000),
-    this.supabase.client.from('tests').select('class_id').neq('status','archived').limit(5000),
+    this.supabase.client.from('tests').select('class_id').eq('status','published').limit(5000),
   ]);
   if(classes.error||students.error||links.error||tests.error)throw new Error('Sinf tahlili ma’lumotlarini yuklash amalga oshmadi.');
   const count=(rows:any[],key:string)=>{const map=new Map<string,number>();for(const row of rows??[]){if(row[key])map.set(row[key],(map.get(row[key])??0)+1);}return map;};
@@ -231,7 +231,7 @@ async subjectInsights(initData:string){
   const [subjects,links,tests]=await Promise.all([
     this.supabase.client.from('subjects').select('id').limit(500),
     this.supabase.client.from('class_subjects').select('subject_id').limit(5000),
-    this.supabase.client.from('tests').select('subject_id').neq('status','archived').limit(5000),
+    this.supabase.client.from('tests').select('subject_id').eq('status','published').limit(5000),
   ]);
   if(subjects.error||links.error||tests.error)throw new Error('Fan tahlili ma’lumotlarini yuklash amalga oshmadi.');
   const count=(rows:any[],key:string)=>{const map=new Map<string,number>();for(const row of rows??[]){if(row[key])map.set(row[key],(map.get(row[key])??0)+1);}return map;};
