@@ -245,28 +245,37 @@ export class TelegramAuthService {
   async listPublishedBooks(initData:string) {
     const auth=await this.authenticate(initData);
     if(auth.user.role==='student'&&!auth.user.profileComplete) throw new ForbiddenException('Avval o‘quvchi arizangiz tasdiqlanishi kerak.');
-    const {data:books,error}=await this.supabase.client.from('books')
-      .select('id,title,author,description,cover_path,pdf_path,reading_reward_stars,published_at,subjects(name)')
-      .eq('status','published').order('published_at',{ascending:false}).limit(100);
-    if(error) throw new Error('Kutubxonani yuklash amalga oshmadi.');
-    const progressResult=auth.user.role==='student'?await this.supabase.client.from('book_progress').select('book_id,status,started_at,completed_at').eq('user_id',auth.user.id):{data:[],error:null};
+    const [booksResult,progressResult]=await Promise.all([
+      this.supabase.client.from('books')
+        .select('id,title,author,description,cover_path,pdf_path,reading_reward_stars,published_at,subjects(name)')
+        .eq('status','published').order('published_at',{ascending:false}).limit(100),
+      auth.user.role==='student'
+        ?this.supabase.client.from('book_progress').select('book_id,status,started_at,completed_at').eq('user_id',auth.user.id)
+        :Promise.resolve({data:[],error:null}),
+    ]);
+    if(booksResult.error) throw new Error('Kutubxonani yuklash amalga oshmadi.');
     if(progressResult.error)throw new Error('Kitob mutolaa holatini yuklash amalga oshmadi.');
+    const books=booksResult.data??[];
     const progressMap=new Map((progressResult.data??[]).map((item:any)=>[item.book_id,item]));
-    const result=await Promise.all((books??[]).map(async book=>{
-      // Seed/demo PDFs may use an immutable raw URL from this repository; all uploaded school books remain in the private bucket.
-      const externalPdf=/^https:\/\/raw\.githubusercontent\.com\/botirov-15\/Paxtaobod-IM\/[A-Za-z0-9._/-]+\.pdf$/.test(book.pdf_path);
-      const signed=externalPdf?{data:{signedUrl:book.pdf_path},error:null}:await this.supabase.client.storage
-        .from('school-books').createSignedUrl(book.pdf_path,3600);
+    const privatePdfPaths=[...new Set(books
+      .map(book=>book.pdf_path)
+      .filter((path):path is string=>Boolean(path)&&!/^https:\/\/raw\.githubusercontent\.com\/botirov-15\/Paxtaobod-IM\/[A-Za-z0-9._/-]+\.pdf$/.test(path)))];
+    const signedResult=privatePdfPaths.length
+      ?await this.supabase.client.storage.from('school-books').createSignedUrls(privatePdfPaths,3600)
+      :{data:[],error:null};
+    if(signedResult.error)throw new Error('Kitob PDF havolalarini tayyorlash amalga oshmadi.');
+    const signedUrlMap=new Map((signedResult.data??[]).map((item:any)=>[item.path,item.signedUrl??null]));
+    return books.map(book=>{
+      const externalPdf=/^https:\/\/raw\.githubusercontent\.com\/botirov-15\/Paxtaobod-IM\/[A-Za-z0-9._/-]+\.pdf$/.test(book.pdf_path??'');
+      const signedUrl=externalPdf?book.pdf_path:signedUrlMap.get(book.pdf_path)??null;
       const progress:any=progressMap.get(book.id);
       return {id:book.id,title:book.title,author:book.author,description:book.description,
         coverPath:book.cover_path,
         coverUrl:book.cover_path?this.supabase.client.storage.from('book-covers').getPublicUrl(book.cover_path).data.publicUrl:null,
-        subject:book.subjects,pdfUrl:signed.error?null:signed.data?.signedUrl??null,
+        subject:book.subjects,pdfUrl:signedUrl,
         readingRewardStars:Number((book as any).reading_reward_stars??5),readingStatus:progress?.status??null,readingStartedAt:progress?.started_at??null};
-    }));
-    return result;
+    });
   }
-
   async startBookReading(initData:string,bookId:string){
     const user=await this.requireStudent(initData);if(!bookId)throw new BadRequestException('Kitob tanlanmagan.');
     const {data:book,error:bookError}=await this.supabase.client.from('books').select('id,pdf_path,status').eq('id',bookId).eq('status','published').maybeSingle();
