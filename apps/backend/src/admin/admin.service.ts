@@ -448,6 +448,8 @@ async reviewAdminAccessRequest(initData:string,requestId:string,decision:string,
   if(decision!=='approve'&&decision!=='reject') throw new BadRequestException('So‘rov bo‘yicha qaror noto‘g‘ri.');
   const allowedRoles=['helper_admin'];
   if(decision==='approve'&&(!roleCode||!allowedRoles.includes(roleCode))) throw new BadRequestException('Beriladigan administrator roli noto‘g‘ri.');
+  const requestInfo=await this.supabase.client.from('admin_access_requests').select('user_id').eq('id',requestId).maybeSingle();
+  if(requestInfo.error||!requestInfo.data)throw new NotFoundException('Administrator so‘rovi topilmadi.');
   const {data,error}=await this.supabase.client.rpc('admin_review_access_request',{
     p_request_id:requestId,
     p_reviewer_id:reviewer.id,
@@ -455,6 +457,13 @@ async reviewAdminAccessRequest(initData:string,requestId:string,decision:string,
     p_role_code:decision==='approve'?roleCode:null,
   });
   if(error) throw new BadRequestException(error.message||'Administrator so‘rovini ko‘rib chiqish amalga oshmadi.');
+  if(decision==='approve'){
+    const role=this.supabase.client.from('admin_roles').select('id').eq('code','helper_admin').maybeSingle();
+    const {data:helperRole,error:roleError}=await role;
+    if(roleError||!helperRole)throw new Error('Yordamchi admin roli topilmadi.');
+    const {error:permissionError}=await this.supabase.client.from('admin_accounts').update({permissions:['notifications']}).eq('user_id',requestInfo.data.user_id).eq('role_id',helperRole.id);
+    if(permissionError)throw new Error('Yangi yordamchi admin bildirishnoma ruxsatini saqlash amalga oshmadi.');
+  }
   return data;
 }
 
