@@ -303,11 +303,11 @@ async supportMessages(initData:string,conversationId:string){
 }
 async sendSupportReply(initData:string,conversationId:string,body:string){
   const admin=await this.access(initData,['super_admin','support']);
-  if(!conversationId||!message||message.length>3000)throw new BadRequestException('Javob 1–3000 belgi oralig‘ida bo‘lishi kerak.');
+  if(!conversationId||!body?.trim()||body.length>3000)throw new BadRequestException('Javob 1–3000 belgi oralig‘ida bo‘lishi kerak.');
   const {data:conv,error}=await this.supabase.client.from('admin_support_conversations').select('id,room_id,student_id,status').eq('id',conversationId).maybeSingle();
   if(error||!conv)throw new NotFoundException('Murojaat topilmadi.');
   if(conv.status!=='open')throw new BadRequestException('Yopilgan murojaatga javob yuborib bo‘lmaydi.');
-  const inserted=await this.supabase.client.from('chat_messages').insert({room_id:conv.room_id,sender_id:admin.id,message_type:'text',body:message}).select('id,created_at').single();
+  const inserted=await this.supabase.client.from('chat_messages').insert({room_id:conv.room_id,sender_id:admin.id,message_type:'text',body:body.trim()}).select('id,created_at').single();
   if(inserted.error||!inserted.data)throw new Error('Administrator javobi yuborilmadi.');
   await this.supabase.client.from('admin_support_conversations').update({updated_at:new Date().toISOString()}).eq('id',conversationId);
   await this.supabase.client.from('notifications').insert({user_id:conv.student_id,type:'admin_support_reply',title:'Administrator javob berdi',body:'Murojaatingizga yangi javob keldi.',payload:{conversationId}});
