@@ -264,7 +264,7 @@ export class TelegramAuthService {
     const signedUrlMap=new Map((signedResult.data??[]).map((item:any)=>[item.path,item.signedUrl??null]));
     return books.map(book=>{
       const externalPdf=/^https:\/\/raw\.githubusercontent\.com\/botirov-15\/Paxtaobod-IM\/[A-Za-z0-9._/-]+\.pdf$/.test(book.pdf_path??'');
-      const signedUrl=externalPdf?book.pdf_path:signedUrlMap.get(book.pdf_path)??null;
+      const signedUrl=externalPdf?book.pdf_path:signedUrlMap.get(book.pdf_path??'')??null;
       const progress:any=progressMap.get(book.id);
       return {id:book.id,title:book.title,author:book.author,description:book.description,
         coverPath:book.cover_path,
