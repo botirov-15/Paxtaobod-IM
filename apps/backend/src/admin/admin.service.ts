@@ -796,6 +796,22 @@ async reviewZakovatAnswer(initData:string,answerId:string,isCorrect:boolean,poin
   return data;
 }
 
+async cancelZakovatCompetition(initData:string,competitionId:string){
+  await this.access(initData,['super_admin','zakovat']);
+  if(!competitionId)throw new BadRequestException('Musobaqa tanlanmagan.');
+  const {data:competition,error}=await this.supabase.client.from('zakovat_competitions')
+    .select('id,status').eq('id',competitionId).maybeSingle();
+  if(error||!competition)throw new NotFoundException('Musobaqa topilmadi.');
+  if(competition.status==='completed')throw new BadRequestException('Yakunlangan musobaqani bekor qilib bo‘lmaydi.');
+  if(competition.status==='cancelled')return {success:true,status:'cancelled'};
+  const now=new Date().toISOString();
+  const [rounds,updated]=await Promise.all([
+    this.supabase.client.from('zakovat_question_rounds').update({status:'closed',closed_at:now}).eq('competition_id',competitionId).eq('status','open'),
+    this.supabase.client.from('zakovat_competitions').update({status:'cancelled',updated_at:now}).eq('id',competitionId).neq('status','completed').select('id,status').maybeSingle(),
+  ]);
+  if(rounds.error||updated.error||!updated.data)throw new Error('Musobaqani bekor qilish amalga oshmadi.');
+  return {success:true,status:updated.data.status};
+}
 async finalizeZakovatCompetition(initData:string,competitionId:string,places:{teamId:string;place:number}[]){
   const admin=await this.access(initData,['super_admin','zakovat']);
   const uniquePlaces=new Set(places.map(x=>x.place));const uniqueTeams=new Set(places.map(x=>x.teamId));
