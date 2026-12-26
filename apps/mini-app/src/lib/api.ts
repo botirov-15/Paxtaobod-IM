@@ -236,4 +236,5 @@ export async function startAdminZakovatCompetition(competitionId:string){return 
 export async function openAdminZakovatQuestion(competitionId:string,questionId:string){return post('/api/admin/zakovat/questions/open',{initData:WebApp.initData,competitionId,questionId});}
 export async function getAdminZakovatCompetition(competitionId:string){return post<AdminZakovatDetail>('/api/admin/zakovat/competition',{initData:WebApp.initData,competitionId});}
 export async function reviewAdminZakovatAnswer(answerId:string,isCorrect:boolean,points:number){return post('/api/admin/zakovat/answers/review',{initData:WebApp.initData,answerId,isCorrect,points});}
+export async function cancelAdminZakovatCompetition(competitionId:string){return post<{success:true;status:'cancelled'}>('/api/admin/zakovat/competitions/cancel',{initData:WebApp.initData,competitionId});}
 export async function finalizeAdminZakovatCompetition(competitionId:string,places:{teamId:string;place:number}[]){return post('/api/admin/zakovat/competitions/finalize',{initData:WebApp.initData,competitionId,places});}
