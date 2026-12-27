@@ -197,7 +197,7 @@ async studentPosts(initData:string){
   const [users,likes,comments]=await Promise.all([
     this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id').in('id',ids),
     this.supabase.client.from('student_post_likes').select('post_id').in('post_id',postIds),
-    this.supabase.client.from('student_post_comments').select('post_id').in('post_id',postIds).is('deleted_at','is',null),
+    this.supabase.client.from('student_post_comments').select('post_id').in('post_id',postIds).is('deleted_at',null),
   ]);
   if(users.error||likes.error||comments.error)throw new Error('Post mualliflari va faolligini yuklash amalga oshmadi.');
   const classIds=[...new Set((users.data??[]).map((x:any)=>x.class_id).filter(Boolean))];
