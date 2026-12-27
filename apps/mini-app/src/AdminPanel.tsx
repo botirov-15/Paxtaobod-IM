@@ -41,6 +41,7 @@ const navigation: { id: Section; label: string; group: string; icon: typeof Layo
 const helperPermissionOptions = [
   {value:'students',label:'O‘quvchilar'},
   {value:'classes',label:'Sinflar'},
+  {value:'registration',label:'Ro‘yxatdan o‘tish arizalari'},
   {value:'books',label:'Kitoblar'},
   {value:'tests',label:'Testlar'},
   {value:'news',label:'Yangiliklar'},
@@ -48,6 +49,7 @@ const helperPermissionOptions = [
   {value:'zakovat',label:'Zakovat'},
   {value:'moderation',label:'Moderatsiya'},
   {value:'support',label:'Murojaatlar'},
+  {value:'notifications',label:'Bildirishnomalar va adminlar bilan chat'},
   {value:'analytics',label:'Tahlil'}
 ] as const;
 
