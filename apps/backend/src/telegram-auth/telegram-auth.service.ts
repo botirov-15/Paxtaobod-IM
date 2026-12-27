@@ -1,5 +1,5 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,HttpException,HttpStatus,UnauthorizedException} from '@nestjs/common';
-import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
+import {createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {SupabaseService} from '../supabase/supabase.service';
 import {Chess} from 'chess.js';
 
@@ -82,11 +82,48 @@ export class TelegramAuthService {
     const role=await this.getPrimaryRole(auth.user.id);
     if(role==='student')throw new ForbiddenException('Administrator vakolati berilmadi.');
     const permissions=role==='super_admin'?['all']:await this.getAdminPermissions(auth.user.id);
-    const sessionSecret=this.getAdminSessionSecret();
-    const sessionLifetimeSeconds=12*60*60;
-    const payload=Buffer.from(JSON.stringify({sub:auth.user.id,exp:Math.floor(now/1000)+sessionLifetimeSeconds})).toString('base64url');
-    const signature=createHmac('sha256',sessionSecret).update(payload).digest('base64url');
-    return {success:true,token:'adm.'+payload+'.'+signature,expiresIn:sessionLifetimeSeconds,role,permissions};
+    return this.createAdminSession(auth.user.id,role,permissions);
+  }
+
+  private signAdminAccessToken(userId:string,sessionId:string) {
+    const expiresIn=15*60;
+    const payload=Buffer.from(JSON.stringify({sub:userId,sid:sessionId,exp:Math.floor(Date.now()/1000)+expiresIn})).toString('base64url');
+    const signature=createHmac('sha256',this.getAdminSessionSecret()).update(payload).digest('base64url');
+    return {token:'adm.'+payload+'.'+signature,expiresIn};
+  }
+
+  private async createAdminSession(userId:string,role:string,permissions:string[]) {
+    const sessionId=randomUUID();
+    const refreshToken=randomBytes(48).toString('base64url');
+    const refreshTokenHash=createHmac('sha256',this.getAdminSessionSecret()).update(refreshToken).digest('hex');
+    const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
+    const {error}=await this.supabase.client.from('admin_sessions').insert({id:sessionId,user_id:userId,refresh_token_hash:refreshTokenHash,expires_at:expiresAt});
+    if(error)throw new Error('Administrator sessiyasini saqlash amalga oshmadi.');
+    return {success:true,...this.signAdminAccessToken(userId,sessionId),refreshToken,role,permissions};
+  }
+
+  async refreshAdminSession(refreshToken:string) {
+    if(typeof refreshToken!=='string'||refreshToken.length<40||refreshToken.length>200)throw new UnauthorizedException('Sessiyani tiklash ma’lumotlari noto‘g‘ri.');
+    const hash=createHmac('sha256',this.getAdminSessionSecret()).update(refreshToken).digest('hex');
+    const {data:session,error}=await this.supabase.client.from('admin_sessions').select('id,user_id,expires_at,revoked_at').eq('refresh_token_hash',hash).maybeSingle();
+    if(error||!session||session.revoked_at||new Date(session.expires_at).getTime()<=Date.now())throw new UnauthorizedException('Administrator sessiyasi tugagan. Qayta kiring.');
+    const role=await this.getPrimaryRole(session.user_id);
+    if(role==='student')throw new UnauthorizedException('Administrator vakolati bekor qilingan.');
+    const permissions=role==='super_admin'?['all']:await this.getAdminPermissions(session.user_id);
+    const nextRefreshToken=randomBytes(48).toString('base64url');
+    const nextHash=createHmac('sha256',this.getAdminSessionSecret()).update(nextRefreshToken).digest('hex');
+    const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
+    const {data:rotated,error:rotateError}=await this.supabase.client.from('admin_sessions').update({refresh_token_hash:nextHash,expires_at:expiresAt,last_used_at:new Date().toISOString()}).eq('id',session.id).eq('refresh_token_hash',hash).is('revoked_at',null).select('id').maybeSingle();
+    if(rotateError||!rotated)throw new UnauthorizedException('Sessiyani yangilash amalga oshmadi. Qayta kiring.');
+    return {success:true,...this.signAdminAccessToken(session.user_id,session.id),refreshToken:nextRefreshToken,role,permissions};
+  }
+
+  async logoutAdminSession(refreshToken:string) {
+    if(typeof refreshToken==='string'&&refreshToken.length>=40&&refreshToken.length<=200){
+      const hash=createHmac('sha256',this.getAdminSessionSecret()).update(refreshToken).digest('hex');
+      await this.supabase.client.from('admin_sessions').update({revoked_at:new Date().toISOString()}).eq('refresh_token_hash',hash).is('revoked_at',null);
+    }
+    return {success:true};
   }
 
   async verifyAdminSession(token:string) {
@@ -96,11 +133,13 @@ export class TelegramAuthService {
     const expected=createHmac('sha256',sessionSecret).update(parts[1]).digest();
     const supplied=Buffer.from(parts[2],'base64url');
     if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected)) throw new UnauthorizedException('Administrator sessiyasi tasdiqlanmadi.');
-    let payload:{sub?:string;exp?:number};
-    try { payload=JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8')) as {sub?:string;exp?:number}; }
+    let payload:{sub?:string;sid?:string;exp?:number};
+    try { payload=JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8')) as {sub?:string;sid?:string;exp?:number}; }
     catch { throw new UnauthorizedException('Administrator sessiyasi noto‘g‘ri formatda.'); }
-    if(typeof payload.sub!=='string'||!payload.sub||typeof payload.exp!=='number'||payload.exp<Math.floor(Date.now()/1000))
+    if(typeof payload.sub!=='string'||!payload.sub||typeof payload.sid!=='string'||!payload.sid||typeof payload.exp!=='number'||payload.exp<Math.floor(Date.now()/1000))
       throw new UnauthorizedException('Administrator sessiyasi muddati tugagan. Qayta kiring.');
+    const {data:session,error:sessionError}=await this.supabase.client.from('admin_sessions').select('id,user_id,expires_at,revoked_at').eq('id',payload.sid).eq('user_id',payload.sub).maybeSingle();
+    if(sessionError||!session||session.revoked_at||new Date(session.expires_at).getTime()<=Date.now())throw new UnauthorizedException('Administrator sessiyasi bekor qilingan yoki muddati tugagan.');
     const {data:user,error}=await this.supabase.client.from('app_users').select('id').eq('id',payload.sub).maybeSingle();
     if(error||!user) throw new UnauthorizedException('Administrator foydalanuvchisi topilmadi.');
     const role=await this.getPrimaryRole(user.id);
