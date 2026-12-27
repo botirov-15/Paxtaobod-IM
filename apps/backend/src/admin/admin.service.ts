@@ -489,7 +489,7 @@ async setSupportStatus(initData:string,conversationId:string,status:'open'|'clos
   return data;
 }
 async registrationRequests(initData:string){
-  await this.access(initData,['super_admin','students']);
+  await this.access(initData,['super_admin','students','registration']);
   const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
   if(adminError) throw new Error('Administrator hisoblarini tekshirish amalga oshmadi.');
   const adminIds=(adminAccounts??[]).map(account=>account.user_id).filter(Boolean);
@@ -505,7 +505,7 @@ async registrationRequests(initData:string){
   return (data??[]).map(item=>({...item,class_name:item.class_id?classMap.get(item.class_id)??null:null}));
 }
 async reviewRegistration(initData:string,userId:string,decision:string,reason?:string){
-  const reviewer=await this.access(initData,['super_admin','students']);
+  const reviewer=await this.access(initData,['super_admin','students','registration']);
   if(!userId) throw new BadRequestException('Ariza foydalanuvchisi ko‘rsatilmagan.');
   if(decision!=='approve'&&decision!=='reject') throw new BadRequestException('Ariza bo‘yicha qaror noto‘g‘ri.');
   if(decision==='reject'&&(!reason?.trim()||reason.trim().length>500))
