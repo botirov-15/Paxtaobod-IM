@@ -194,8 +194,8 @@ export interface StudentProfileSummary{
  totalStars:number;schoolRank:number;totalStudents:number;
  level:{name:string;requiredStars:number;nextName:string|null;nextStars:number|null;progress:number;starsRemaining:number};levelPath:{name:string;requiredStars:number;unlocked:boolean}[];
  followers:number;following:number;friends:number;booksRead:number;
- tests:{completed:number;inProgress:{id:string;title:string;startedAt:string;score:number}[]};
- games:{completed:number;inProgress:{id:string;title:string;startedAt:string|null;score:number}[]};
+ tests:{completed:number;inProgress:{id:string;title:string;startedAt:string;score:number}[];recent:{id:string;title:string;score:number;correctCount:number;totalQuestions:number;finishedAt:string}[]};
+ games:{completed:number;inProgress:{id:string;title:string;startedAt:string|null;score:number}[];recent:{id:string;title:string;score:number;finishedAt:string}[]};
  starHistory:{id:string;amount:number;activityType:string;reason:string|null;createdAt:string}[];achievements:{id:string;awardedAt:string;achievement:{id:string;title:string;description:string|null;icon_path:string|null}|null}[];certificates:{id:string;title:string;description:string|null;pdfPath:string|null;issuedAt:string}[];
 }
 export interface SocialPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;relationship?:'friend'|'incoming'|'sent'|'none';isFollowing?:boolean;}
