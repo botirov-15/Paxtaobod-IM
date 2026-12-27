@@ -1,7 +1,9 @@
 import WebApp from '@twa-dev/sdk';const API=import.meta.env.VITE_API_BASE_URL??'';const ADMIN_REFRESH_KEY='paxtaobod_admin_refresh_v2';
+const ADMIN_USER_KEY='paxtaobod_admin_user_v2';
 let adminSessionToken='';
 let adminRefreshToken='';
-try{adminRefreshToken=localStorage.getItem(ADMIN_REFRESH_KEY)??'';}catch{}
+let adminRefreshUserId='';
+try{adminRefreshToken=localStorage.getItem(ADMIN_REFRESH_KEY)??'';adminRefreshUserId=localStorage.getItem(ADMIN_USER_KEY)??'';}catch{}
 let adminRefreshPromise:Promise<boolean>|null=null;
 export function hasAdminSession(){return Boolean(adminSessionToken);}
 class ApiRequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
@@ -13,23 +15,25 @@ async function requestPost<T>(path:string,body:Record<string,unknown>={}):Promis
  if(!r.ok){const message=typeof data?.message==='string'?data.message:Array.isArray(data?.message)?data.message.filter((x:unknown)=>typeof x==='string').join(' '):'';throw new ApiRequestError(message||('Server so‘rovni rad etdi (HTTP '+r.status+').'),r.status);}
  return data as T;
 }
-function saveAdminTokens(result:{token:string;refreshToken:string}){
- adminSessionToken=result.token;adminRefreshToken=result.refreshToken;
- try{localStorage.setItem(ADMIN_REFRESH_KEY,result.refreshToken);}catch{}
+function saveAdminTokens(result:{token:string;refreshToken:string;userId:string}){
+ adminSessionToken=result.token;adminRefreshToken=result.refreshToken;adminRefreshUserId=result.userId;
+ try{localStorage.setItem(ADMIN_REFRESH_KEY,result.refreshToken);localStorage.setItem(ADMIN_USER_KEY,result.userId);}catch{}
 }
-export async function restoreAdminSession():Promise<boolean>{
- if(!adminRefreshToken)return false;
+export async function restoreAdminSession(expectedUserId:string):Promise<boolean>{
+ if(!adminRefreshToken||!expectedUserId)return false;
+ if(adminRefreshUserId!==expectedUserId){adminSessionToken='';adminRefreshToken='';adminRefreshUserId='';try{localStorage.removeItem(ADMIN_REFRESH_KEY);localStorage.removeItem(ADMIN_USER_KEY);}catch{}return false;}
  if(adminRefreshPromise)return adminRefreshPromise;
  adminRefreshPromise=(async()=>{try{
-  const result=await requestPost<{token:string;refreshToken:string}>('/api/auth/admin-session/refresh',{refreshToken:adminRefreshToken});
+  const result=await requestPost<{token:string;refreshToken:string;userId:string}>('/api/auth/admin-session/refresh',{refreshToken:adminRefreshToken});
+  if(result.userId!==expectedUserId)throw new Error('Administrator sessiyasi boshqa Telegram hisobiga tegishli.');
   saveAdminTokens(result);return true;
- }catch{adminSessionToken='';adminRefreshToken='';try{localStorage.removeItem(ADMIN_REFRESH_KEY);}catch{}return false;}
+ }catch{adminSessionToken='';adminRefreshToken='';adminRefreshUserId='';try{localStorage.removeItem(ADMIN_REFRESH_KEY);localStorage.removeItem(ADMIN_USER_KEY);}catch{}return false;}
  })().finally(()=>{adminRefreshPromise=null;});
  return adminRefreshPromise;
 }
 export function clearAdminSession(){
- const refreshToken=adminRefreshToken;adminSessionToken='';adminRefreshToken='';
- try{localStorage.removeItem(ADMIN_REFRESH_KEY);}catch{}
+ const refreshToken=adminRefreshToken;adminSessionToken='';adminRefreshToken='';adminRefreshUserId='';
+ try{localStorage.removeItem(ADMIN_REFRESH_KEY);localStorage.removeItem(ADMIN_USER_KEY);}catch{}
  if(refreshToken)void requestPost('/api/auth/admin-session/logout',{refreshToken}).catch(()=>{});
 }
 async function post<T>(path:string,body:Record<string,unknown>={}):Promise<T>{
@@ -63,7 +67,7 @@ function cachedPost<T>(path:string,body:Record<string,unknown>,ttlMs=20000):Prom
  pendingReadRequests.set(key,request);
  return request;
 }
-export async function loginAdmin(login:string){const result=await requestPost<{success:true;token:string;refreshToken:string;expiresIn:number;role:string;permissions:string[]}>('/api/auth/admin-login',{initData:WebApp.initData,login});saveAdminTokens(result);return result;}
+export async function loginAdmin(login:string){const result=await requestPost<{success:true;token:string;refreshToken:string;userId:string;expiresIn:number;role:string;permissions:string[]}>('/api/auth/admin-login',{initData:WebApp.initData,login});saveAdminTokens(result);return result;}
 export async function authenticateTelegram(){if(!WebApp.initData)return{authenticated:false as const};return post<{authenticated:true;user:AppUser}>('/api/auth/telegram',{initData:WebApp.initData});}export interface AppUser{id:string;firstName:string|null;lastName:string|null;nickname:string|null;classId:string|null;registrationStatus:string;registrationRejectionReason?:string|null;profileComplete:boolean;role:string;permissions?:string[];}export interface SchoolClass{id:string;name:string;grade:number;section:string;}export async function getClasses(){const r=await fetch(API+'/api/auth/classes');const data=await r.json().catch(()=>null) as unknown;if(!r.ok){const message=data&&typeof data==='object'&&'message' in data?(data as {message?:unknown}).message:undefined;const detail=typeof message==='string'?message:Array.isArray(message)?message.filter((x):x is string=>typeof x==='string').join(' '):'';throw new Error(detail||`Sinflarni yuklash amalga oshmadi (HTTP ${r.status}).`);}if(!Array.isArray(data))throw new Error('Server sinflar ro‘yxatini noto‘g‘ri formatda yubordi.');return data as SchoolClass[];}export async function completeProfile(input:{firstName:string;lastName:string;nickname:string;classId:string}){return post<{success:true;user:AppUser}>('/api/auth/profile',{...input,initData:WebApp.initData});}
 export interface AdminStudent{id:string;first_name:string|null;last_name:string|null;nickname:string|null;class_id:string|null;class_name:string|null;registration_status:string;telegram_username:string|null;created_at:string;stars:number;level:string;rank:number;completed_tests:number;completed_games:number;}
 export interface AdminClass{id:string;name:string;grade:number;section:string;is_active:boolean;sort_order:number;}
