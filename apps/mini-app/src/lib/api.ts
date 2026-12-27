@@ -19,7 +19,7 @@ function saveAdminTokens(result:{token:string;refreshToken:string;userId:string}
  adminSessionToken=result.token;adminRefreshToken=result.refreshToken;adminRefreshUserId=result.userId;
  try{localStorage.setItem(ADMIN_REFRESH_KEY,result.refreshToken);localStorage.setItem(ADMIN_USER_KEY,result.userId);}catch{}
 }
-export async function restoreAdminSession(expectedUserId:string):Promise<boolean>{
+export async function restoreAdminSession(expectedUserId:string=adminRefreshUserId):Promise<boolean>{
  if(!adminRefreshToken||!expectedUserId)return false;
  if(adminRefreshUserId!==expectedUserId){adminSessionToken='';adminRefreshToken='';adminRefreshUserId='';try{localStorage.removeItem(ADMIN_REFRESH_KEY);localStorage.removeItem(ADMIN_USER_KEY);}catch{}return false;}
  if(adminRefreshPromise)return adminRefreshPromise;
