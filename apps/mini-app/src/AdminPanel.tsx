@@ -9,7 +9,7 @@ import type { FormEvent } from 'react';
 import type { AdminOverview, AdminStudent, AdminClass, AdminRegistrationRequest, AdminAccessRequest, AdminRoleOption, AdminGame, AdminBook, AdminTest, AdminSubject, AdminMediaFile, AdminSettings, AdminAccount, SchoolNews, NewsMediaItem, AppUser, ManagedSubject, StudentNotification, AdminClassInsight, AdminSubjectInsight, AdminStudentProfileInsights } from './lib/api';
 import {
   Activity, BookOpen, ChartNoAxesCombined, CheckCircle2, ChevronRight,
-  FileImage, Gamepad2, GraduationCap, LayoutDashboard, LoaderCircle,
+  FileImage, ImagePlus, Gamepad2, GraduationCap, LayoutDashboard, LoaderCircle,
   Plus, RefreshCw, Search, Settings2, ShieldCheck, Users, LogOut, UserRound, Award, Star,
   XCircle, Headset, Trash2, Bell
 } from 'lucide-react';
