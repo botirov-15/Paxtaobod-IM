@@ -14,5 +14,8 @@ create index if not exists admin_sessions_user_active_idx
 
 alter table public.admin_sessions enable row level security;
 
+revoke all on table public.admin_sessions from anon, authenticated;
+grant all on table public.admin_sessions to service_role;
+
 comment on table public.admin_sessions is
   'Server-managed rotating refresh sessions for super and helper administrators. Client access is denied; backend service role manages rows.';
