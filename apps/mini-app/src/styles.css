@@ -1911,3 +1911,9 @@ button{min-width:0}
 .profile-score-panel .profile-history-list b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .profile-score-panel .profile-history-list strong{flex:0 0 auto;color:#1C6946}
 @media(max-width:620px){.profile-score-panels{grid-template-columns:1fr}}
+
+.student-news-media-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 10px 0}
+.student-news-media-gallery>.student-news-image{width:100%;min-width:0;max-height:300px;object-fit:cover;border-radius:12px;background:#eee}
+.student-news-media-gallery>.student-news-audio{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-width:0;padding:12px;border:1px solid #e6decc;border-radius:12px;background:#F7F4EA}
+.student-news-media-gallery>.student-news-audio audio{width:100%;min-width:0}
+@media(max-width:420px){.student-news-media-gallery{grid-template-columns:1fr}.student-news-media-gallery>.student-news-image{max-height:260px}}
