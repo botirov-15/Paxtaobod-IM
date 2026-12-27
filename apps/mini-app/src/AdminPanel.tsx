@@ -419,7 +419,7 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
   return <div className="admin-workspace">
     <aside className="admin-sidebar">
       <a className="admin-brand" href="/" aria-label="Paxtaobod bosh sahifa">
-        <span className="admin-brand-mark"><GraduationCap size={22}/></span>
+        <span className="admin-brand-mark"><img src="/images/paxtaobod-emblem.png" alt="Paxtaobod ixtisoslashgan maktab emblemasi"/></span>
         <span><b>PAXTAOBOD</b><small>Ixtisoslashgan maktab</small></span>
       </a>
       <div className="admin-sidebar-caption">BOSHQARUV TIZIMI</div>
