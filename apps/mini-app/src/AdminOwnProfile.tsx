@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import type {FormEvent} from 'react';
 import {Award,LoaderCircle,LogOut,Save,ShieldCheck,UserRound} from 'lucide-react';
 import {getAdminOwnProfile,updateAdminOwnProfile} from './lib/api';
 import type {AdminOwnProfile,AppUser} from './lib/api';
@@ -11,7 +12,7 @@ export default function AdminOwnProfilePanel({role,currentUser,onLogout}:{role:s
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  async function load(){setLoading(true);setError('');try{const data=await getAdminOwnProfile();setProfile(data);setFirstName(data.firstName??'');setLastName(data.lastName??'');setSubject(data.subject??'');}catch(e){setError(e instanceof Error?e.message:'Profil ma’lumotlari yuklanmadi.');}finally{setLoading(false);}}
  useEffect(()=>{void load();},[currentUser?.id]);
- async function save(e:React.FormEvent){e.preventDefault();setSaving(true);setError('');setNotice('');try{const result=await updateAdminOwnProfile({firstName,lastName,subject});setProfile(result.profile);setNotice('Profil ma’lumotlari saqlandi.');}catch(e){setError(e instanceof Error?e.message:'Profilni saqlash amalga oshmadi.');}finally{setSaving(false);}}
+ async function save(e:FormEvent){e.preventDefault();setSaving(true);setError('');setNotice('');try{const result=await updateAdminOwnProfile({firstName,lastName,subject});setProfile(result.profile);setNotice('Profil ma’lumotlari saqlandi.');}catch(e){setError(e instanceof Error?e.message:'Profilni saqlash amalga oshmadi.');}finally{setSaving(false);}}
  return <section className="admin-panel-card admin-own-profile">
   <div className="admin-own-profile-hero"><span><UserRound size={30}/></span><div><small>SHAXSIY ADMINISTRATOR KABINETI</small><h2>{[profile?.firstName,profile?.lastName].filter(Boolean).join(' ')||'Administrator'}</h2><p>@{profile?.nickname||'telegram-admin'} · {role.replaceAll('_',' ')}</p></div><ShieldCheck size={24}/></div>
   {loading?<div className="admin-loading"><LoaderCircle className="admin-spin"/> Profil yuklanmoqda…</div>:<form className="admin-news-form" onSubmit={save}>
