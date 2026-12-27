@@ -1917,3 +1917,10 @@ button{min-width:0}
 .student-news-media-gallery>.student-news-audio{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-width:0;padding:12px;border:1px solid #e6decc;border-radius:12px;background:#F7F4EA}
 .student-news-media-gallery>.student-news-audio audio{width:100%;min-width:0}
 @media(max-width:420px){.student-news-media-gallery{grid-template-columns:1fr}.student-news-media-gallery>.student-news-image{max-height:260px}}
+
+
+/* Official Paxtaobod school emblem */
+.mark img,.brand .mark img{width:31px;height:31px;object-fit:contain;display:block}
+.welcome-logo img{width:62px;height:62px;object-fit:contain;display:block}
+.admin-brand-mark img{width:34px;height:34px;object-fit:contain;display:block}
+.admin-welcome-emblem{width:112px;height:116px;object-fit:contain;display:block}
