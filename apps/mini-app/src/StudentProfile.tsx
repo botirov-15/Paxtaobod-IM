@@ -174,7 +174,7 @@ useEffect(()=>{
     <div><small>SHAXSIY KABINET</small><h1>{displayName}</h1><p>@{profile?.profile.nickname??user.nickname??'foydalanuvchi'} · {profile?.profile.className??'Sinf belgilanmagan'}</p></div>
     <span className="profile-stitch-verified"><ShieldCheck size={17}/></span>
    </div>
-   <div className="profile-head-actions"><button type="button" className="profile-edit-button" onClick={()=>setView('settings')} aria-label="Profil sozlamalari" title="Profil sozlamalari"><Settings size={19}/></button><button type="button" className="profile-logout" onClick={()=>WebApp.close()}><LogOut size={16}/> Ilovadan chiqish</button></div>
+   <div className="profile-head-actions"><button type="button" className="profile-edit-button" onClick={()=>setView('settings')} aria-label="Profil sozlamalari" title="Profil sozlamalari"><Settings size={19}/></button><button type="button" className="profile-logout" onClick={()=>WebApp.close()}><LogOut size={16}/> Ilovani yopish</button></div>
   </div>}
   {!fullScreenChat&&<div className="profile-stitch-tabs" role="tablist" aria-label="Profil bo‘limlari">
    {views.map(([id,label])=><button key={id} type="button" role="tab" aria-selected={view===id} className={view===id?'active':''} onClick={()=>{setView(id);setChatError('');}}>{label}{id==='chats'&&!!((social?.chats.reduce((sum,c)=>sum+c.unread,0)??0)+groupChats.reduce((sum,c)=>sum+c.unread,0))&&<i>{(social?.chats.reduce((sum,c)=>sum+c.unread,0)??0)+groupChats.reduce((sum,c)=>sum+c.unread,0)}</i>}</button>)}
@@ -225,6 +225,16 @@ useEffect(()=>{
   {view==='activity'&&profile&&<>
    <div className="profile-section-heading"><div><small>SHAXSIY NATIJALAR</small><h2>Faollik tarixi</h2></div><button onClick={()=>void refresh()} aria-label="Yangilash"><RefreshCw size={16}/></button></div>
    <div className="profile-detail-card profile-activity-summary"><div><span>Yakunlangan testlar</span><b>{profile.tests.completed}</b></div><div><span>Yakunlangan o‘yinlar</span><b>{profile.games.completed}</b></div><div><span>O‘qilgan kitoblar</span><b>{profile.booksRead}</b></div><div><span>Jami yulduzlar</span><b>{profile.totalStars}</b></div><div><span>Maktabdagi o‘rin</span><b>#{profile.schoolRank}</b></div></div>
+   <div className="profile-score-panels">
+    <section className="profile-score-panel">
+     <header><div><small>TEST NATIJALARI</small><h3>So‘nggi testlar</h3></div><b>{profile.tests.completed} ta</b></header>
+     {profile.tests.recent.length?<div className="profile-history-list">{profile.tests.recent.map(item=><article key={item.id}><span className="profile-history-icon"><BookOpen size={17}/></span><div><b>{item.title}</b><small>{item.correctCount}/{item.totalQuestions} ta to‘g‘ri javob · {fmt(item.finishedAt)}</small></div><strong>{item.score}%</strong></article>)}</div>:<p className="profile-muted-empty">Hozircha yakunlangan test natijasi yo‘q.</p>}
+    </section>
+    <section className="profile-score-panel">
+     <header><div><small>O‘YIN NATIJALARI</small><h3>So‘nggi o‘yinlar</h3></div><b>{profile.games.completed} ta</b></header>
+     {profile.games.recent.length?<div className="profile-history-list">{profile.games.recent.map(item=><article key={item.id}><span className="profile-history-icon"><Gamepad2 size={17}/></span><div><b>{item.title}</b><small>{fmt(item.finishedAt)}</small></div><strong>{item.score}%</strong></article>)}</div>:<p className="profile-muted-empty">Hozircha yakunlangan o‘yin natijasi yo‘q.</p>}
+    </section>
+   </div>
    <div className="profile-section-heading"><div><small>YULDUZLAR</small><h2>Yulduzlar tarixi</h2></div></div>
    <div className="profile-history-list">{profile.starHistory.map(item=><article key={item.id}><span className="profile-history-icon"><Star size={17}/></span><div><b>{item.reason||({test:'Test natijasi',game:'O‘yin natijasi',achievement:'Yutuq',admin_adjustment:'Administrator mukofoti'} as Record<string,string>)[item.activityType]||'Faollik'}</b><small>{item.activityType} · {fmt(item.createdAt)}</small></div><strong className={item.amount>=0?'positive':'negative'}>{item.amount>0?'+':''}{item.amount}</strong></article>)}{!profile.starHistory.length&&<p className="profile-muted-empty">Yulduzlar tarixi hozircha bo‘sh.</p>}</div>
    <div className="profile-section-heading"><div><small>ERISHILGAN NATIJALAR</small><h2>Yutuqlar va sertifikatlar</h2></div></div>

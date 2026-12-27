@@ -1,5 +1,5 @@
 import {BadRequestException,ConflictException,ForbiddenException,Injectable,NotFoundException,HttpException,HttpStatus,UnauthorizedException} from '@nestjs/common';
-import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
+import {createHmac,randomBytes,randomUUID,timingSafeEqual} from 'node:crypto';
 import {SupabaseService} from '../supabase/supabase.service';
 import {Chess} from 'chess.js';
 
@@ -82,11 +82,48 @@ export class TelegramAuthService {
     const role=await this.getPrimaryRole(auth.user.id);
     if(role==='student')throw new ForbiddenException('Administrator vakolati berilmadi.');
     const permissions=role==='super_admin'?['all']:await this.getAdminPermissions(auth.user.id);
-    const sessionSecret=this.getAdminSessionSecret();
-    const sessionLifetimeSeconds=12*60*60;
-    const payload=Buffer.from(JSON.stringify({sub:auth.user.id,exp:Math.floor(now/1000)+sessionLifetimeSeconds})).toString('base64url');
-    const signature=createHmac('sha256',sessionSecret).update(payload).digest('base64url');
-    return {success:true,token:'adm.'+payload+'.'+signature,expiresIn:sessionLifetimeSeconds,role,permissions};
+    return this.createAdminSession(auth.user.id,role,permissions);
+  }
+
+  private signAdminAccessToken(userId:string,sessionId:string) {
+    const expiresIn=15*60;
+    const payload=Buffer.from(JSON.stringify({sub:userId,sid:sessionId,exp:Math.floor(Date.now()/1000)+expiresIn})).toString('base64url');
+    const signature=createHmac('sha256',this.getAdminSessionSecret()).update(payload).digest('base64url');
+    return {token:'adm.'+payload+'.'+signature,expiresIn};
+  }
+
+  private async createAdminSession(userId:string,role:string,permissions:string[]) {
+    const sessionId=randomUUID();
+    const refreshToken=randomBytes(48).toString('base64url');
+    const refreshTokenHash=createHmac('sha256',this.getAdminSessionSecret()).update(refreshToken).digest('hex');
+    const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
+    const {error}=await this.supabase.client.from('admin_sessions').insert({id:sessionId,user_id:userId,refresh_token_hash:refreshTokenHash,expires_at:expiresAt});
+    if(error)throw new Error('Administrator sessiyasini saqlash amalga oshmadi.');
+    return {success:true,...this.signAdminAccessToken(userId,sessionId),refreshToken,userId,role,permissions};
+  }
+
+  async refreshAdminSession(refreshToken:string) {
+    if(typeof refreshToken!=='string'||refreshToken.length<40||refreshToken.length>200)throw new UnauthorizedException('Sessiyani tiklash ma’lumotlari noto‘g‘ri.');
+    const hash=createHmac('sha256',this.getAdminSessionSecret()).update(refreshToken).digest('hex');
+    const {data:session,error}=await this.supabase.client.from('admin_sessions').select('id,user_id,expires_at,revoked_at').eq('refresh_token_hash',hash).maybeSingle();
+    if(error||!session||session.revoked_at||new Date(session.expires_at).getTime()<=Date.now())throw new UnauthorizedException('Administrator sessiyasi tugagan. Qayta kiring.');
+    const role=await this.getPrimaryRole(session.user_id);
+    if(role==='student')throw new UnauthorizedException('Administrator vakolati bekor qilingan.');
+    const permissions=role==='super_admin'?['all']:await this.getAdminPermissions(session.user_id);
+    const nextRefreshToken=randomBytes(48).toString('base64url');
+    const nextHash=createHmac('sha256',this.getAdminSessionSecret()).update(nextRefreshToken).digest('hex');
+    const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
+    const {data:rotated,error:rotateError}=await this.supabase.client.from('admin_sessions').update({refresh_token_hash:nextHash,expires_at:expiresAt,last_used_at:new Date().toISOString()}).eq('id',session.id).eq('refresh_token_hash',hash).is('revoked_at',null).select('id').maybeSingle();
+    if(rotateError||!rotated)throw new UnauthorizedException('Sessiyani yangilash amalga oshmadi. Qayta kiring.');
+    return {success:true,...this.signAdminAccessToken(session.user_id,session.id),refreshToken:nextRefreshToken,userId:session.user_id,role,permissions};
+  }
+
+  async logoutAdminSession(refreshToken:string) {
+    if(typeof refreshToken==='string'&&refreshToken.length>=40&&refreshToken.length<=200){
+      const hash=createHmac('sha256',this.getAdminSessionSecret()).update(refreshToken).digest('hex');
+      await this.supabase.client.from('admin_sessions').update({revoked_at:new Date().toISOString()}).eq('refresh_token_hash',hash).is('revoked_at',null);
+    }
+    return {success:true};
   }
 
   async verifyAdminSession(token:string) {
@@ -96,11 +133,13 @@ export class TelegramAuthService {
     const expected=createHmac('sha256',sessionSecret).update(parts[1]).digest();
     const supplied=Buffer.from(parts[2],'base64url');
     if(supplied.length!==expected.length||!timingSafeEqual(supplied,expected)) throw new UnauthorizedException('Administrator sessiyasi tasdiqlanmadi.');
-    let payload:{sub?:string;exp?:number};
-    try { payload=JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8')) as {sub?:string;exp?:number}; }
+    let payload:{sub?:string;sid?:string;exp?:number};
+    try { payload=JSON.parse(Buffer.from(parts[1],'base64url').toString('utf8')) as {sub?:string;sid?:string;exp?:number}; }
     catch { throw new UnauthorizedException('Administrator sessiyasi noto‘g‘ri formatda.'); }
-    if(typeof payload.sub!=='string'||!payload.sub||typeof payload.exp!=='number'||payload.exp<Math.floor(Date.now()/1000))
+    if(typeof payload.sub!=='string'||!payload.sub||typeof payload.sid!=='string'||!payload.sid||typeof payload.exp!=='number'||payload.exp<Math.floor(Date.now()/1000))
       throw new UnauthorizedException('Administrator sessiyasi muddati tugagan. Qayta kiring.');
+    const {data:session,error:sessionError}=await this.supabase.client.from('admin_sessions').select('id,user_id,expires_at,revoked_at').eq('id',payload.sid).eq('user_id',payload.sub).maybeSingle();
+    if(sessionError||!session||session.revoked_at||new Date(session.expires_at).getTime()<=Date.now())throw new UnauthorizedException('Administrator sessiyasi bekor qilingan yoki muddati tugagan.');
     const {data:user,error}=await this.supabase.client.from('app_users').select('id').eq('id',payload.sub).maybeSingle();
     if(error||!user) throw new UnauthorizedException('Administrator foydalanuvchisi topilmadi.');
     const role=await this.getPrimaryRole(user.id);
@@ -688,7 +727,7 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const [profileResult,starsResult,attemptsResult,gamesResult,levelsResult,rankingResult,followersResult,followingResult,friendsResult,bookProgressResult]=await Promise.all([
       this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,avatar_path,bio,profile_theme,selected_badges,created_at').eq('id',userId).single(),
       this.supabase.client.from('star_transactions').select('id,amount,activity_type,reason,created_at').eq('user_id',userId).order('created_at',{ascending:false}).limit(10000),
-      this.supabase.client.from('test_attempts').select('id,test_id,status,score,started_at,finished_at').eq('user_id',userId).order('started_at',{ascending:false}).limit(100),
+      this.supabase.client.from('test_attempts').select('id,test_id,status,score,correct_count,total_questions,started_at,finished_at').eq('user_id',userId).order('started_at',{ascending:false}).limit(100),
       this.supabase.client.from('game_sessions').select('id,game_id,status,score,started_at,finished_at').eq('created_by',userId).order('started_at',{ascending:false}).limit(100),
       this.supabase.client.from('levels').select('name,required_stars,sort_order').eq('is_active',true).order('sort_order'),
       this.supabase.client.rpc('get_student_rankings'),
@@ -737,8 +776,8 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
       level:{name:currentLevel.name,requiredStars:Number(currentLevel.required_stars),nextName:nextLevel?.name??null,nextStars:nextLevel?Number(nextLevel.required_stars):null,progress:levelProgress,starsRemaining:nextLevel?Math.max(0,Number(nextLevel.required_stars)-totalStars):0},
       levelPath:levels.map((level:any)=>({name:level.name,requiredStars:Number(level.required_stars),unlocked:totalStars>=Number(level.required_stars)})),
       followers:followersResult.count??0,following:followingResult.count??0,friends:friendsResult.count??0,booksRead:bookProgressResult.count??0,
-      tests:{completed:Number(myRanking?.completed_tests??0),inProgress:attempts.filter((x:any)=>x.status==='in_progress'&&!x.finished_at).map((x:any)=>({id:x.id,title:testNames.get(x.test_id)??'Test',startedAt:x.started_at,score:Number(x.score||0)}))},
-      games:{completed:Number(myRanking?.completed_games??0),inProgress:games.filter((x:any)=>x.status==='active'||x.status==='waiting').map((x:any)=>({id:x.id,title:gameNames.get(x.game_id)??'O‘yin',startedAt:x.started_at,score:Number(x.score||0)}))},
+      tests:{completed:Number(myRanking?.completed_tests??0),inProgress:attempts.filter((x:any)=>x.status==='in_progress'&&!x.finished_at).map((x:any)=>({id:x.id,title:testNames.get(x.test_id)??'Test',startedAt:x.started_at,score:Number(x.score||0)})),recent:attempts.filter((x:any)=>Boolean(x.finished_at)).slice(0,5).map((x:any)=>({id:x.id,title:testNames.get(x.test_id)??'Test',score:Number(x.score??0),correctCount:Number(x.correct_count??0),totalQuestions:Number(x.total_questions??0),finishedAt:x.finished_at}))},
+      games:{completed:Number(myRanking?.completed_games??0),inProgress:games.filter((x:any)=>x.status==='active'||x.status==='waiting').map((x:any)=>({id:x.id,title:gameNames.get(x.game_id)??'O‘yin',startedAt:x.started_at,score:Number(x.score||0)})),recent:games.filter((x:any)=>x.status==='completed'&&Boolean(x.finished_at)).slice(0,5).map((x:any)=>({id:x.id,title:gameNames.get(x.game_id)??'O‘yin',score:Number(x.score??0),finishedAt:x.finished_at}))},
       starHistory:(starsResult.data??[]).slice(0,30).map((x:any)=>({id:x.id,amount:Number(x.amount),activityType:x.activity_type,reason:x.reason,createdAt:x.created_at})),
       achievements:(achievementsResult.data??[]).map((x:any)=>({id:x.achievement_id,awardedAt:x.awarded_at,achievement:achievementMap.get(x.achievement_id)??null})),
       certificates:(certificatesResult.data??[]).map((x:any)=>({id:x.id,title:x.title,description:x.description,pdfPath:x.pdf_path,issuedAt:x.issued_at})),

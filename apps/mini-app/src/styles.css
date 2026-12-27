@@ -1898,3 +1898,22 @@ button{min-width:0}
 .admin-notification-dismiss{flex:0 0 28px;width:28px;height:28px;margin:-5px -4px 0 0;border:0;border-radius:8px;background:transparent;color:var(--admin-muted,#64748b);display:grid;place-items:center;cursor:pointer}
 .admin-notification-dismiss:hover{background:var(--admin-soft,#f4f8fc);color:#dc4b4b}
 .admin-notification-dismiss:focus-visible,.admin-notification-heading button:focus-visible{outline:2px solid var(--admin-accent,#3976d5);outline-offset:2px}
+
+/* Student profile: recent test and game score panels */
+.profile-score-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.profile-score-panel{min-width:0;padding:13px;border:1px solid #e6decc;border-radius:16px;background:#FBFAF6}
+.profile-score-panel>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.profile-score-panel>header small{display:block;color:#8B744A;font:700 8px Manrope;letter-spacing:.8px}
+.profile-score-panel>header h3{margin:4px 0 0;color:#263B30;font:800 13px Manrope}
+.profile-score-panel>header>b{flex:0 0 auto;color:#876A2C;font-size:10px}
+.profile-score-panel .profile-history-list article{padding:9px;background:#fff}
+.profile-score-panel .profile-history-list article>div{overflow:hidden}
+.profile-score-panel .profile-history-list b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.profile-score-panel .profile-history-list strong{flex:0 0 auto;color:#1C6946}
+@media(max-width:620px){.profile-score-panels{grid-template-columns:1fr}}
+
+.student-news-media-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px 10px 0}
+.student-news-media-gallery>.student-news-image{width:100%;min-width:0;max-height:300px;object-fit:cover;border-radius:12px;background:#eee}
+.student-news-media-gallery>.student-news-audio{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-width:0;padding:12px;border:1px solid #e6decc;border-radius:12px;background:#F7F4EA}
+.student-news-media-gallery>.student-news-audio audio{width:100%;min-width:0}
+@media(max-width:420px){.student-news-media-gallery{grid-template-columns:1fr}.student-news-media-gallery>.student-news-image{max-height:260px}}
