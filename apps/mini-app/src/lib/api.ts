@@ -4,12 +4,13 @@ let adminRefreshToken='';
 try{adminRefreshToken=localStorage.getItem(ADMIN_REFRESH_KEY)??'';}catch{}
 let adminRefreshPromise:Promise<boolean>|null=null;
 export function hasAdminSession(){return Boolean(adminSessionToken);}
+class ApiRequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
 async function requestPost<T>(path:string,body:Record<string,unknown>={}):Promise<T>{
  const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
  const contentType=r.headers.get('content-type')??'';
  const raw=await r.text();let data:any={};
  if(raw){try{data=JSON.parse(raw);}catch{console.error('API returned a non-JSON response:',{path,status:r.status,contentType});throw new Error('Server JSON formatida javob bermadi (HTTP '+r.status+').');}}
- if(!r.ok){const message=typeof data?.message==='string'?data.message:Array.isArray(data?.message)?data.message.filter((x:unknown)=>typeof x==='string').join(' '):'';throw new Error(message||('Server so‘rovni rad etdi (HTTP '+r.status+').'));}
+ if(!r.ok){const message=typeof data?.message==='string'?data.message:Array.isArray(data?.message)?data.message.filter((x:unknown)=>typeof x==='string').join(' '):'';throw new ApiRequestError(message||('Server so‘rovni rad etdi (HTTP '+r.status+').'),r.status);}
  return data as T;
 }
 function saveAdminTokens(result:{token:string;refreshToken:string}){
@@ -35,7 +36,7 @@ async function post<T>(path:string,body:Record<string,unknown>={}):Promise<T>{
  const isAdminRequest=path.startsWith('/api/admin/');
  const send=()=>requestPost<T>(path,isAdminRequest&&adminSessionToken?{...body,initData:adminSessionToken}:body);
  try{return await send();}catch(error){
-  if(!isAdminRequest||!adminRefreshToken||!(error instanceof Error)||!error.message.includes('HTTP 401'))throw error;
+  if(!isAdminRequest||!adminRefreshToken||!(error instanceof ApiRequestError)||error.status!==401)throw error;
   if(!await restoreAdminSession())throw error;
   return send();
  }
