@@ -96,6 +96,11 @@ export async function sendAdminColleagueMessage(roomId:string,body:string){retur
 
 export interface AdminStudentsPage{items:AdminStudent[];total:number;offset:number;limit:number;}
 export async function getAdminStudents(search='',classId='',offset=0){return post<AdminStudentsPage>('/api/admin/students',{initData:WebApp.initData,search,classId:classId||undefined,offset});}
+export interface AdminOwnProfile{id:string;firstName:string|null;lastName:string|null;nickname:string|null;telegramUsername:string|null;subject:string;role:string;}
+export async function getAdminOwnProfile(){return post<AdminOwnProfile>('/api/admin/profile',{initData:WebApp.initData});}
+export async function updateAdminOwnProfile(input:{firstName:string;lastName:string;subject:string}){return post<{success:true;profile:AdminOwnProfile}>('/api/admin/profile/update',{initData:WebApp.initData,...input});}
+export interface AdminStudentPost{id:string;author_id:string;caption:string;imageUrl:string|null;created_at:string;likesCount:number;commentsCount:number;author:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null}|null;}
+export async function getAdminStudentPosts(){return post<AdminStudentPost[]>('/api/admin/student-posts',{initData:WebApp.initData});}
 export interface AdminStudentProfileInsights{profile:{id:string;firstName:string|null;lastName:string|null;nickname:string|null;telegramUsername:string|null;className:string|null;status:string;createdAt:string;lastSeenAt:string|null;bio:string|null};stats:{stars:number;rank:number;level:string;completedTests:number;averageTestScore:number;correctAnswers:number;completedGames:number;posts:number;comments:number;friends:number;booksStarted:number;booksCompleted:number;achievements:number;certificates:number};recentTests:{score:number;correctCount:number;totalQuestions:number;finishedAt:string}[];recentGames:{score:number;status:string;finishedAt:string}[];}
 export async function getAdminStudentProfileInsights(studentId:string){return post<AdminStudentProfileInsights>('/api/admin/students/profile-insights',{initData:WebApp.initData,studentId});}
 
