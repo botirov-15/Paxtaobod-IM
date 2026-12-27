@@ -23,6 +23,7 @@ type Section = 'overview' | 'students' | 'student-posts' | 'zakovat' | 'registra
 const navigation: { id: Section; label: string; group: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Boshqaruv paneli', group: 'ASOSIY', icon: LayoutDashboard },
   { id: 'students', label: 'O‘quvchilar', group: 'ASOSIY', icon: Users },
+  { id: 'registration', label: 'Ro‘yxatdan o‘tish arizalari', group: 'ASOSIY', icon: CheckCircle2 },
   { id: 'student-posts', label: 'O‘quvchilar postlari', group: 'ASOSIY', icon: ImagePlus },
   { id: 'classes', label: 'Sinflar va fanlar', group: 'ASOSIY', icon: GraduationCap },
   { id: 'content', label: 'Kitoblar, testlar va yangiliklar', group: 'TA’LIM', icon: BookOpen },
@@ -65,7 +66,7 @@ function EmptyState({ title, text }: { title: string; text: string }) {
 }
 
 export default function AdminPanel({ role, permissions = [], currentUser, onLogout }: { role: string; permissions?: string[]; currentUser: AppUser|null; onLogout:()=>void }) {
-  const [section, setSection] = useState<Section>(() => role==='super_admin'?'overview':permissions.includes('analytics')?'overview':permissions.some(item=>['books','tests','news'].includes(item))?'content':permissions.includes('zakovat')?'zakovat':permissions.includes('games')?'games':permissions.includes('students')?'students':permissions.includes('classes')?'classes':permissions.includes('support')?'support':permissions.includes('moderation')?'moderation':permissions.includes('notifications')?'staff-chat':'profile');
+  const [section, setSection] = useState<Section>(() => role==='super_admin'?'overview':permissions.includes('analytics')?'overview':permissions.some(item=>['books','tests','news'].includes(item))?'content':permissions.includes('zakovat')?'zakovat':permissions.includes('games')?'games':permissions.includes('students')?'students':permissions.includes('classes')?'classes':permissions.includes('support')?'support':permissions.includes('moderation')?'moderation':permissions.includes('registration')?'registration':permissions.includes('notifications')?'staff-chat':'profile');
   const [contentSubSection, setContentSubSection] = useState<'books'|'tests'|'news'>('books');
   const [stats, setStats] = useState<AdminOverview | null>(null);
   const [mediaFiles, setMediaFiles] = useState<AdminMediaFile[]>([]);
@@ -411,7 +412,7 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
   const visibleSections:Section[]=isSuperAdmin?navigation.map(item=>item.id):[
     ...(canManageAnalytics?['overview','analytics'] as Section[]:[]),
     ...(permissions.includes('students')?['students','student-posts'] as Section[]:[]),
-    ...(permissions.includes('registration')?['registration'] as Section[]:[]),
+    ...(canManageRegistration?['registration'] as Section[]:[]),
     ...(permissions.includes('classes')?['classes'] as Section[]:[]),
     ...(canManageBooks||canManageTests||canManageNews?['content'] as Section[]:[]),
     ...(canManageGames?['games'] as Section[]:[]),
