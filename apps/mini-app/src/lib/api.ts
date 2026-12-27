@@ -153,8 +153,8 @@ export interface TestAttemptStart{attemptId:string;attemptNumber:number;startedA
 export interface TestAttemptResult{attemptId:string;score:number;correctCount:number;totalQuestions:number;rewardStars:number;alreadyCompleted:boolean;showAnswers:boolean;answers?:{questionId:string;selectedOptionIndex:number|null;correctOptionIndex:number;isCorrect:boolean;explanation:string|null}[];}
 export interface TestAttemptExpired{expired:true;message:string;}
 export async function getStudentTests(){return cachedPost<StudentTest[]>('/api/auth/tests',{initData:WebApp.initData},30000);}
-export async function startStudentTest(testId:string){return post<TestAttemptStart>('/api/auth/tests/start',{initData:WebApp.initData,testId});}
-export async function submitStudentTest(attemptId:string,answers:{questionId:string;selectedOptionIndex:number}[]){return post<TestAttemptResult|TestAttemptExpired>('/api/auth/tests/submit',{initData:WebApp.initData,attemptId,answers});}
+export async function startStudentTest(testId:string){const result=await post<TestAttemptStart>('/api/auth/tests/start',{initData:WebApp.initData,testId});invalidateCached('/api/auth/profile/summary');return result;}
+export async function submitStudentTest(attemptId:string,answers:{questionId:string;selectedOptionIndex:number}[]){const result=await post<TestAttemptResult|TestAttemptExpired>('/api/auth/tests/submit',{initData:WebApp.initData,attemptId,answers});invalidateCached('/api/auth/profile/summary');invalidateCached('/api/auth/home-summary');return result;}
 
 export interface AdminSubject{id:string;name:string;}
 export async function getAdminTestSubjects(){return post<AdminSubject[]>('/api/admin/tests/subjects',{initData:WebApp.initData});}
@@ -174,7 +174,7 @@ export interface StudentBook{id:string;title:string;author:string|null;descripti
 export interface AdminBook{id:string;title:string;author:string|null;description:string|null;cover_path:string|null;subject_id:string|null;reading_reward_stars:number;status:string;created_at:string;}
 export async function getStudentBooks(){return cachedPost<StudentBook[]>('/api/auth/books',{initData:WebApp.initData},45000);}
 export async function startStudentBookReading(bookId:string){const result=await post<{bookId:string;pdfUrl:string;startedAt:string;alreadyCompleted:boolean}>('/api/auth/books/start',{initData:WebApp.initData,bookId});invalidateCached('/api/auth/books');return result;}
-export async function completeStudentBookReading(bookId:string){const result=await post<{success:true;stars:number;bookId:string}>('/api/auth/books/complete',{initData:WebApp.initData,bookId});invalidateCached('/api/auth/books');invalidateCached('/api/auth/home-summary');return result;}
+export async function completeStudentBookReading(bookId:string){const result=await post<{success:true;stars:number;bookId:string}>('/api/auth/books/complete',{initData:WebApp.initData,bookId});invalidateCached('/api/auth/books');invalidateCached('/api/auth/home-summary');invalidateCached('/api/auth/profile/summary');return result;}
 export async function getAdminBooks(){return post<AdminBook[]>('/api/admin/books',{initData:WebApp.initData});}
 export async function createAdminBook(input:{title:string;author:string;description:string;pdfBase64:string;fileName:string;readingRewardStars:number}){return post<{success:true;book:AdminBook}>('/api/admin/books/create',{initData:WebApp.initData,...input});}
 export async function publishAdminBook(bookId:string,published:boolean){return post<{success:true;book:AdminBook}>('/api/admin/books/publish',{initData:WebApp.initData,bookId,published});}
@@ -185,8 +185,8 @@ export type GameDifficulty='easy'|'medium'|'hard';
 export interface GameStart{sessionId:string;game:{id:string;code:string;title:string};difficulty:GameDifficulty;rewardStars:number;challenge:GameChallenge;}
 export interface GameResult{sessionId:string;score:number;correctCount:number;totalCount:number;rewardStars:number;alreadyCompleted:boolean;review?:{answers?:{questionId:string;selectedOptionIndex:number|null;correctOptionIndex:number;isCorrect:boolean;explanation:string}[];solution?:number[][];correctCells?:number;words?:string[];foundWords?:string[];correctSquare?:string;selectedSquare?:string;outcome?:'win'|'draw'|'loss';moves?:string[];};}
 export async function getStudentGames(){return cachedPost<StudentGame[]>('/api/auth/games',{initData:WebApp.initData},60000);}
-export async function startStudentGame(gameId:string,difficulty:GameDifficulty='medium'){return post<GameStart>('/api/auth/games/start',{initData:WebApp.initData,gameId,difficulty});}
-export async function finishStudentGame(sessionId:string,submission:Record<string,unknown>){return post<GameResult>('/api/auth/games/finish',{initData:WebApp.initData,sessionId,submission});}
+export async function startStudentGame(gameId:string,difficulty:GameDifficulty='medium'){const result=await post<GameStart>('/api/auth/games/start',{initData:WebApp.initData,gameId,difficulty});invalidateCached('/api/auth/profile/summary');return result;}
+export async function finishStudentGame(sessionId:string,submission:Record<string,unknown>){const result=await post<GameResult>('/api/auth/games/finish',{initData:WebApp.initData,sessionId,submission});invalidateCached('/api/auth/profile/summary');invalidateCached('/api/auth/home-summary');return result;}
 
 
 export interface StudentProfileSummary{
