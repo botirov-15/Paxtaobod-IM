@@ -99,7 +99,7 @@ export class TelegramAuthService {
     const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
     const {error}=await this.supabase.client.from('admin_sessions').insert({id:sessionId,user_id:userId,refresh_token_hash:refreshTokenHash,expires_at:expiresAt});
     if(error)throw new Error('Administrator sessiyasini saqlash amalga oshmadi.');
-    return {success:true,...this.signAdminAccessToken(userId,sessionId),refreshToken,role,permissions};
+    return {success:true,...this.signAdminAccessToken(userId,sessionId),refreshToken,userId,role,permissions};
   }
 
   async refreshAdminSession(refreshToken:string) {
@@ -115,7 +115,7 @@ export class TelegramAuthService {
     const expiresAt=new Date(Date.now()+30*24*60*60*1000).toISOString();
     const {data:rotated,error:rotateError}=await this.supabase.client.from('admin_sessions').update({refresh_token_hash:nextHash,expires_at:expiresAt,last_used_at:new Date().toISOString()}).eq('id',session.id).eq('refresh_token_hash',hash).is('revoked_at',null).select('id').maybeSingle();
     if(rotateError||!rotated)throw new UnauthorizedException('Sessiyani yangilash amalga oshmadi. Qayta kiring.');
-    return {success:true,...this.signAdminAccessToken(session.user_id,session.id),refreshToken:nextRefreshToken,role,permissions};
+    return {success:true,...this.signAdminAccessToken(session.user_id,session.id),refreshToken:nextRefreshToken,userId:session.user_id,role,permissions};
   }
 
   async logoutAdminSession(refreshToken:string) {
