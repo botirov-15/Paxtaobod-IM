@@ -148,7 +148,7 @@ export class TelegramAuthService {
     return {id:user.id,role,permissions};
   }
 
-  private verify(initData:string):TgUser {
+  private verify(initData:string):TgUser & {authDate:number} {
     const token=process.env.TELEGRAM_BOT_TOKEN;
     if(!token) throw new Error('TELEGRAM_BOT_TOKEN backend muhitida sozlanmagan.');
     if(!initData||initData.length>8192) throw new BadRequestException('Telegram ma’lumotlari topilmadi.');
@@ -168,7 +168,16 @@ export class TelegramAuthService {
     let user:TgUser;
     try { user=JSON.parse(raw) as TgUser; } catch { throw new UnauthorizedException('Telegram foydalanuvchi ma’lumoti noto‘g‘ri.'); }
     if(!Number.isSafeInteger(user.id)||user.id<=0) throw new UnauthorizedException('Telegram ID noto‘g‘ri.');
-    return user;
+    return {...user,authDate};
+  }
+
+  private async assertStudentSession(tg:TgUser & {authDate:number}) {
+    const {data:user,error}=await this.supabase.client.from('app_users').select('id,auth_revoked_before').eq('telegram_id',tg.id).maybeSingle();
+    if(error)throw new Error('O‘quvchi sessiyasini tekshirish amalga oshmadi.');
+    if(!user)return;
+    if((await this.getPrimaryRole(user.id))!=='student')return;
+    if(user.auth_revoked_before && tg.authDate*1000<=new Date(user.auth_revoked_before).getTime())
+      throw new UnauthorizedException('Administrator sessiyangizni tugatdi. Telegram Mini App’ni qayta ochib kiring.');
   }
 
   private async getPrimaryRole(userId:string):Promise<string> {
@@ -191,7 +200,7 @@ export class TelegramAuthService {
   }
 
   async authenticate(initData:string) {
-    const tg=this.verify(initData);
+    const tg=this.verify(initData); await this.assertStudentSession(tg);
     // Atomic upsert prevents duplicate Telegram users when two webhook requests
     // arrive for the same first-time user at nearly the same moment.
     const {data,error}=await this.supabase.client.from('app_users')
@@ -236,7 +245,7 @@ export class TelegramAuthService {
   }
 
   async completeProfile(initData:string,input:{firstName?:string;lastName?:string;nickname?:string;classId?:string}) {
-    const tg=this.verify(initData);
+    const tg=this.verify(initData); await this.assertStudentSession(tg);
     await this.requirePlatformFeature('registration_enabled','Yangi o‘quvchilarni ro‘yxatdan o‘tkazish vaqtincha yopilgan. Administrator bilan bog‘laning.');
     const firstName=input.firstName?.trim();
     const lastName=input.lastName?.trim();
@@ -277,7 +286,7 @@ export class TelegramAuthService {
   }
 
   async adminAccessStatus(initData:string) {
-    const tg=this.verify(initData);
+    const tg=this.verify(initData); await this.assertStudentSession(tg);
     const {data:user,error}=await this.supabase.client.from('app_users')
       .select('id,registration_status').eq('telegram_id',tg.id).maybeSingle();
     if(error||!user) throw new UnauthorizedException('Avval Telegram orqali tizimga kiring.');
@@ -297,7 +306,7 @@ export class TelegramAuthService {
   }
 
   async requestAdminAccess(initData:string) {
-    const tg=this.verify(initData);
+    const tg=this.verify(initData); await this.assertStudentSession(tg);
     const {data:user,error}=await this.supabase.client.from('app_users')
       .select('id,registration_status').eq('telegram_id',tg.id).maybeSingle();
     if(error||!user) throw new UnauthorizedException('Avval Telegram orqali tizimga kiring.');
