@@ -141,6 +141,7 @@ export async function reviewAdminRegistration(userId:string,decision:'approve'|'
 
 export interface AdminAccessStatus{status:'none'|'pending'|'approved'|'rejected'|'restricted'|'revoked';requestId?:string|null;message?:string|null;role?:string;}
 export async function getAdminAccessStatus(){return post<AdminAccessStatus>('/api/auth/admin-access/status',{initData:WebApp.initData});}
+export async function checkStudentSession(){return requestPost<AdminAccessStatus>('/api/auth/admin-access/status',{initData:WebApp.initData});}
 export async function requestAdminAccess(){return post<{success:true;status:'pending';requestId:string}>('/api/auth/admin-access/request',{initData:WebApp.initData});}
 export interface AdminAccessRequest{id:string;user_id:string;message:string|null;status:string;created_at:string;user:{id:string;first_name:string|null;last_name:string|null;nickname:string|null;telegram_username:string|null}|null;}
 export interface AdminRoleOption{code:string;title:string;description:string|null;}
