@@ -427,7 +427,7 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
   return <div className="admin-workspace">
     <aside className="admin-sidebar">
       <a className="admin-brand" href="/" aria-label="Paxtaobod bosh sahifa">
-        <span className="admin-brand-mark"><GraduationCap size={22}/></span>
+        <span className="admin-brand-mark"><img src="/images/school-emblem.svg" alt="Paxtaobod maktabi emblemasi"/></span>
         <span><b>PAXTAOBOD</b><small>Ixtisoslashgan maktab</small></span>
       </a>
       <div className="admin-sidebar-caption">BOSHQARUV TIZIMI</div>
@@ -459,7 +459,7 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
         {section === 'staff-chat' && <AdminColleagueChat currentUserId={currentUser?.id}/>}
                 {section === 'profile' && <AdminOwnProfilePanel role={role} currentUser={currentUser} onLogout={onLogout}/>}
         {section === 'overview' && <>
-          <div className="admin-welcome"><div><small>UMUMIY HOLAT</small><h2>Xush kelibsiz!</h2><p>O‘quvchilar, sinflar va maktabdagi kundalik faollik.</p></div><div className="admin-welcome-icon"><GraduationCap size={62}/></div></div>
+          <div className="admin-welcome"><div><small>UMUMIY HOLAT</small><h2>Xush kelibsiz!</h2><p>O‘quvchilar, sinflar va maktabdagi kundalik faollik.</p></div><div className="admin-welcome-icon"><img className="admin-welcome-emblem" src="/images/school-emblem.svg" alt=""/></div></div>
           <div className="admin-kpi-grid admin-kpi-grid-stitch">{dashboardCards.map(({label,value,detail,icon:Icon,featured})=><article className={'admin-kpi '+(featured?'featured':'')} key={label}><span><Icon size={18}/></span><b>{value}</b><small>{label}</small><em>{detail}</em></article>)}</div>
           <div className="admin-overview-grid admin-overview-grid-stitch">
             <section className="admin-panel-card admin-weekly-card">
