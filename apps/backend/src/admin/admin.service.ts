@@ -660,47 +660,16 @@ async zakovatDashboard(initData:string){
 async reviewZakovatTeam(initData:string,teamId:string,decision:'approve'|'reject',note?:string){
   const admin=await this.access(initData,['super_admin','zakovat']);
   if(!teamId||!['approve','reject'].includes(decision)) throw new BadRequestException('Jamoa qarori noto‘g‘ri.');
-  const {data:team,error}=await this.supabase.client.from('zakovat_teams').select('id,name,status').eq('id',teamId).maybeSingle();
-  if(error||!team) throw new NotFoundException('Jamoa topilmadi.');
-  const retryApproval=decision==='approve'&&team.status==='approved';
-  if(team.status!=='pending'&&!retryApproval) throw new BadRequestException('Faqat kutilayotgan jamoani ko‘rib chiqish mumkin.');
-  const {data:members,error:membersError}=await this.supabase.client.from('zakovat_team_members').select('user_id').eq('team_id',teamId).eq('status','active');
-  if(membersError) throw new Error('Jamoa a’zolarini tekshirish amalga oshmadi.');
-  if(decision==='approve'){
-    if((members??[]).length<3||(members??[]).length>6) throw new BadRequestException('Jamoada 3–6 nafar faol a’zo bo‘lishi kerak.');
-    const {data:existingRoom,error:roomLookupError}=await this.supabase.client.from('chat_rooms').select('id').eq('room_type','team').eq('team_id',teamId).maybeSingle();
-    if(roomLookupError) throw new Error('Jamoa chatini tekshirish amalga oshmadi.');
-    let roomId=existingRoom?.id;
-    if(!roomId){
-      const {data:room,error:roomError}=await this.supabase.client.from('chat_rooms').insert({room_type:'team',team_id:teamId}).select('id').single();
-      if(roomError||!room) throw new Error('Jamoa chatini yaratish amalga oshmadi.');
-      roomId=room.id;
-    }
-    const chatMembers=(members??[]).map((m:any)=>({room_id:roomId,user_id:m.user_id}));
-    if(chatMembers.length){
-      const {error:chatMemberError}=await this.supabase.client.from('chat_members').upsert(chatMembers,{onConflict:'room_id,user_id',ignoreDuplicates:true});
-      if(chatMemberError) throw new Error('Jamoa chatiga a’zolarni qo‘shish amalga oshmadi.');
-    }
-    if(!retryApproval){
-      const {data:updated,error:updateError}=await this.supabase.client.from('zakovat_teams').update({
-        status:'approved',admin_note:String(note??'').trim().slice(0,500)||null,
-        reviewed_by:admin.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()
-      }).eq('id',teamId).eq('status','pending').select('id,name,status,admin_note').single();
-      if(updateError||!updated) throw new Error('Jamoa tasdig‘ini saqlash amalga oshmadi.');
-      return {success:true,team:updated,chatRoomId:roomId};
-    }
-    return {success:true,team,chatRoomId:roomId};
-  }
-  const {data:updated,error:updateError}=await this.supabase.client.from('zakovat_teams').update({
-    status:'rejected',admin_note:String(note??'').trim().slice(0,500)||null,
-    reviewed_by:admin.id,reviewed_at:new Date().toISOString(),updated_at:new Date().toISOString()
-  }).eq('id',teamId).eq('status','pending').select('id,name,status,admin_note').single();
-  if(updateError||!updated) throw new Error('Jamoa qarorini saqlash amalga oshmadi.');
-  const {error:memberReleaseError}=await this.supabase.client.from('zakovat_team_members').update({status:'removed',left_at:new Date().toISOString()}).eq('team_id',teamId).eq('status','active');
-  const {error:inviteCancelError}=await this.supabase.client.from('zakovat_team_invitations').update({status:'cancelled',responded_at:new Date().toISOString()}).eq('team_id',teamId).eq('status','pending');
-  if(memberReleaseError||inviteCancelError) throw new Error('Rad etilgan jamoa a’zolarini bo‘shatish amalga oshmadi.');
-  return {success:true,team:updated};
+  const {data,error}=await this.supabase.client.rpc('admin_review_zakovat_team',{
+    p_team_id:teamId,
+    p_decision:decision,
+    p_admin_id:admin.id,
+    p_note:String(note??'').trim().slice(0,500)||null,
+  });
+  if(error) throw new BadRequestException(error.message||'Zakovat jamoasi qarorini atomik saqlash amalga oshmadi.');
+  return data;
 }
+
 async createZakovatCompetition(initData:string,input:{title?:string;description?:string;questionCount?:number;minTeams?:number;maxTeams?:number;firstPlaceStars?:number;secondPlaceStars?:number;thirdPlaceStars?:number;startsAt?:string}){
   const admin=await this.access(initData,['super_admin','zakovat']);
   const title=String(input.title??'').trim();const questionCount=Number(input.questionCount);
@@ -857,18 +826,9 @@ async reviewZakovatAnswer(initData:string,answerId:string,isCorrect:boolean,poin
 async cancelZakovatCompetition(initData:string,competitionId:string){
   await this.access(initData,['super_admin','zakovat']);
   if(!competitionId)throw new BadRequestException('Musobaqa tanlanmagan.');
-  const {data:competition,error}=await this.supabase.client.from('zakovat_competitions')
-    .select('id,status').eq('id',competitionId).maybeSingle();
-  if(error||!competition)throw new NotFoundException('Musobaqa topilmadi.');
-  if(competition.status==='completed')throw new BadRequestException('Yakunlangan musobaqani bekor qilib bo‘lmaydi.');
-  if(competition.status==='cancelled')return {success:true,status:'cancelled'};
-  const now=new Date().toISOString();
-  const [rounds,updated]=await Promise.all([
-    this.supabase.client.from('zakovat_question_rounds').update({status:'closed',closed_at:now}).eq('competition_id',competitionId).eq('status','open'),
-    this.supabase.client.from('zakovat_competitions').update({status:'cancelled',updated_at:now}).eq('id',competitionId).neq('status','completed').select('id,status').maybeSingle(),
-  ]);
-  if(rounds.error||updated.error||!updated.data)throw new Error('Musobaqani bekor qilish amalga oshmadi.');
-  return {success:true,status:updated.data.status};
+  const {data,error}=await this.supabase.client.rpc('admin_cancel_zakovat_competition',{p_competition_id:competitionId});
+  if(error)throw new BadRequestException(error.message||'Musobaqani atomik bekor qilish amalga oshmadi.');
+  return data;
 }
 async finalizeZakovatCompetition(initData:string,competitionId:string,places:{teamId:string;place:number}[]){
   const admin=await this.access(initData,['super_admin','zakovat']);
