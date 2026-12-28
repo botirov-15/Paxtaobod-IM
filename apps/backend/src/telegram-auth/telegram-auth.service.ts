@@ -1667,75 +1667,44 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const user=await this.requireStudent(initData);
     await this.requirePlatformFeature('zakovat_enabled','Zakovat qatnashuvi administrator tomonidan vaqtincha to‘xtatilgan.');
     if(!teamId||!invitedUserId||invitedUserId===user.id) throw new BadRequestException('Taklif ma’lumotlari noto‘g‘ri.');
-    const {data:team,error}=await this.supabase.client.from('zakovat_teams').select('id,status,captain_user_id').eq('id',teamId).maybeSingle();
-    if(error||!team) throw new NotFoundException('Jamoa topilmadi.');
-    if(team.captain_user_id!==user.id||team.status!=='draft') throw new ForbiddenException('Faqat jamoa sardori qoralamadagi jamoaga a’zo taklif qila oladi.');
-    const [opt,members,existing,captainOpt]=await Promise.all([
-      this.supabase.client.from('zakovat_opt_ins').select('is_active').eq('user_id',invitedUserId).maybeSingle(),
-      this.supabase.client.from('zakovat_team_members').select('id').eq('team_id',teamId).eq('status','active'),
-      this.supabase.client.from('zakovat_team_members').select('id').eq('user_id',invitedUserId).eq('status','active').maybeSingle(),
-      this.supabase.client.from('zakovat_opt_ins').select('is_active').eq('user_id',user.id).maybeSingle(),
-    ]);
-    if(opt.error||members.error||existing.error||captainOpt.error) throw new Error('Taklif shartlarini tekshirish amalga oshmadi.');
-    if(!captainOpt.data?.is_active) throw new BadRequestException('Taklif yuborish uchun Zakovat qatnashish holatini yoqing.');
-    if(!opt.data?.is_active) throw new BadRequestException('Bu o‘quvchi Zakovatga qatnashish uchun “+” tugmasini bosmagan.');
-    if(existing.data) throw new ConflictException('Bu o‘quvchi boshqa jamoa tarkibida.');
-    if((members.data??[]).length>=6) throw new BadRequestException('Jamoada ko‘pi bilan 6 nafar o‘quvchi bo‘lishi mumkin.');
-    const {data,error:inviteError}=await this.supabase.client.from('zakovat_team_invitations').insert({team_id:teamId,invited_user_id:invitedUserId,invited_by:user.id,status:'pending'}).select('id,status').single();
-    if(inviteError?.code==='23505') throw new ConflictException('Bu o‘quvchiga taklif avval yuborilgan.');
-    if(inviteError||!data) throw new Error('Jamoaga taklif yuborilmadi.');
-    return {success:true,invitation:data};
+    const {data,error}=await this.supabase.client.rpc('create_zakovat_invitation',{
+      p_user_id:user.id,p_team_id:teamId,p_invited_user_id:invitedUserId,
+    });
+    if(error){
+      const message=String(error.message??'');
+      if(message.includes('boshqa jamoa')||message.includes('band')||message.includes('bo‘sh joy'))throw new ConflictException(message);
+      throw new BadRequestException(message||'Jamoaga taklif yuborilmadi.');
+    }
+    return data;
   }
 
-  async respondZakovatInvitation(initData:string,invitationId:string,decision:'accept'|'decline') {
+async respondZakovatInvitation(initData:string,invitationId:string,decision:'accept'|'decline') {
     const user=await this.requireStudent(initData);
     if(decision==='accept')await this.requirePlatformFeature('zakovat_enabled','Zakovat qatnashuvi administrator tomonidan vaqtincha to‘xtatilgan.');
     if(!invitationId||!['accept','decline'].includes(decision)) throw new BadRequestException('Taklif javobi noto‘g‘ri.');
-    const {data:invite,error}=await this.supabase.client.from('zakovat_team_invitations').select('id,team_id,status').eq('id',invitationId).eq('invited_user_id',user.id).eq('status','pending').maybeSingle();
-    if(error||!invite) throw new NotFoundException('Faol taklif topilmadi.');
-    if(decision==='decline') {
-      const {error:updateError}=await this.supabase.client.from('zakovat_team_invitations').update({status:'declined',responded_at:new Date().toISOString()}).eq('id',invitationId);
-      if(updateError) throw new Error('Taklifni rad etib bo‘lmadi.');
-      return {success:true,status:'declined'};
+    const {data,error}=await this.supabase.client.rpc('respond_zakovat_invitation',{
+      p_user_id:user.id,p_invitation_id:invitationId,p_decision:decision,
+    });
+    if(error){
+      const message=String(error.message??'');
+      if(message.includes('allaqachon')||message.includes('bo‘sh joy')||message.includes('yopilgan'))throw new ConflictException(message);
+      throw new BadRequestException(message||'Taklifga javob berilmadi.');
     }
-    const [team,membership,members,opt]=await Promise.all([
-      this.supabase.client.from('zakovat_teams').select('id,status').eq('id',invite.team_id).maybeSingle(),
-      this.supabase.client.from('zakovat_team_members').select('id').eq('user_id',user.id).eq('status','active').maybeSingle(),
-      this.supabase.client.from('zakovat_team_members').select('id').eq('team_id',invite.team_id).eq('status','active'),
-      this.supabase.client.from('zakovat_opt_ins').select('is_active').eq('user_id',user.id).maybeSingle(),
-    ]);
-    if(team.error||membership.error||members.error||opt.error) throw new Error('Jamoaga qo‘shilish holatini tekshirish amalga oshmadi.');
-    if(!opt.data?.is_active) throw new BadRequestException('Taklifni qabul qilish uchun avval Zakovatga qatnashish holatini yoqing.');
-    if(!team.data||team.data.status!=='draft') throw new ConflictException('Bu jamoa takliflari yopilgan.');
-    if(membership.data) throw new ConflictException('Siz allaqachon boshqa jamoaga a’zosiz.');
-    if((members.data??[]).length>=6) throw new ConflictException('Jamoada bo‘sh joy qolmagan.');
-    const {error:memberError}=await this.supabase.client.from('zakovat_team_members').insert({team_id:invite.team_id,user_id:user.id,member_role:'member',status:'active'});
-    if(memberError?.code==='23505') throw new ConflictException('Siz allaqachon ushbu jamoaga qo‘shilgansiz yoki boshqa jamoaga a’zosiz.');
-    if(memberError) throw new Error('Jamoaga qo‘shilish amalga oshmadi.');
-    const {error:updateError}=await this.supabase.client.from('zakovat_team_invitations').update({status:'accepted',responded_at:new Date().toISOString()}).eq('id',invitationId).eq('status','pending');
-    if(updateError) throw new Error('Taklif holatini yangilash amalga oshmadi.');
-    return {success:true,status:'accepted'};
+    return data;
   }
 
-  async submitZakovatTeam(initData:string,teamId:string) {
+async submitZakovatTeam(initData:string,teamId:string) {
     const user=await this.requireStudent(initData);
     await this.requirePlatformFeature('zakovat_enabled','Zakovat qatnashuvi administrator tomonidan vaqtincha to‘xtatilgan.');
-    const {data:team,error}=await this.supabase.client.from('zakovat_teams').select('id,status,captain_user_id').eq('id',teamId).maybeSingle();
-    if(error||!team) throw new NotFoundException('Jamoa topilmadi.');
-    if(team.captain_user_id!==user.id||team.status!=='draft') throw new ForbiddenException('Faqat sardor jamoani adminga yubora oladi.');
-    const [members,opt]=await Promise.all([
-      this.supabase.client.from('zakovat_team_members').select('user_id').eq('team_id',teamId).eq('status','active'),
-      this.supabase.client.from('zakovat_opt_ins').select('is_active').eq('user_id',user.id).maybeSingle(),
-    ]);
-    if(members.error||opt.error) throw new Error('Jamoa tarkibini tekshirish amalga oshmadi.');
-    if(!opt.data?.is_active) throw new BadRequestException('Jamoani yuborish uchun Zakovat qatnashish holatini yoqing.');
-    if((members.data??[]).length<3||(members.data??[]).length>6) throw new BadRequestException('Jamoa tarkibida 3–6 nafar tasdiqlagan o‘quvchi bo‘lishi kerak.');
-    const {data,error:updateError}=await this.supabase.client.from('zakovat_teams').update({status:'pending',updated_at:new Date().toISOString()}).eq('id',teamId).eq('status','draft').select('id,name,status').single();
-    if(updateError||!data) throw new Error('Jamoani adminga yuborib bo‘lmadi.');
-    return {success:true,team:data};
+    if(!teamId)throw new BadRequestException('Jamoa tanlanmagan.');
+    const {data,error}=await this.supabase.client.rpc('submit_zakovat_team',{
+      p_user_id:user.id,p_team_id:teamId,
+    });
+    if(error)throw new BadRequestException(error.message||'Jamoani adminga yuborib bo‘lmadi.');
+    return data;
   }
 
-  async submitZakovatAnswer(initData:string,questionId:string,answerText:string) {
+async submitZakovatAnswer(initData:string,questionId:string,answerText:string) {
     const user=await this.requireStudent(initData);
     await this.requirePlatformFeature('zakovat_enabled','Zakovat qatnashuvi administrator tomonidan vaqtincha to‘xtatilgan.');
     const {data,error}=await this.supabase.client.rpc('zakovat_submit_answer',{p_user_id:user.id,p_question_id:questionId,p_answer_text:answerText});
