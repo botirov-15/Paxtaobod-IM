@@ -66,6 +66,7 @@ SECURITY DEFINER
 SET search_path = public
 AS $function$
 DECLARE
+  invitation_team_id uuid;
   invitation_row public.zakovat_team_invitations%rowtype;
   team_row public.zakovat_teams%rowtype;
   member_count integer;
@@ -73,6 +74,18 @@ BEGIN
   IF p_decision NOT IN ('accept','decline') OR p_user_id IS NULL OR p_invitation_id IS NULL THEN
     RAISE EXCEPTION 'Taklif javobi noto‘g‘ri';
   END IF;
+
+  -- Always lock team before invitation, matching invite and submit lock order.
+  SELECT team_id INTO invitation_team_id
+  FROM public.zakovat_team_invitations
+  WHERE id = p_invitation_id AND invited_user_id = p_user_id;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Faol taklif topilmadi'; END IF;
+
+  SELECT * INTO team_row
+  FROM public.zakovat_teams
+  WHERE id = invitation_team_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Jamoa topilmadi'; END IF;
 
   SELECT * INTO invitation_row
   FROM public.zakovat_team_invitations
@@ -87,8 +100,7 @@ BEGIN
     RETURN jsonb_build_object('success',true,'status','declined');
   END IF;
 
-  SELECT * INTO team_row FROM public.zakovat_teams WHERE id = invitation_row.team_id FOR UPDATE;
-  IF NOT FOUND OR team_row.status <> 'draft' THEN
+  IF team_row.status <> 'draft' THEN
     RAISE EXCEPTION 'Jamoa takliflari yopilgan';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.zakovat_opt_ins WHERE user_id = p_user_id AND is_active = true) THEN
@@ -99,11 +111,11 @@ BEGIN
   END IF;
 
   SELECT count(*) INTO member_count FROM public.zakovat_team_members
-  WHERE team_id = invitation_row.team_id AND status = 'active';
+  WHERE team_id = invitation_team_id AND status = 'active';
   IF member_count >= 6 THEN RAISE EXCEPTION 'Jamoada bo‘sh joy qolmagan'; END IF;
 
   INSERT INTO public.zakovat_team_members(team_id,user_id,member_role,status)
-  VALUES (invitation_row.team_id,p_user_id,'member','active');
+  VALUES (invitation_team_id,p_user_id,'member','active');
 
   UPDATE public.zakovat_team_invitations
   SET status = 'accepted',responded_at = now()
