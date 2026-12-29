@@ -199,7 +199,7 @@ export interface StudentProfileSummary{
  games:{completed:number;inProgress:{id:string;title:string;startedAt:string|null;score:number}[];recent:{id:string;title:string;score:number;finishedAt:string}[]};
  starHistory:{id:string;amount:number;activityType:string;reason:string|null;createdAt:string}[];achievements:{id:string;awardedAt:string;achievement:{id:string;title:string;description:string|null;icon_path:string|null}|null}[];certificates:{id:string;title:string;description:string|null;pdfPath:string|null;issuedAt:string}[];
 }
-export interface SocialPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;relationship?:'friend'|'incoming'|'sent'|'none';isFollowing?:boolean;}
+export interface SocialPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;classId?:string|null;lastSeenAt?:string|null;relationship?:'friend'|'incoming'|'sent'|'none';isFollowing?:boolean;}
 export async function updateStudentProfile(input:{nickname:string;bio:string;profileTheme:'emerald'|'gold'|'classic';selectedBadges:string[];avatarBase64?:string;avatarMimeType?:string;removeAvatar?:boolean}){return post<{success:boolean}>('/api/auth/profile/update',{initData:WebApp.initData,...input});}
 export async function getSocialFollows(direction:'followers'|'following'){return post<SocialPerson[]>('/api/auth/social/follows',{initData:WebApp.initData,direction});}
 export async function toggleSocialFollow(targetId:string){return post<{success:boolean;following:boolean;followersCount:number}>('/api/auth/social/follow/toggle',{initData:WebApp.initData,targetId});}
@@ -209,6 +209,8 @@ export interface SocialOverview{friends:SocialPerson[];incoming:SocialRequest[];
 export interface ChatMessage{id:string;sender_id:string;message_type:string;body:string|null;file_path?:string|null;mediaUrl?:string|null;reply_to_id?:string|null;forwarded_from_id?:string|null;reply?:{id:string;sender:string;body:string|null;messageType:string}|null;created_at:string;edited_at:string|null;deleted_at:string|null;isRead:boolean;sender:{name:string;nickname:string|null}|null;}
 export async function getStudentProfile(){return cachedPost<StudentProfileSummary>('/api/auth/profile/summary',{initData:WebApp.initData},20000);}
 export async function getSocialOverview(){return cachedPost<SocialOverview>('/api/auth/social/overview',{initData:WebApp.initData},20000);}
+export interface OnlineSchoolStudents{students:SocialPerson[];classes:{id:string;name:string}[];}
+export async function getOnlineSchoolStudents(){return post<OnlineSchoolStudents>('/api/auth/social/online',{initData:WebApp.initData});}
 export async function searchSocialStudents(search:string){return post<SocialPerson[]>('/api/auth/social/search',{initData:WebApp.initData,search});}
 export async function sendSocialFriendRequest(receiverId:string){return post<{success:true;status:'pending'|'accepted'}>('/api/auth/social/friends/request',{initData:WebApp.initData,receiverId});}
 export async function respondSocialFriendRequest(requestId:string,decision:'accept'|'decline'){return post<{success:true;status:string}>('/api/auth/social/friends/respond',{initData:WebApp.initData,requestId,decision});}
@@ -249,7 +251,7 @@ export async function sendAdminSupportReply(conversationId:string,body:string){r
 export async function setAdminSupportStatus(conversationId:string,status:'open'|'closed'){return post<{id:string;status:'open'|'closed'}>('/api/admin/support/status',{initData:WebApp.initData,conversationId,status});}
 
 
-export interface ZakovatPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;isOnline?:boolean;name?:string;}
+export interface ZakovatPerson{id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null;lastSeenAt?:string|null;isOnline?:boolean;name?:string;isTeamMember?:boolean;teamName?:string|null;invitationPending?:boolean;}
 export interface ZakovatTeam{id:string;name:string;description:string|null;logo_path:string|null;captain_user_id:string;status:string;admin_note:string|null;created_at:string;myRole?:string;memberCount:number;members:(ZakovatPerson&{role:string})[];chatRoomId:string|null;}
 export interface ZakovatCompetition{id:string;title:string;description:string|null;status:string;starts_at:string|null;question_count:number;min_teams:number;max_teams:number;created_at:string;}
 export interface ZakovatOverview{enabled:boolean;optedIn:boolean;teams:ZakovatTeam[];pendingInvitations:{id:string;createdAt:string;team:{id:string;name:string;description:string|null;captain_user_id:string;status:string}|null}[];competitions:ZakovatCompetition[];liveCompetition:any;history:{competition_id:string;team_id:string;place:number;total_points:number;stars_per_member:number;awarded_at:string|null;competition_title:string;team_name:string}[];}
