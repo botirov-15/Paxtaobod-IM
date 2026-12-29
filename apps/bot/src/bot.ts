@@ -89,7 +89,7 @@ const UPDATE_BROADCAST_TEXT = [
   'Ishonchingiz, sabringiz va to‘g‘ri tushunganingiz uchun rahmat!',
   '',
   'Fikr va takliflaringizni bevosita yuborishingiz mumkin: https://t.me/Batirovdev',
-].join('\\n');
+].join('\n');
 
 function getBroadcastSupabase() {
   const url = process.env.SUPABASE_URL;
