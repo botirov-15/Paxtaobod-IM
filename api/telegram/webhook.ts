@@ -51,17 +51,19 @@ async function updateTelegramActivity(update: any): Promise<void> {
 }
 
 
-const APOLOGY_BROADCAST_KEY = 'developer-update-apology-2026-12-29';
+const APOLOGY_BROADCAST_KEY = 'developer-update-apology-formatted-2026-12-30';
 const APOLOGY_BROADCAST_TEXT = [
+  '<b>📢 MUHIM XABAR</b>',
+  '',
   'Assalomu alaykum, hurmatli o‘quvchilar!',
   '',
-  'Bugun Mini ilovada kuzatilgan ayrim texnik nosozliklar ustida ish olib borilib, tegishli tuzatishlar kiritildi. Yuzaga kelgan noqulayliklar uchun uzr so‘rayman.',
+  'Mini ilovada kuzatilgan texnik nosozliklar bartaraf etildi. Yuzaga kelgan noqulayliklar uchun uzr so‘raymiz.',
   '',
-  'Men, Botirov Abdurasul, loyiha ustida ishlash va uni yanada takomillashtirishda davom etaman.',
+  '📌 Platformani yanada yaxshilash ustida ishlash davom etmoqda.',
   '',
-  'Ishonchingiz, sabringiz va to‘g‘ri tushunganingiz uchun rahmat!',
+  'Tushunganingiz va sabringiz uchun rahmat!',
   '',
-  'Fikr va takliflaringizni bevosita yuborishingiz mumkin: https://t.me/Batirovdev',
+  '💬 <b>Taklif va murojaatlar:</b> @Batirovdev',
 ].join('\\n');
 
 async function runApologyBroadcast(res: any) {
@@ -133,7 +135,7 @@ async function runApologyBroadcast(res: any) {
       .maybeSingle();
     if (!claimed) return;
     try {
-      await bot.api.sendMessage(telegramId, APOLOGY_BROADCAST_TEXT, { link_preview_options: { is_disabled: true } });
+      await bot.api.sendMessage(telegramId, APOLOGY_BROADCAST_TEXT, { parse_mode: 'HTML', link_preview_options: { is_disabled: true } });
       await supabase.from('telegram_broadcast_deliveries')
         .update({ status: 'sent', sent_at: new Date().toISOString(), updated_at: new Date().toISOString() })
         .eq('broadcast_id', run!.id).eq('telegram_id', telegramId);
