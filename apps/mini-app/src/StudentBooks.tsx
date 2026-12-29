@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useState} from 'react';
-import {BookOpen,CheckCircle2,Clock,ExternalLink,LoaderCircle,RefreshCw,Search,Star,X} from 'lucide-react';
+import {BookOpen,CheckCircle2,Clock,Download,ExternalLink,LoaderCircle,RefreshCw,Search,Star,X} from 'lucide-react';
 import {completeStudentBookReading,getStudentBooks,startStudentBookReading} from './lib/api';
 import type {StudentBook} from './lib/api';
 type ReadingSession={bookId:string;pdfUrl:string;startedAt:string;alreadyCompleted:boolean};
@@ -45,7 +45,7 @@ export default function StudentBooks(){
    <div className="library-book-info"><div className="library-book-meta"><small>{book.subject?.name||'Maktab kutubxonasi'}</small><span className={'library-book-status '+(book.readingStatus==='completed'?'done':book.readingStatus==='reading'?'reading':'new')}>{book.readingStatus==='completed'?'O‘qilgan':book.readingStatus==='reading'?'O‘qilmoqda':'Yangi'}</span></div>
     <b>{book.title}</b><span>{book.author||'Muallif ko‘rsatilmagan'}</span>
     <p>{book.description||'Elektron kitob.'}</p>
-    <div className="library-book-bottom"><span className="book-reward"><Star size={13}/> {book.readingRewardStars} yulduz</span>{book.readingStatus==='completed'?<span className="book-completed"><CheckCircle2 size={14}/> Yulduzlar olingan</span>:<button type="button" className="book-read-button" disabled={busy||!book.pdfUrl} onClick={()=>void begin(book)}>{book.readingStatus==='reading'?'Davom ettirish':'Kitobni o‘qish'} <ExternalLink size={14}/></button>}</div>
+    <div className="library-book-bottom"><span className="book-reward"><Star size={13}/> {book.readingRewardStars} yulduz</span><div className="library-book-actions">{book.pdfDownloadUrl||book.pdfUrl?<a className="book-download-button" href={book.pdfDownloadUrl??book.pdfUrl??undefined} target="_blank" rel="noreferrer" download><Download size={14}/> Yuklab olish</a>:null}{book.readingStatus==='completed'?<span className="book-completed"><CheckCircle2 size={14}/> Yulduzlar olingan</span>:<button type="button" className="book-read-button" disabled={busy||!book.pdfUrl} onClick={()=>void begin(book)}>{book.readingStatus==='reading'?'Davom ettirish':'Kitobni o‘qish'} <ExternalLink size={14}/></button>}</div></div>
     {!book.pdfUrl&&<small className="book-link-error">PDF havolasini olishda xatolik. Yangilang.</small>}
    </div>
   </article>)}</div>}

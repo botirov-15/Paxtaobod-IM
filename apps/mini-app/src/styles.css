@@ -1924,3 +1924,31 @@ button{min-width:0}
 .welcome-logo img{width:62px;height:62px;object-fit:contain;display:block}
 .admin-brand-mark img{width:34px;height:34px;object-fit:contain;display:block}
 .admin-welcome-emblem{width:112px;height:116px;object-fit:contain;display:block}
+
+
+/* Full-screen chat navigation and group member controls */
+.profile-chat-fullscreen .chat-stitch-context,
+.profile-chat-fullscreen .chat-stitch-modes{display:none!important}
+.profile-chat-fullscreen .student-groups-panel{display:flex;flex:1 1 auto;flex-direction:column;min-height:0}
+.profile-chat-fullscreen .student-groups-panel>.chat-stitch-conversation{flex:1 1 auto}
+.profile-chat-fullscreen .chat-stitch-conversation>header{gap:10px;padding-top:max(12px,env(safe-area-inset-top))}
+.profile-chat-fullscreen .chat-stitch-conversation>header>.chat-back-button{display:flex;align-items:center;justify-content:center;gap:8px;width:auto;min-width:104px;height:46px;padding:0 14px;border-radius:12px;background:#174B36;color:#F6F3E9;font:800 12px Manrope;white-space:nowrap}
+.profile-chat-fullscreen .chat-stitch-conversation>header>.chat-back-button svg{flex:0 0 auto}
+.profile-chat-fullscreen .chat-stitch-conversation>header>.chat-group-add-button{display:flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:44px;height:42px;padding:0 10px;border-radius:11px;background:#E7EBDD;color:#174B36;font:700 10px Inter;white-space:nowrap}
+.student-group-add-panel{display:grid;gap:9px;max-height:34dvh;overflow-y:auto;padding:12px;border-bottom:1px solid #EAE2D1;background:#FFFEFA}
+.student-group-add-panel>div{display:grid;gap:4px}
+.student-group-add-panel>div>b{color:#174B36;font:800 13px Manrope}
+.student-group-add-panel small{color:#778173;font:500 10px/1.45 Inter}
+.student-group-add-panel>label{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid #E9E2D2;border-radius:10px;background:#fff;color:#263B30;font:600 11px Inter}
+.student-group-add-panel>label input{width:17px;height:17px;accent-color:#174B36}
+.student-group-add-panel>label span{display:grid;gap:2px}
+.student-group-add-panel>label small{color:#889184;font-size:9px}
+.student-group-add-panel>button{min-height:42px;border:0;border-radius:11px;background:#174B36;color:#fff;font:800 11px Manrope}
+.student-group-add-panel>button:disabled{opacity:.45}
+.chat-inline-success,.chat-inline-error{flex:0 0 auto;margin:7px 10px 0;padding:9px 11px;border-radius:9px;font:600 10px/1.4 Inter}
+.chat-inline-success{background:#eaf5eb;color:#24613b}
+.chat-inline-error{background:#fff0ee;color:#9c342d}
+.library-book-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.book-download-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 10px;border:1px solid #D8C69B;border-radius:9px;background:#F7F4EA;color:#174B36;font:700 10px Inter;text-decoration:none;white-space:nowrap}
+.book-download-button:active{transform:translateY(1px)}
+@media(max-width:420px){.library-book-actions{width:100%;justify-content:space-between}.book-download-button,.book-read-button{flex:1}}
