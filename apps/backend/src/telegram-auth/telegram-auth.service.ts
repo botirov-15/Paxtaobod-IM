@@ -1645,27 +1645,42 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     await this.requirePlatformFeature('zakovat_enabled','Zakovat qatnashuvi administrator tomonidan vaqtincha to‘xtatilgan.');
     const term=String(search??'').trim().replace(/[^\p{L}\p{N}_ -]/gu,' ').replace(/\s+/g,' ').slice(0,50);
     if(term.length<2) return [];
-    const [optIns,admins]=await Promise.all([
-      this.supabase.client.from('zakovat_opt_ins').select('user_id').eq('is_active',true).neq('user_id',user.id).limit(2000),
+    const [admins,peopleResult]=await Promise.all([
       this.supabase.client.from('admin_accounts').select('user_id').eq('status','active'),
+      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at')
+        .eq('registration_status','profile_completed')
+        .neq('id',user.id)
+        .or('first_name.ilike.%'+term+'%,last_name.ilike.%'+term+'%,nickname.ilike.%'+term+'%')
+        .order('first_name',{ascending:true}).limit(100),
     ]);
-    if(optIns.error||admins.error) throw new Error('Zakovat qatnashchilarini qidirish amalga oshmadi.');
-    const optedIds=(optIns.data??[]).map((x:any)=>x.user_id).filter((id:string)=>!(admins.data??[]).some((a:any)=>a.user_id===id));
-    if(!optedIds.length) return [];
-    const [people,members]=await Promise.all([
-      this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,last_seen_at').in('id',optedIds)
-        .eq('registration_status','profile_completed').or('first_name.ilike.%'+term+'%,last_name.ilike.%'+term+'%,nickname.ilike.%'+term+'%').limit(30),
-      this.supabase.client.from('zakovat_team_members').select('user_id').eq('status','active').in('user_id',optedIds),
+    if(admins.error||peopleResult.error) throw new Error('Zakovat qatnashchilarini qidirish amalga oshmadi.');
+    const adminIds=new Set((admins.data??[]).map((x:any)=>x.user_id));
+    const people=(peopleResult.data??[]).filter((person:any)=>!adminIds.has(person.id));
+    if(!people.length) return [];
+    const ids=people.map((person:any)=>person.id);
+    const [members,invites]=await Promise.all([
+      this.supabase.client.from('zakovat_team_members').select('user_id,team_id').eq('status','active').in('user_id',ids),
+      this.supabase.client.from('zakovat_team_invitations').select('invited_user_id,team_id,status').eq('status','pending').eq('invited_by',user.id).in('invited_user_id',ids),
     ]);
-    if(people.error||members.error) throw new Error('Qidiruv natijalarini yuklash amalga oshmadi.');
-    const busyIds=new Set((members.data??[]).map((x:any)=>x.user_id));
-    const classIds=[...new Set((people.data??[]).map((x:any)=>x.class_id).filter(Boolean))];
-    const classes=classIds.length?await this.supabase.client.from('classes').select('id,name').in('id',classIds):{data:[],error:null};
-    if(classes.error) throw new Error('Sinflarni yuklash amalga oshmadi.');
+    if(members.error||invites.error) throw new Error('Jamoa a’zoligi va takliflar holatini yuklash amalga oshmadi.');
+    const classIds=[...new Set(people.map((x:any)=>x.class_id).filter(Boolean))];
+    const teamIds=[...new Set((members.data??[]).map((x:any)=>x.team_id))];
+    const [classes,teams]=await Promise.all([
+      classIds.length?this.supabase.client.from('classes').select('id,name').in('id',classIds):Promise.resolve({data:[],error:null}),
+      teamIds.length?this.supabase.client.from('zakovat_teams').select('id,name').in('id',teamIds):Promise.resolve({data:[],error:null}),
+    ]);
+    if(classes.error||teams.error) throw new Error('Jamoa yoki sinf ma’lumotlari yuklanmadi.');
     const classMap=new Map((classes.data??[]).map((x:any)=>[x.id,x.name]));
-    return (people.data??[]).filter((x:any)=>!busyIds.has(x.id)).map((x:any)=>({id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,className:classMap.get(x.class_id)??null,lastSeenAt:x.last_seen_at??null}));
+    const teamMap=new Map((teams.data??[]).map((x:any)=>[x.id,x.name]));
+    const memberMap=new Map((members.data??[]).map((x:any)=>[x.user_id,x.team_id]));
+    const pendingIds=new Set((invites.data??[]).map((x:any)=>x.invited_user_id));
+    return people.map((x:any)=>({
+      id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,
+      className:classMap.get(x.class_id)??null,lastSeenAt:x.last_seen_at??null,
+      isTeamMember:memberMap.has(x.id),teamName:memberMap.has(x.id)?teamMap.get(memberMap.get(x.id))??null:null,
+      invitationPending:pendingIds.has(x.id),
+    }));
   }
-
   async createZakovatTeam(initData:string,input:{name?:string;description?:string}) {
     const [user,featureEnabled]=await Promise.all([
       this.requireStudent(initData),
