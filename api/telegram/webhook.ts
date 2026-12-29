@@ -4,6 +4,11 @@ import { bot } from '../../apps/bot/src/bot';
 
 let botInitialization: Promise<void> | undefined;
 
+function safeErrorType(error: unknown): string {
+  // Telegram SDK errors may include request configuration and credentials.
+  return error instanceof Error ? error.name : 'UnknownError';
+}
+
 function getServerSupabaseKey(): string | undefined {
   const candidates=[process.env.SUPABASE_SERVICE_ROLE_KEY,process.env.SUPABASE_SECRET_KEY]
     .filter((value):value is string=>Boolean(value));
@@ -41,7 +46,7 @@ async function updateTelegramActivity(update: any): Promise<void> {
       .eq('telegram_id',String(from.id));
     if(error)console.error('Mini App user activity tracking failed:',error.message);
   }catch(error){
-    console.error('Telegram activity tracking failed:',error);
+    console.error('Telegram activity tracking failed:',safeErrorType(error));
   }
 }
 
@@ -69,7 +74,7 @@ async function ensureBotInitialized(): Promise<void> {
           { command: 'myid', description: 'Telegram ID raqamini ko‘rish' },
         ]);
       } catch (error) {
-        console.error('Telegram command menu setup failed:', error);
+        console.error('Telegram command menu setup failed:', safeErrorType(error));
       }
 
       try {
@@ -84,7 +89,7 @@ async function ensureBotInitialized(): Promise<void> {
           });
         }
       } catch (error) {
-        console.error('Telegram Mini App menu button setup failed:', error);
+        console.error('Telegram Mini App menu button setup failed:', safeErrorType(error));
       }
     })().catch((error) => {
       // Do not keep a rejected promise cached: the next webhook request can retry.
@@ -98,7 +103,7 @@ async function ensureBotInitialized(): Promise<void> {
 export default async function handler(req: any, res: any) {
   if(req.method==='GET'){
     try{await ensureBotInitialized();return res.status(200).send('Telegram webhook is active');}
-    catch(error){console.error('Telegram webhook initialization failed:',error);return res.status(503).send('Telegram webhook is not configured');}
+    catch(error){console.error('Telegram webhook initialization failed:',safeErrorType(error));return res.status(503).send('Telegram webhook is not configured');}
   }
   if(req.method!=='POST')return res.status(405).send('Method not allowed');
 
@@ -112,7 +117,7 @@ export default async function handler(req: any, res: any) {
     if(!valid){
       // The first request after deployment may still use the previous webhook configuration.
       // Initialize once so Telegram receives the new secret_token, then let Telegram retry.
-      if(!botInitialization){try{await ensureBotInitialized();}catch(error){console.error('Telegram webhook secret rotation failed:',error);}}
+      if(!botInitialization){try{await ensureBotInitialized();}catch(error){console.error('Telegram webhook secret rotation failed:',safeErrorType(error));}}
       return res.status(401).send('Unauthorized webhook');
     }
   }
@@ -131,7 +136,7 @@ export default async function handler(req: any, res: any) {
     await bot.handleUpdate(update);
     return res.status(200).send('OK');
   } catch (error) {
-    console.error('Telegram webhook update failed:', error);
+    console.error('Telegram webhook update failed:', safeErrorType(error));
     return res.status(500).send('Webhook processing failed');
   }
 }
