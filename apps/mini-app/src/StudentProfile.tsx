@@ -10,7 +10,7 @@ import type {AppUser,StudentProfileSummary,SocialOverview,SocialPerson,ChatMessa
 import {getStudentProfile,getSocialOverview,getOnlineSchoolStudents,getStudentPosts,getStudentGroups,createStudentGroup,addStudentGroupMembers,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,getSocialFollows,toggleSocialFollow,openSocialChat,getSocialChatMessages,sendSocialChatMessage,sendSocialChatMedia,getStudentZakovat,editSocialChatMessage,deleteSocialChatMessage,forwardSocialChatMessage,reportSocialChatMessage,blockSocialStudent} from './lib/api';
 
 type View='overview'|'activity'|'friends'|'chats'|'posts'|'support'|'settings';
-export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigate:(tab:'tests'|'games'|'zakovat'|'ranking')=>void}){
+export default function StudentProfile({user,onNavigate,initialChatPerson,onChatOpened}:{user:AppUser;onNavigate:(tab:'tests'|'games'|'zakovat'|'ranking')=>void;initialChatPerson?:SocialPerson|null;onChatOpened?:()=>void}){
  const [view,setView]=useState<View>('overview');
  const [profile,setProfile]=useState<StudentProfileSummary|null>(null);
  const [social,setSocial]=useState<SocialOverview|null>(null);
@@ -59,6 +59,7 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
  const [emojiOpen,setEmojiOpen]=useState(false);
  const [networkOnline,setNetworkOnline]=useState(true);
  const bottomRef=useRef<HTMLDivElement|null>(null);
+ const initialChatHandledRef=useRef('');
 
  async function refresh(){
   if(!profile)setLoading(true);
@@ -119,6 +120,7 @@ useEffect(()=>{
   catch(e){setChatError(e instanceof Error?e.message:'Chatni ochib bo‘lmadi.');}
   finally{setBusy('');}
  }
+ useEffect(()=>{if(!initialChatPerson){initialChatHandledRef.current='';return;}if(initialChatHandledRef.current===initialChatPerson.id)return;initialChatHandledRef.current=initialChatPerson.id;void startChat(initialChatPerson).finally(()=>onChatOpened?.());},[initialChatPerson?.id]);
  async function openExistingChat(roomId:string,person:SocialPerson|null){
   setActiveRoom(roomId);setActivePerson(person);setActiveTeamId('');setActiveGroupId('');setChatViewMode('private');setMessages([]);setReplyTarget(null);setForwardMessageId('');setChatError('');
   try{setSocial(await getSocialOverview());}catch(e){setChatError(e instanceof Error?e.message:'Chatlar ro‘yxatini yangilab bo‘lmadi.');}
