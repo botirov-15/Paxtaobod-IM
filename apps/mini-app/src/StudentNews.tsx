@@ -6,7 +6,7 @@ import {getPublishedNews,getStudentNotifications,markAllStudentNotificationsRead
 const fallbackImage='https://raw.githubusercontent.com/botirov-15/Paxtaobod-IM/main/talaba_yangiliklar_va_bildirishnomalar/images/image_1.png';
 const dateLabel=(value:string|null|undefined)=>value?new Date(value).toLocaleDateString('uz-UZ',{day:'numeric',month:'long',year:'numeric'}):'Maktab yangiligi';
 function NoticeIcon({type}:{type:string}){if(type.includes('test')||type.includes('certificate'))return <Trophy size={17}/>;if(type.includes('book'))return <BookOpen size={17}/>;if(type.includes('chat')||type.includes('message'))return <MessageCircle size={17}/>;if(type.includes('game'))return <Gamepad2 size={17}/>;return <Bell size={17}/>;}
-export default function StudentNews({onBack}:{onBack:()=>void}){
+export default function StudentNews({onBack,onOpenNotification}:{onBack:()=>void;onOpenNotification?:(item:StudentNotification)=>void}){
  const [news,setNews]=useState<SchoolNews[]>([]);
  const [notifications,setNotifications]=useState<StudentNotification[]>([]);
  const [loading,setLoading]=useState(true);
@@ -30,7 +30,7 @@ export default function StudentNews({onBack}:{onBack:()=>void}){
  }
  async function markOne(item:StudentNotification){
   setReadBusy(item.id);
-  try{await markStudentNotificationRead(item.id);setNotifications(items=>items.filter(x=>x.id!==item.id));}
+  try{await markStudentNotificationRead(item.id);setNotifications(items=>items.filter(x=>x.id!==item.id));onOpenNotification?.(item);}
   catch(e){setError(e instanceof Error?e.message:'Bildirishnomani o‘qilgan deb belgilab bo‘lmadi.');}
   finally{setReadBusy('');}
  }
