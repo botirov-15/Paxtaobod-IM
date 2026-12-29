@@ -7,7 +7,7 @@ import type {FormEvent} from 'react';
 import WebApp from '@twa-dev/sdk';
 import {Award,BookOpen,Check,ChevronRight,Gamepad2,MessageCircle,RefreshCw,Search,Send,ShieldCheck,Settings,Star,Trophy,UserPlus,Users,LogOut,ArrowLeft,Medal,Pin,WifiOff,ImagePlus,Mic,Square,Paperclip,Ban,X,Smile} from 'lucide-react';
 import type {AppUser,StudentProfileSummary,SocialOverview,SocialPerson,ChatMessage,ZakovatOverview,ZakovatTeam,StudentPost,StudentGroupChat} from './lib/api';
-import {getStudentProfile,getSocialOverview,getStudentPosts,getStudentGroups,createStudentGroup,addStudentGroupMembers,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,getSocialFollows,toggleSocialFollow,openSocialChat,getSocialChatMessages,sendSocialChatMessage,sendSocialChatMedia,getStudentZakovat,editSocialChatMessage,deleteSocialChatMessage,forwardSocialChatMessage,reportSocialChatMessage,blockSocialStudent} from './lib/api';
+import {getStudentProfile,getSocialOverview,getOnlineSchoolStudents,getStudentPosts,getStudentGroups,createStudentGroup,addStudentGroupMembers,searchSocialStudents,sendSocialFriendRequest,respondSocialFriendRequest,getSocialFollows,toggleSocialFollow,openSocialChat,getSocialChatMessages,sendSocialChatMessage,sendSocialChatMedia,getStudentZakovat,editSocialChatMessage,deleteSocialChatMessage,forwardSocialChatMessage,reportSocialChatMessage,blockSocialStudent} from './lib/api';
 
 type View='overview'|'activity'|'friends'|'chats'|'posts'|'support'|'settings';
 export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigate:(tab:'tests'|'games'|'zakovat'|'ranking')=>void}){
@@ -32,6 +32,9 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
  const [chatFilter,setChatFilter]=useState<'all'|'private'|'team'|'unread'>('all');
  const [teamOverview,setTeamOverview]=useState<ZakovatOverview|null>(null);
  const [groupChats,setGroupChats]=useState<StudentGroupChat[]>([]);
+ const [onlineStudents,setOnlineStudents]=useState<SocialPerson[]>([]);
+ const [onlineClasses,setOnlineClasses]=useState<{id:string;name:string}[]>([]);
+ const [onlineClassId,setOnlineClassId]=useState('');
  const [activeGroupId,setActiveGroupId]=useState('');
  const [groupName,setGroupName]=useState('');
  const [groupMemberIds,setGroupMemberIds]=useState<string[]>([]);
@@ -77,7 +80,7 @@ export default function StudentProfile({user,onNavigate}:{user:AppUser;onNavigat
   const timer=window.setTimeout(()=>{searchSocialStudents(search.trim()).then(data=>{if(live)setResults(data);}).catch(e=>{if(live)setChatError(e instanceof Error?e.message:'Qidiruv amalga oshmadi.');}).finally(()=>{if(live)setSearching(false);});},350);
   return()=>{live=false;window.clearTimeout(timer);};
  },[search,view]);
- useEffect(()=>{if(view!=='chats')return;let live=true;const pull=async()=>{try{const [socialData,teamsData,groupsData]=await Promise.all([getSocialOverview(),getStudentZakovat(),getStudentGroups()]);if(live){setSocial(socialData);setTeamOverview(teamsData);setGroupChats(groupsData);}}catch(e){if(live)setChatError(e instanceof Error?e.message:'Chat ma’lumotlarini yangilab bo‘lmadi.');}};setTeamLoading(true);void pull().finally(()=>{if(live)setTeamLoading(false);});const timer=window.setInterval(()=>void pull(),60000);return()=>{live=false;window.clearInterval(timer);};},[view,user.id]);
+ useEffect(()=>{if(view!=='chats')return;let live=true;const pull=async()=>{try{const [socialData,teamsData,groupsData,onlineData]=await Promise.all([getSocialOverview(),getStudentZakovat(),getStudentGroups(),getOnlineSchoolStudents()]);if(live){setSocial(socialData);setTeamOverview(teamsData);setGroupChats(groupsData);setOnlineStudents(onlineData.students);setOnlineClasses(onlineData.classes);}}catch(e){if(live)setChatError(e instanceof Error?e.message:'Chat ma’lumotlarini yangilab bo‘lmadi.');}};setTeamLoading(true);void pull().finally(()=>{if(live)setTeamLoading(false);});const timer=window.setInterval(()=>void pull(),30000);return()=>{live=false;window.clearInterval(timer);};},[view,user.id]);
 useEffect(()=>{
   if(!activeRoom)return;
   let live=true;
@@ -265,6 +268,10 @@ useEffect(()=>{
      {([['list','Ro‘yxat'],['private','Shaxsiy'],['team','Jamoa'],['states','Holatlar']] as const).map(([mode,label])=><button type="button" key={mode} className={chatViewMode===mode?'active':''} onClick={()=>setChatViewMode(mode)}>{label}</button>)}
     </nav>
     {chatViewMode==='list'&&<>
+     <section className="chat-school-online">
+      <header><div><b>Butun maktab online</b><small>{onlineStudents.length} nafar o‘quvchi hozir faol</small></div><select aria-label="Online o‘quvchilar sinfi" value={onlineClassId} onChange={e=>setOnlineClassId(e.target.value)}><option value="">Barcha sinflar</option>{onlineClasses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></header>
+      <div className="chat-school-online-list">{onlineStudents.filter(person=>!onlineClassId||person.classId===onlineClassId).map(person=><button type="button" key={person.id} onClick={()=>void startChat(person)} disabled={busy===person.id}><span className="chat-school-online-avatar">{(person.firstName??'O')[0]}<i/></span><span><b>{[person.firstName,person.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>{person.className??'Sinf ko‘rsatilmagan'} · @{person.nickname??'nickname yo‘q'}</small></span><MessageCircle size={16}/></button>)}{!onlineStudents.filter(person=>!onlineClassId||person.classId===onlineClassId).length&&<p>{onlineStudents.length?'Tanlangan sinfda hozir online o‘quvchi yo‘q.':'Hozircha online o‘quvchi topilmadi.'}</p>}</div>
+     </section>
      <label className="chat-stitch-search"><Search size={17}/><input value={chatSearch} onChange={e=>setChatSearch(e.target.value)} placeholder="Chatlardan qidirish…"/></label>
      <div className="chat-stitch-filters">
       <button className={chatFilter==='all'?'active':''} onClick={()=>setChatFilter('all')}>Barchasi ({social.chats.length+(teamOverview?.teams.filter(t=>t.status==='approved'&&t.chatRoomId).length??0)+groupChats.length})</button>
@@ -308,9 +315,9 @@ useEffect(()=>{
     </div>}
     {chatViewMode==='states'&&<div className="chat-stitch-states">
      <article><MessageCircle size={20}/><div><b>Bo‘sh chat</b><small>Hali xabarlar yo‘q. Birinchi bo‘lib salom yozing!</small></div></article>
-     <article className="online-state"><span className="chat-online-dot"/><div><b>Onlayn do‘stlar</b><small>{social.friends.filter(isOnline).length} nafar do‘st hozir faol</small></div></article>
+     <article className="online-state"><span className="chat-online-dot"/><div><b>Butun maktab online</b><small>{onlineStudents.length} nafar o‘quvchi hozir faol</small></div></article>
      <article className={networkOnline?"online-state":"offline-state"}>{networkOnline?<Check size={20}/>:<WifiOff size={20}/>}<div><b>{networkOnline?"Internet aloqasi faol":"Internet aloqasi yo‘q"}</b><small>{networkOnline?"Chatlar yangi xabarlarni tekshirib turibdi.":"Aloqa tiklanganda chatlar avtomatik yangilanadi."}</small></div></article>
-     <div className="profile-social-group"><h3>Hozir onlayn</h3>{social.friends.filter(isOnline).map(person=><article key={person.id}><span className="chat-stitch-avatar"><span>{(person.firstName??'O')[0]}</span><i/></span><div><b>{[person.firstName,person.lastName].filter(Boolean).join(' ')}</b><small>@{person.nickname??'o‘quvchi'}</small></div><button type="button" onClick={()=>void startChat(person)}>Xabar</button></article>)}{!social.friends.some(isOnline)&&<p className="profile-muted-empty">Hozircha onlayn do‘st yo‘q.</p>}</div>
+     <div className="profile-social-group"><h3>Butun maktabdan online o‘quvchilar</h3><label className="profile-search"><Users size={16}/><select aria-label="Sinf bo‘yicha filtrlash" value={onlineClassId} onChange={e=>setOnlineClassId(e.target.value)}><option value="">Barcha sinflar</option>{onlineClasses.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>{onlineStudents.filter(person=>!onlineClassId||person.classId===onlineClassId).map(person=><article key={person.id}><span className="chat-stitch-avatar"><span>{(person.firstName??'O')[0]}</span><i/></span><div><b>{[person.firstName,person.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>{person.className??'Sinf ko‘rsatilmagan'} · @{person.nickname??'o‘quvchi'}</small></div><button type="button" onClick={()=>void startChat(person)}>Xabar</button></article>)}{!onlineStudents.filter(person=>!onlineClassId||person.classId===onlineClassId).length&&<p className="profile-muted-empty">Hozircha online o‘quvchi yo‘q.</p>}</div>
     </div>}
    </section>
   </>}
