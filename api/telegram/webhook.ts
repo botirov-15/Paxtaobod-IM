@@ -118,7 +118,7 @@ async function runApologyBroadcast(res: any) {
     .select('telegram_id')
     .eq('broadcast_id', run.id)
     .eq('status', 'pending')
-    .limit(30);
+    .limit(20);
   if (pendingError || !pending) return res.status(500).json({ error: 'Could not load pending deliveries' });
 
   const results = await Promise.all(pending.map(async (recipient: { telegram_id: string | number }) => {
