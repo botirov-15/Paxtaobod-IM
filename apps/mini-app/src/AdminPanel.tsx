@@ -203,6 +203,21 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
     }catch(e){setError(e instanceof Error?e.message:'Bildirishnomalarni o‘qib, tozalash amalga oshmadi.');}
   }
 
+  async function openAdminNotification(item:StudentNotification){
+    setNotificationsOpen(false);
+    try{
+      await markAdminNotificationsRead();
+      setAdminNotifications(rows=>rows.map(row=>({...row,read_at:row.read_at??new Date().toISOString()})));
+    }catch(e){setError(e instanceof Error?e.message:'Bildirishnoma o‘qilgan deb belgilanmadi.');}
+    const type=item.type.toLowerCase();
+    if(type.includes('registration'))setSection('registration');
+    else if(type.includes('support')||type.includes('chat')||type.includes('message')||type.includes('reply'))setSection('support');
+    else if(type.includes('zakovat'))setSection('zakovat');
+    else if(type.includes('post'))setSection('student-posts');
+    else if(type.includes('news')){setSection('content');setContentSubSection('news');}
+    else setSection('students');
+  }
+
   async function dismissNotification(notificationId:string){
     try{
       await dismissAdminNotification(notificationId);
@@ -453,7 +468,7 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
     <main className="admin-main">
       <header className="admin-topbar">
         <div><small>PAXTAOBOD / ADMIN</small><b>{labels[section]}</b></div>
-        <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span>{(isSuperAdmin||permissions.includes('notifications'))&&<div className="admin-notification-wrap"><button className="admin-notification-trigger" type="button" onClick={()=>void toggleAdminNotifications()} aria-label="Bildirishnomalar"><Bell size={18}/>{adminNotifications.some(item=>!item.read_at)&&<span>{adminNotifications.filter(item=>!item.read_at).length}</span>}</button>{notificationsOpen&&<div className="admin-notification-panel"><div className="admin-notification-heading"><b>Bildirishnomalar</b><button type="button" onClick={()=>void toggleAdminNotifications()} aria-label="Yopish"><XCircle size={16}/></button></div>{adminNotifications.map(item=><article key={item.id} className={!item.read_at?'unread':''}><div className="admin-notification-item-top"><b>{item.title}</b><button type="button" className="admin-notification-dismiss" onClick={()=>void dismissNotification(item.id)} aria-label="Bildirishnomani o‘chirish" title="O‘chirish"><XCircle size={15}/></button></div><p>{item.body||'Yangi bildirishnoma'}</p><small>{new Date(item.created_at).toLocaleString('uz-UZ')}</small></article>)}{!adminNotifications.length&&<p className="admin-notification-empty">Hozircha bildirishnomalar yo‘q.</p>}</div>}</div>}<button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button></div>
+        <div className="admin-top-actions"><span className="admin-role-chip"><ShieldCheck size={14}/>{role.replaceAll('_', ' ')}</span>{(isSuperAdmin||permissions.includes('notifications'))&&<div className="admin-notification-wrap"><button className="admin-notification-trigger" type="button" onClick={()=>void toggleAdminNotifications()} aria-label="Bildirishnomalar"><Bell size={18}/>{adminNotifications.some(item=>!item.read_at)&&<span>{adminNotifications.filter(item=>!item.read_at).length}</span>}</button>{notificationsOpen&&<div className="admin-notification-panel"><div className="admin-notification-heading"><b>Bildirishnomalar</b><button type="button" onClick={()=>void toggleAdminNotifications()} aria-label="Yopish"><XCircle size={16}/></button></div>{adminNotifications.map(item=><article key={item.id} className={!item.read_at?'unread':''} role="button" tabIndex={0} onClick={()=>void openAdminNotification(item)} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();void openAdminNotification(item);}}}><div className="admin-notification-item-top"><b>{item.title}</b><button type="button" className="admin-notification-dismiss" onClick={e=>{e.stopPropagation();void dismissNotification(item.id);}} aria-label="Bildirishnomani o‘chirish" title="O‘chirish"><XCircle size={15}/></button></div><p>{item.body||'Yangi bildirishnoma'}</p><small>{new Date(item.created_at).toLocaleString('uz-UZ')}</small></article>)}{!adminNotifications.length&&<p className="admin-notification-empty">Hozircha bildirishnomalar yo‘q.</p>}</div>}</div>}<button className="admin-refresh" type="button" onClick={() => void load()} disabled={loading} aria-label="Ma’lumotlarni yangilash"><RefreshCw size={17} className={loading ? 'admin-spin' : ''}/></button></div>
       </header>
 
       <div className="admin-content">
