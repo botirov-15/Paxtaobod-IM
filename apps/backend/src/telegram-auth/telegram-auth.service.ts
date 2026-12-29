@@ -1054,7 +1054,7 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     });
     if(error){
       const message=String(error.message??'');
-      if(message.includes('faqat guruh yaratuvchisi')||message.includes('do‘st')||message.includes('bo‘sh joy')||message.includes('allaqachon'))throw new BadRequestException(message);
+      if(message.includes('faqat guruh')||message.includes('do‘st')||message.includes('bo‘sh joy')||message.includes('allaqachon'))throw new BadRequestException(message);
       throw new Error(message||'Guruhga o‘quvchi qo‘shilmadi.');
     }
     return data??{success:true,added:ids.length};
