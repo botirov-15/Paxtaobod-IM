@@ -69,4 +69,9 @@ bot.command('myid', async (ctx) => {
   await ctx.reply('Sizning Telegram ID: ' + ctx.from.id);
 });
 
-bot.catch((err) => console.error('Telegram bot xatosi:', err.error));
+bot.catch((err) => {
+  // Grammy errors can contain request configuration, including the bot token.
+  // Never serialize the raw error object into production logs.
+  const errorType = err.error instanceof Error ? err.error.name : 'UnknownError';
+  console.error('Telegram bot update failed:', errorType);
+});
