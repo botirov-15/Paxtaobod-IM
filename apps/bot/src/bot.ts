@@ -232,7 +232,7 @@ bot.command('send_update_notice', async (ctx) => {
       completed_at: new Date().toISOString(),
     }).eq('id', broadcastId);
 
-    await ctx.reply(`E’lon yuborish yakunlandi.\\nYuborildi: ${sentCount}\\nYetkazilmadi yoki holati noaniq: ${failedCount}`);
+    await ctx.reply(`E’lon yuborish yakunlandi.\nYuborildi: ${sentCount}\nYetkazilmadi yoki holati noaniq: ${failedCount}`);
   } catch (error) {
     const errorType = error instanceof Error ? error.name : 'UnknownError';
     console.error('Telegram update broadcast failed:', errorType);
