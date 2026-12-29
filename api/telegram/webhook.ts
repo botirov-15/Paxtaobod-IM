@@ -51,17 +51,17 @@ async function updateTelegramActivity(update: any): Promise<void> {
 }
 
 
-const APOLOGY_BROADCAST_KEY = 'developer-update-apology-formatted-2026-12-30';
+const APOLOGY_BROADCAST_KEY = 'developer-update-apology-polished-2026-12-30';
 const APOLOGY_BROADCAST_TEXT = [
-  '<b>📢 MUHIM XABAR</b>',
+  '<b>✨ Platformamiz haqida muhim xabar</b>',
   '',
-  'Assalomu alaykum, hurmatli o‘quvchilar!',
+  'Assalomu alaykum, aziz o‘quvchilar! 👋',
   '',
-  'Mini ilovada kuzatilgan texnik nosozliklar bartaraf etildi. Yuzaga kelgan noqulayliklar uchun uzr so‘raymiz.',
+  'Mini ilovamizda yuzaga kelgan texnik muammolar bartaraf etildi. Shu vaqt ichida noqulayliklarga duch kelganingiz uchun chin dildan uzr so‘raymiz.',
   '',
-  '📌 Platformani yanada yaxshilash ustida ishlash davom etmoqda.',
+  '🚀 Platformamizni yanada qulay, tezkor va ishonchli qilish ustida ishlashda davom etamiz.',
   '',
-  'Tushunganingiz va sabringiz uchun rahmat!',
+  '💙 Sabringiz, tushunishingiz va ishonchingiz uchun katta rahmat!',
   '',
   '💬 <b>Taklif va murojaatlar:</b> @Batirovdev',
 ].join('\n');
