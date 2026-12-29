@@ -1971,3 +1971,38 @@ button{min-width:0}
 .chat-school-online-list>p{grid-column:1/-1;margin:0;padding:12px;color:#788779;font:500 10px Inter;text-align:center}
 .zakovat-member-status{display:inline-flex;align-items:center;max-width:48%;padding:6px 9px;border-radius:9px;background:#edf2e9;color:#49634a;font:700 9px Inter}
 @media(max-width:520px){.chat-school-online-list{grid-template-columns:1fr}.chat-school-online>header{align-items:flex-start;flex-direction:column}.chat-school-online>header select{max-width:none;width:100%}.zakovat-person-result{gap:7px}.zakovat-member-status{max-width:44%;}}
+
+/* Admin direct student conversation */
+.admin-online-person{display:flex;align-items:center;gap:8px;width:100%;padding:9px 2px;border:0;border-top:1px solid #F0EBDD;background:transparent;text-align:left;cursor:pointer}
+.admin-online-person>div{display:grid;gap:3px;flex:1;min-width:0}
+.admin-online-person b{overflow:hidden;color:#263B30;font:800 10px Manrope;text-overflow:ellipsis;white-space:nowrap}
+.admin-online-person small{color:#858B7D;font:500 8px Inter}
+.admin-online-person time{color:#858B7D;font:500 8px Inter}
+.admin-online-person:hover{background:#f6f8f2}
+.admin-milestone-person{display:flex;align-items:center;gap:8px;width:100%;padding:10px 0;border:0;border-top:1px solid #F0EBDD;background:transparent;text-align:left;cursor:pointer}
+.admin-milestone-person>div{display:grid;gap:3px;flex:1;min-width:0}
+.admin-milestone-person b{overflow:hidden;color:#263B30;font:800 10px Manrope;text-overflow:ellipsis;white-space:nowrap}
+.admin-milestone-person small{color:#858B7D;font:500 8px Inter}
+.admin-milestone-person>strong{flex:0 0 auto;color:#92733B;font:800 10px Manrope}
+.admin-milestone-person.first{margin:4px -3px;padding:11px 7px;border:1px solid #D8C69B;border-radius:11px;background:#F8F3E7}
+.admin-student-chat-overlay{position:fixed;inset:0;z-index:1500;display:grid;place-items:center;padding:14px;background:#0b1729a8;backdrop-filter:blur(5px)}
+.admin-student-chat{display:flex;flex-direction:column;width:min(620px,100%);height:min(760px,90vh);overflow:hidden;border:1px solid var(--admin-border,#dce3e8);border-radius:18px;background:var(--admin-card,#fff);color:var(--admin-text,#1e293b);box-shadow:0 24px 80px #0004}
+.admin-student-chat>header{display:flex;align-items:center;gap:10px;padding:13px;border-bottom:1px solid var(--admin-border,#e1e7ed)}
+.admin-student-chat>header>button{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:9px;background:var(--admin-soft,#f4f8fc);color:inherit}
+.admin-student-chat>header>span{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#e9f2e7;color:#24543a}
+.admin-student-chat>header>div{display:grid;gap:3px;flex:1;min-width:0}
+.admin-student-chat>header b{font-size:13px}
+.admin-student-chat>header small{color:var(--admin-muted,#64748b);font-size:10px}
+.admin-student-chat-messages{display:flex;flex:1;flex-direction:column;gap:9px;overflow:auto;padding:14px;background:var(--admin-soft,#f7f9fc)}
+.admin-student-chat-messages>article{align-self:flex-start;max-width:82%;padding:9px 11px;border:1px solid var(--admin-border,#e1e7ed);border-radius:12px 12px 12px 3px;background:var(--admin-card,#fff)}
+.admin-student-chat-messages>article.mine{align-self:flex-end;border-color:#d6e8d5;border-radius:12px 12px 3px 12px;background:#edf6ec}
+.admin-student-chat-messages>article p{margin:0;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-student-chat-messages>article time{display:block;margin-top:5px;color:var(--admin-muted,#64748b);font-size:9px;text-align:right}
+.admin-student-chat-empty{display:grid;place-items:center;gap:7px;flex:1;color:var(--admin-muted,#64748b);font-size:12px;text-align:center}
+.admin-student-chat-empty small{font-size:10px}
+.admin-student-chat-error{margin:8px 12px 0;padding:8px;border-radius:9px;background:#fff0f0;color:#a52f2f;font-size:11px}
+.admin-student-chat>form{display:flex;gap:8px;padding:11px;border-top:1px solid var(--admin-border,#e1e7ed)}
+.admin-student-chat>form input{flex:1;min-width:0;padding:11px 12px;border:1px solid var(--admin-border,#dce3e8);border-radius:10px;background:var(--admin-card,#fff);color:inherit;font-size:12px}
+.admin-student-chat>form button{display:grid;place-items:center;width:40px;border:0;border-radius:10px;background:var(--admin-accent,#2875d0);color:#fff}
+.admin-student-actions{overflow-x:auto;scrollbar-width:thin}
+.admin-student-actions .admin-status-button{flex:0 0 auto}
