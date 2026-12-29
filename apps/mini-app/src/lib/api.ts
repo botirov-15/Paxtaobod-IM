@@ -171,7 +171,7 @@ export async function getAdminGames(){return post<AdminGame[]>('/api/admin/games
 export async function toggleAdminGame(gameId:string,isEnabled:boolean){return post<{success:true;game:AdminGame}>('/api/admin/games/toggle',{initData:WebApp.initData,gameId,isEnabled});}
 export async function updateAdminGameRewards(gameId:string,baseStars:number,minimumScore:number){return post<{success:true;game:AdminGame}>('/api/admin/games/rewards',{initData:WebApp.initData,gameId,baseStars,minimumScore});}
 
-export interface StudentBook{id:string;title:string;author:string|null;description:string|null;coverPath:string|null;coverUrl:string|null;subject:{name:string}|null;pdfUrl:string|null;readingRewardStars:number;readingStatus:'reading'|'completed'|null;readingStartedAt:string|null;}
+export interface StudentBook{id:string;title:string;author:string|null;description:string|null;coverPath:string|null;coverUrl:string|null;subject:{name:string}|null;pdfUrl:string|null;pdfDownloadUrl?:string|null;readingRewardStars:number;readingStatus:'reading'|'completed'|null;readingStartedAt:string|null;}
 export interface AdminBook{id:string;title:string;author:string|null;description:string|null;cover_path:string|null;subject_id:string|null;reading_reward_stars:number;status:string;created_at:string;}
 export async function getStudentBooks(){return cachedPost<StudentBook[]>('/api/auth/books',{initData:WebApp.initData},45000);}
 export async function startStudentBookReading(bookId:string){const result=await post<{bookId:string;pdfUrl:string;startedAt:string;alreadyCompleted:boolean}>('/api/auth/books/start',{initData:WebApp.initData,bookId});invalidateCached('/api/auth/books');return result;}
@@ -215,6 +215,7 @@ export async function respondSocialFriendRequest(requestId:string,decision:'acce
 export interface StudentGroupChat{id:string;name:string;createdBy:string|null;createdAt:string;memberCount:number;members:{id:string;firstName:string|null;lastName:string|null;nickname:string|null}[];lastMessage:{body:string|null;messageType:string;createdAt:string;senderId:string}|null;unread:number;}
 export async function getStudentGroups(){return cachedPost<StudentGroupChat[]>('/api/auth/social/groups',{initData:WebApp.initData},15000);}
 export async function createStudentGroup(name:string,memberIds:string[]){return post<{success:true;groupId:string;roomId:string}>('/api/auth/social/groups/create',{initData:WebApp.initData,name,memberIds});}
+export async function addStudentGroupMembers(roomId:string,memberIds:string[]){return post<{success:true;added:number}>('/api/auth/social/groups/add-members',{initData:WebApp.initData,roomId,memberIds});}
 export async function openSocialChat(friendId:string){return post<{roomId:string}>('/api/auth/social/chat/open',{initData:WebApp.initData,friendId});}
 export async function getSocialChatMessages(roomId:string){return post<ChatMessage[]>('/api/auth/social/chat/messages',{initData:WebApp.initData,roomId});}
 export async function sendSocialChatMessage(roomId:string,body:string,replyToId?:string){return post<{id:string;sender_id:string;message_type:string;body:string;created_at:string}>('/api/auth/social/chat/send',{initData:WebApp.initData,roomId,body,replyToId});}
