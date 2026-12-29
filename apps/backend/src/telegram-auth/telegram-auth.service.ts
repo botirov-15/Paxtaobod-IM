@@ -356,19 +356,26 @@ export class TelegramAuthService {
     const privatePdfPaths=[...new Set(books
       .map(book=>book.pdf_path)
       .filter((path):path is string=>Boolean(path)&&!/^https:\/\/raw\.githubusercontent\.com\/botirov-15\/Paxtaobod-IM\/[A-Za-z0-9._/-]+\.pdf$/.test(path)))];
-    const signedResult=privatePdfPaths.length
-      ?await this.supabase.client.storage.from('school-books').createSignedUrls(privatePdfPaths,3600)
-      :{data:[],error:null};
-    if(signedResult.error)throw new Error('Kitob PDF havolalarini tayyorlash amalga oshmadi.');
+    const [signedResult,downloadSignedResult]=await Promise.all([
+      privatePdfPaths.length
+        ?this.supabase.client.storage.from('school-books').createSignedUrls(privatePdfPaths,3600)
+        :Promise.resolve({data:[],error:null}),
+      privatePdfPaths.length
+        ?this.supabase.client.storage.from('school-books').createSignedUrls(privatePdfPaths,3600,{download:true})
+        :Promise.resolve({data:[],error:null}),
+    ]);
+    if(signedResult.error||downloadSignedResult.error)throw new Error('Kitob PDF havolalarini tayyorlash amalga oshmadi.');
     const signedUrlMap=new Map((signedResult.data??[]).map((item:any)=>[item.path,item.signedUrl??null]));
+    const downloadUrlMap=new Map((downloadSignedResult.data??[]).map((item:any)=>[item.path,item.signedUrl??null]));
     return books.map(book=>{
       const externalPdf=/^https:\/\/raw\.githubusercontent\.com\/botirov-15\/Paxtaobod-IM\/[A-Za-z0-9._/-]+\.pdf$/.test(book.pdf_path??'');
       const signedUrl=externalPdf?book.pdf_path:signedUrlMap.get(book.pdf_path??'')??null;
+      const downloadUrl=externalPdf?book.pdf_path:downloadUrlMap.get(book.pdf_path??'')??null;
       const progress:any=progressMap.get(book.id);
       return {id:book.id,title:book.title,author:book.author,description:book.description,
         coverPath:book.cover_path,
         coverUrl:book.cover_path?this.supabase.client.storage.from('book-covers').getPublicUrl(book.cover_path).data.publicUrl:null,
-        subject:book.subjects,pdfUrl:signedUrl,
+        subject:book.subjects,pdfUrl:signedUrl,pdfDownloadUrl:downloadUrl,
         readingRewardStars:Number((book as any).reading_reward_stars??5),readingStatus:progress?.status??null,readingStartedAt:progress?.started_at??null};
     });
   }
@@ -1036,6 +1043,21 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     const added=await this.supabase.client.from('chat_members').insert([user.id,...ids].map(userId=>({room_id:room.data.id,user_id:userId})));
     if(added.error){await this.supabase.client.from('chat_rooms').delete().eq('id',room.data.id);throw new Error('Guruh a’zolarini qo‘shib bo‘lmadi.');}
     return {success:true,groupId:room.data.id,roomId:room.data.id};
+  }
+
+  async addStudentGroupMembers(initData:string,roomId:string,memberIds:unknown) {
+    const user=await this.requireStudent(initData);
+    const ids=[...new Set((Array.isArray(memberIds)?memberIds:[]).filter((id):id is string=>typeof id==='string'&&id!==user.id))];
+    if(!roomId||ids.length<1||ids.length>19)throw new BadRequestException('Guruhga 1–19 nafar do‘st tanlang.');
+    const {data,error}=await this.supabase.client.rpc('add_student_group_members',{
+      p_user_id:user.id,p_room_id:roomId,p_member_ids:ids,
+    });
+    if(error){
+      const message=String(error.message??'');
+      if(message.includes('faqat guruh yaratuvchisi')||message.includes('do‘st')||message.includes('bo‘sh joy')||message.includes('allaqachon'))throw new BadRequestException(message);
+      throw new Error(message||'Guruhga o‘quvchi qo‘shilmadi.');
+    }
+    return data??{success:true,added:ids.length};
   }
 
   async openSocialChat(initData:string,friendId:string) {
