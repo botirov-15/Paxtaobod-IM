@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import type {FormEvent} from 'react';
 import {ArrowLeft,LoaderCircle,MessageCircle,RefreshCw,Send} from 'lucide-react';
 import {getAdminStudentChatMessages,openAdminStudentChat,sendAdminStudentChatMessage} from './lib/api';
 import type {AdminStudentChatThread} from './lib/api';
@@ -37,7 +38,7 @@ export default function AdminStudentChat({student,onClose}:{student:StudentTarge
   return()=>{live=false;window.clearInterval(timer);};
  },[roomId]);
  useEffect(()=>{bottom.current?.scrollIntoView({behavior:'smooth',block:'end'});},[thread?.messages.length]);
- async function send(e:React.FormEvent){
+ async function send(e:FormEvent){
   e.preventDefault();
   if(!roomId||!text.trim()||busy)return;
   setBusy(true);setError('');
