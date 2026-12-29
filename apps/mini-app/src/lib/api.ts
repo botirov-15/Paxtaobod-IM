@@ -245,6 +245,12 @@ export async function sendStudentSupportMessage(body:string){return post<{succes
 export interface AdminModerationReport{id:string;reporter_id:string;reported_user_id:string|null;message_id:string|null;post_id:string|null;reason:string;details:string|null;status:string;resolution:string|null;created_at:string;reporter:{id:string;name:string}|null;reportedUser:{id:string;name:string}|null;post:{id:string;caption:string;status:string;imageUrl:string|null}|null;message:{id:string;body:string|null;messageType:string;deleted:boolean}|null;}
 export async function getAdminModerationReports(){return post<AdminModerationReport[]>('/api/admin/moderation/reports',{initData:WebApp.initData});}
 export async function reviewAdminModerationReport(reportId:string,decision:'resolved'|'rejected',resolution=''){return post<{id:string;status:string}>('/api/admin/moderation/review',{initData:WebApp.initData,reportId,decision,resolution});}
+export interface AdminStudentChatMessage{id:string;senderId:string;messageType:string;body:string|null;createdAt:string;editedAt:string|null;isMine:boolean;isRead:boolean;}
+export interface AdminStudentChatThread{student:{id:string;firstName:string|null;lastName:string|null;nickname:string|null};messages:AdminStudentChatMessage[];}
+export async function openAdminStudentChat(studentId:string){return post<{roomId:string;student:AdminStudentChatThread['student']}>('/api/admin/students/chat/open',{initData:WebApp.initData,studentId});}
+export async function getAdminStudentChatMessages(roomId:string){return post<AdminStudentChatThread>('/api/admin/students/chat/messages',{initData:WebApp.initData,roomId});}
+export async function sendAdminStudentChatMessage(roomId:string,body:string){return post<{success:true;messageId:string}>('/api/admin/students/chat/send',{initData:WebApp.initData,roomId,body});}
+
 export async function getAdminSupportConversations(){return post<SupportConversation[]>('/api/admin/support/conversations',{initData:WebApp.initData});}
 export async function getAdminSupportMessages(conversationId:string){return post<SupportThread>('/api/admin/support/messages',{initData:WebApp.initData,conversationId});}
 export async function sendAdminSupportReply(conversationId:string,body:string){return post<{success:true;id:string;created_at:string}>('/api/admin/support/reply',{initData:WebApp.initData,conversationId,body});}
