@@ -863,4 +863,74 @@ async finalizeZakovatCompetition(initData:string,competitionId:string,places:{te
   return data;
 }
 
+
+async openStudentDirectChat(initData:string,studentId:string) {
+  const admin=await this.access(initData,['super_admin','students']);
+  if(!studentId||studentId===admin.id)throw new BadRequestException('O‘quvchi tanlanmagan.');
+  const [student,adminTarget,blocked]=await Promise.all([
+    this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id').eq('id',studentId).eq('registration_status','profile_completed').maybeSingle(),
+    this.supabase.client.from('admin_accounts').select('user_id').eq('user_id',studentId).eq('status','active').maybeSingle(),
+    this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+admin.id+',blocked_id.eq.'+studentId+'),and(blocker_id.eq.'+studentId+',blocked_id.eq.'+admin.id+')').maybeSingle(),
+  ]);
+  if(student.error||!student.data||adminTarget.data)throw new NotFoundException('Tasdiqlangan o‘quvchi topilmadi.');
+  if(blocked.error||blocked.data)throw new ForbiddenException('Bu foydalanuvchi bilan chat ochish cheklangan.');
+  const {data:roomId,error}=await this.supabase.client.rpc('open_direct_chat',{p_user_a:admin.id,p_user_b:studentId});
+  if(error||!roomId)throw new Error('O‘quvchi bilan chat ochilmadi.');
+  return {roomId,student:{id:student.data.id,firstName:student.data.first_name,lastName:student.data.last_name,nickname:student.data.nickname}};
+}
+
+private async verifyAdminStudentChat(initData:string,roomId:string) {
+  const admin=await this.access(initData,['super_admin','students']);
+  if(!roomId)throw new BadRequestException('Chat tanlanmagan.');
+  const [room,membership,members]=await Promise.all([
+    this.supabase.client.from('chat_rooms').select('id,room_type').eq('id',roomId).maybeSingle(),
+    this.supabase.client.from('chat_members').select('room_id').eq('room_id',roomId).eq('user_id',admin.id).maybeSingle(),
+    this.supabase.client.from('chat_members').select('user_id').eq('room_id',roomId),
+  ]);
+  if(room.error||!room.data||room.data.room_type!=='direct'||membership.error||!membership.data||members.error||(members.data??[]).length!==2)
+    throw new ForbiddenException('Bu chatga kirish huquqi yo‘q.');
+  const studentId=(members.data??[]).find((x:any)=>x.user_id!==admin.id)?.user_id;
+  if(!studentId)throw new ForbiddenException('Chat ishtirokchisi topilmadi.');
+  const [student,adminTarget,blocked]=await Promise.all([
+    this.supabase.client.from('app_users').select('id,first_name,last_name,nickname').eq('id',studentId).eq('registration_status','profile_completed').maybeSingle(),
+    this.supabase.client.from('admin_accounts').select('user_id').eq('user_id',studentId).eq('status','active').maybeSingle(),
+    this.supabase.client.from('user_blocks').select('blocker_id').or('and(blocker_id.eq.'+admin.id+',blocked_id.eq.'+studentId+'),and(blocker_id.eq.'+studentId+',blocked_id.eq.'+admin.id+')').maybeSingle(),
+  ]);
+  if(student.error||!student.data||adminTarget.data)throw new ForbiddenException('Bu chat tasdiqlangan o‘quvchi bilan emas.');
+  if(blocked.error||blocked.data)throw new ForbiddenException('Bu foydalanuvchi bilan chat cheklangan.');
+  return {admin,student:student.data};
+}
+
+async getStudentDirectChatMessages(initData:string,roomId:string) {
+  const {admin,student}=await this.verifyAdminStudentChat(initData,roomId);
+  const [messages,members]=await Promise.all([
+    this.supabase.client.from('chat_messages').select('id,sender_id,message_type,body,created_at,edited_at,deleted_at')
+      .eq('room_id',roomId).order('created_at',{ascending:true}).limit(100),
+    this.supabase.client.from('chat_members').select('user_id,last_read_at').eq('room_id',roomId),
+  ]);
+  if(messages.error||members.error)throw new Error('Chat xabarlarini yuklash amalga oshmadi.');
+  const studentMember=(members.data??[]).find((x:any)=>x.user_id===student.id);
+  const readAt=studentMember?.last_read_at?new Date(studentMember.last_read_at).getTime():0;
+  await this.supabase.client.from('chat_members').update({last_read_at:new Date().toISOString()}).eq('room_id',roomId).eq('user_id',admin.id);
+  return {
+    student:{id:student.id,firstName:student.first_name,lastName:student.last_name,nickname:student.nickname},
+    messages:(messages.data??[]).map((x:any)=>({
+      id:x.id,senderId:x.sender_id,messageType:x.message_type,body:x.deleted_at?'Xabar o‘chirildi':x.body,
+      createdAt:x.created_at,editedAt:x.edited_at,isMine:x.sender_id===admin.id,
+      isRead:x.sender_id===admin.id&&readAt>=new Date(x.created_at).getTime(),
+    })),
+  };
+}
+
+async sendStudentDirectChatMessage(initData:string,roomId:string,body:string) {
+  const {admin}=await this.verifyAdminStudentChat(initData,roomId);
+  const message=String(body??'').trim();
+  if(!message||message.length>2000)throw new BadRequestException('Xabar 1–2000 belgi bo‘lishi kerak.');
+  const {data,error}=await this.supabase.client.from('chat_messages').insert({
+    room_id:roomId,sender_id:admin.id,message_type:'text',body:message,
+  }).select('id').single();
+  if(error||!data)throw new Error('Xabar yuborilmadi.');
+  return {success:true,messageId:data.id};
+}
+
 }
