@@ -485,7 +485,7 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
               <div className="admin-online-list">{(stats?.onlineStudents??[]).map(student=><article key={student.id}><span className="admin-online-dot"/><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'Foydalanuvchi'}</b><small>@{student.nickname??'username yo‘q'} · {student.className??'Sinf yo‘q'}</small></div><time>{new Date(student.lastSeenAt).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}</time></article>)}{!stats?.onlineStudents?.length&&<p className="admin-live-empty">Hozir faol foydalanuvchi ko‘rinmayapti.</p>}</div>
             </section>
             <section className="admin-panel-card admin-milestone-card">
-              <div className="admin-panel-heading"><div><small>500 YULDUZ MARRASI</small><h2>Birinchi bo‘lib 500 yulduz</h2></div><Star size={19}/></div>
+              <div className="admin-panel-heading"><div><small>500 YULDUZ MARRASI</small><h2>500 yulduz marrasiga yetganlar</h2></div><Star size={19}/></div>
               {(stats?.first500Achievers??[]).slice(0,5).map((student,index)=><article className={index===0?'first':''} key={student.userId}><span className="admin-milestone-rank">{index+1}</span><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{student.nickname??'nickname yo‘q'} · {student.className??'Sinf yo‘q'}</small><small>{new Date(student.achievedAt).toLocaleString('uz-UZ')}</small></div><strong>{student.starsAtMilestone} ★</strong></article>)}
               {!stats?.first500Achievers?.length&&<p className="admin-live-empty">Hali 500 yulduz marrasiga yetgan o‘quvchi yo‘q.</p>}
             </section>
