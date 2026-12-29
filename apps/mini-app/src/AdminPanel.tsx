@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import AdminSupport from './AdminSupport';
+import AdminStudentChat from './AdminStudentChat';
 import AdminOwnProfilePanel from './AdminOwnProfile';
 import AdminStudentPosts from './AdminStudentPosts';
 import AdminColleagueChat from './AdminColleagueChat';
@@ -65,7 +66,10 @@ function EmptyState({ title, text }: { title: string; text: string }) {
   return <div className="admin-empty-state"><span><Activity size={22}/></span><b>{title}</b><p>{text}</p></div>;
 }
 
+type AdminChatTarget={id:string;firstName:string|null;lastName:string|null;nickname:string|null;className:string|null};
+
 export default function AdminPanel({ role, permissions = [], currentUser, onLogout }: { role: string; permissions?: string[]; currentUser: AppUser|null; onLogout:()=>void }) {
+  const [chatStudent,setChatStudent]=useState<AdminChatTarget|null>(null);
   const [section, setSection] = useState<Section>(() => role==='super_admin'?'overview':permissions.includes('analytics')?'overview':permissions.some(item=>['books','tests','news'].includes(item))?'content':permissions.includes('zakovat')?'zakovat':permissions.includes('games')?'games':permissions.includes('students')?'students':permissions.includes('classes')?'classes':permissions.includes('support')?'support':permissions.includes('moderation')?'moderation':permissions.includes('registration')?'registration':permissions.includes('notifications')?'staff-chat':'profile');
   const [contentSubSection, setContentSubSection] = useState<'books'|'tests'|'news'>('books');
   const [stats, setStats] = useState<AdminOverview | null>(null);
@@ -482,11 +486,11 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
             <section className="admin-panel-card admin-live-card">
               <div className="admin-panel-heading"><div><small>TELEGRAM FAOLLIGI</small><h2>Hozir online foydalanuvchilar</h2></div><span className="admin-online-count"><i/>{stats?.onlineNow??0} online</span></div>
               <div className="admin-live-note">Oxirgi 5 daqiqada bot yoki Mini App bilan aloqada bo‘lgan foydalanuvchilar.</div>
-              <div className="admin-online-list">{(stats?.onlineStudents??[]).map(student=><article key={student.id}><span className="admin-online-dot"/><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'Foydalanuvchi'}</b><small>@{student.nickname??'username yo‘q'} · {student.className??'Sinf yo‘q'}</small></div><time>{new Date(student.lastSeenAt).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}</time></article>)}{!stats?.onlineStudents?.length&&<p className="admin-live-empty">Hozir faol foydalanuvchi ko‘rinmayapti.</p>}</div>
+              <div className="admin-online-list">{(stats?.onlineStudents??[]).map(student=><button type="button" className="admin-online-person" key={student.id} onClick={()=>setChatStudent({id:student.id,firstName:student.firstName??null,lastName:student.lastName??null,nickname:student.nickname??null,className:student.className??null})}><span className="admin-online-dot"/><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'Foydalanuvchi'}</b><small>@{student.nickname??'username yo‘q'} · {student.className??'Sinf yo‘q'}</small></div><time>{new Date(student.lastSeenAt).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'})}</time></button>)}{!stats?.onlineStudents?.length&&<p className="admin-live-empty">Hozir faol foydalanuvchi ko‘rinmayapti.</p>}</div>
             </section>
             <section className="admin-panel-card admin-milestone-card">
               <div className="admin-panel-heading"><div><small>500 YULDUZ MARRASI</small><h2>500 yulduz marrasiga yetganlar</h2></div><Star size={19}/></div>
-              {(stats?.first500Achievers??[]).slice(0,5).map((student,index)=><article className={index===0?'first':''} key={student.userId}><span className="admin-milestone-rank">{index+1}</span><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{student.nickname??'nickname yo‘q'} · {student.className??'Sinf yo‘q'}</small><small>{new Date(student.achievedAt).toLocaleString('uz-UZ')}</small></div><strong>{student.starsAtMilestone} ★</strong></article>)}
+              {(stats?.first500Achievers??[]).slice(0,5).map((student,index)=><button type="button" className={'admin-milestone-person '+(index===0?'first':'')} key={student.userId} onClick={()=>setChatStudent({id:student.userId,firstName:student.firstName??null,lastName:student.lastName??null,nickname:student.nickname??null,className:student.className??null})}><span className="admin-milestone-rank">{index+1}</span><div><b>{[student.firstName,student.lastName].filter(Boolean).join(' ')||'O‘quvchi'}</b><small>@{student.nickname??'nickname yo‘q'} · {student.className??'Sinf yo‘q'}</small><small>{new Date(student.achievedAt).toLocaleString('uz-UZ')}</small></div><strong>{student.starsAtMilestone} ★</strong></button>)}
               {!stats?.first500Achievers?.length&&<p className="admin-live-empty">Hali 500 yulduz marrasiga yetgan o‘quvchi yo‘q.</p>}
             </section>
           </div>
@@ -530,5 +534,6 @@ export default function AdminPanel({ role, permissions = [], currentUser, onLogo
         {loading && <div className="admin-loading"><LoaderCircle size={17} className="admin-spin"/> Ma’lumotlar yangilanmoqda…</div>}
       </div>
     </main>
+    {chatStudent&&<AdminStudentChat student={chatStudent} onClose={()=>setChatStudent(null)}/>}
   </div>;
 }
