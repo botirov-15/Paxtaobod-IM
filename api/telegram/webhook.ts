@@ -64,7 +64,7 @@ const APOLOGY_BROADCAST_TEXT = [
   'Tushunganingiz va sabringiz uchun rahmat!',
   '',
   '💬 <b>Taklif va murojaatlar:</b> @Batirovdev',
-].join('\\n');
+].join('\n');
 
 async function runApologyBroadcast(res: any) {
   const url = process.env.SUPABASE_URL;
