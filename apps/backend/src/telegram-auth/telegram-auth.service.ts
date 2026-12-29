@@ -857,6 +857,36 @@ async submitTest(initData:string,attemptId:string,answers:unknown) {
     return {friends,incoming,outgoing,chats};
   }
 
+  async onlineSchoolStudents(initData:string) {
+    const user=await this.requireStudent(initData);
+    const onlineSince=new Date(Date.now()-5*60*1000).toISOString();
+    const [people,classes,admins,blocks]=await Promise.all([
+      this.supabase.client.from('app_users')
+        .select('id,first_name,last_name,nickname,class_id,last_seen_at')
+        .eq('registration_status','profile_completed')
+        .neq('id',user.id)
+        .gte('last_seen_at',onlineSince)
+        .order('last_seen_at',{ascending:false}).limit(300),
+      this.supabase.client.from('classes').select('id,name').eq('is_active',true).order('name'),
+      this.supabase.client.from('admin_accounts').select('user_id').eq('status','active'),
+      this.supabase.client.from('user_blocks').select('blocker_id,blocked_id')
+        .or('blocker_id.eq.'+user.id+',blocked_id.eq.'+user.id),
+    ]);
+    if(people.error||classes.error||admins.error||blocks.error)
+      throw new Error('Maktab online o‘quvchilarini yuklash amalga oshmadi.');
+    const adminIds=new Set((admins.data??[]).map((x:any)=>x.user_id));
+    const blockedIds=new Set((blocks.data??[]).flatMap((x:any)=>[x.blocker_id,x.blocked_id]));
+    const rows=(people.data??[]).filter((x:any)=>!adminIds.has(x.id)&&!blockedIds.has(x.id));
+    const classMap=new Map((classes.data??[]).map((x:any)=>[x.id,x.name]));
+    return {
+      students:rows.map((x:any)=>({
+        id:x.id,firstName:x.first_name,lastName:x.last_name,nickname:x.nickname,
+        classId:x.class_id,className:classMap.get(x.class_id)??null,lastSeenAt:x.last_seen_at,
+      })),
+      classes:classes.data??[],
+    };
+  }
+
   async searchSocialStudents(initData:string,search:string) {
     const user=await this.requireStudent(initData);
     const term=String(search??'').trim().replace(/[^\p{L}\p{N}_ -]/gu,' ').replace(/\s+/g,' ').slice(0,50);
