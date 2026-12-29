@@ -1846,7 +1846,7 @@ button{min-width:0}
 
 
 .admin-insight-line{display:block;margin-top:5px;color:var(--admin-muted,#64748b);font-size:10px!important;line-height:1.4}
-.admin-student-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.admin-student-actions{display:flex;gap:6px;align-items:center;flex-wrap:nowrap;white-space:nowrap;min-width:max-content}
 .admin-student-actions .admin-status-button{display:inline-flex;align-items:center;gap:4px}
 .admin-analysis-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:16px;background:#0b1729a8;backdrop-filter:blur(5px)}
 .admin-analysis-modal{width:min(760px,100%);max-height:min(88vh,820px);overflow:auto;padding:20px;border-radius:18px;background:var(--admin-card,#fff);color:var(--admin-text,#1e293b);box-shadow:0 24px 80px #0004}
@@ -1952,3 +1952,22 @@ button{min-width:0}
 .book-download-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 10px;border:1px solid #D8C69B;border-radius:9px;background:#F7F4EA;color:#174B36;font:700 10px Inter;text-decoration:none;white-space:nowrap}
 .book-download-button:active{transform:translateY(1px)}
 @media(max-width:420px){.library-book-actions{width:100%;justify-content:space-between}.book-download-button,.book-read-button{flex:1}}
+
+
+/* School-wide presence and quick chat */
+.chat-school-online{margin:10px 0 14px;padding:12px;border:1px solid #dbe7dc;border-radius:15px;background:#f4f8f1}
+.chat-school-online>header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.chat-school-online>header>div{display:grid;gap:3px;min-width:0}
+.chat-school-online>header b{color:#174b36;font:800 13px Manrope}
+.chat-school-online>header small{color:#728174;font:500 10px Inter}
+.chat-school-online>header select{max-width:46%;min-width:110px;padding:8px 9px;border:1px solid #d7dfd3;border-radius:9px;background:#fff;color:#294536;font:600 10px Inter}
+.chat-school-online-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:7px;max-height:220px;overflow:auto}
+.chat-school-online-list>button{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;border:1px solid #e0e9dd;border-radius:11px;background:#fff;color:#244431;text-align:left}
+.chat-school-online-list>button>span:nth-child(2){display:grid;gap:3px;flex:1;min-width:0}
+.chat-school-online-list>button b{overflow:hidden;font:700 10px Manrope;text-overflow:ellipsis;white-space:nowrap}
+.chat-school-online-list>button small{overflow:hidden;color:#788779;font:500 9px Inter;text-overflow:ellipsis;white-space:nowrap}
+.chat-school-online-avatar{position:relative;display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:50%;background:#e3efe0;color:#24543a;font:800 11px Manrope}
+.chat-school-online-avatar i{position:absolute;right:0;bottom:0;width:9px;height:9px;border:2px solid #fff;border-radius:50%;background:#50a66b}
+.chat-school-online-list>p{grid-column:1/-1;margin:0;padding:12px;color:#788779;font:500 10px Inter;text-align:center}
+.zakovat-member-status{display:inline-flex;align-items:center;max-width:48%;padding:6px 9px;border-radius:9px;background:#edf2e9;color:#49634a;font:700 9px Inter}
+@media(max-width:520px){.chat-school-online-list{grid-template-columns:1fr}.chat-school-online>header{align-items:flex-start;flex-direction:column}.chat-school-online>header select{max-width:none;width:100%}.zakovat-person-result{gap:7px}.zakovat-member-status{max-width:44%;}}
