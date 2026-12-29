@@ -226,7 +226,7 @@ export class TelegramAuthService {
     }
     const role=await this.getPrimaryRole(data.id);
     const permissions=role==='super_admin'?['all']:role==='helper_admin'?await this.getAdminPermissions(data.id):[];
-    return {authenticated:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,registrationRejectionReason:data.registration_rejection_reason??null,profileComplete:data.registration_status==='profile_completed',role,permissions}};
+    return {authenticated:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,registrationRejectionReason:data.registration_rejection_reason??null,profileComplete:data.registration_status==='profile_completed'&&Boolean(data.first_name?.trim()&&data.last_name?.trim()&&data.nickname?.trim()&&data.class_id),role,permissions}};
   }
 
   async listClasses() {
@@ -246,7 +246,6 @@ export class TelegramAuthService {
 
   async completeProfile(initData:string,input:{firstName?:string;lastName?:string;nickname?:string;classId?:string}) {
     const tg=this.verify(initData); await this.assertStudentSession(tg);
-    await this.requirePlatformFeature('registration_enabled','Yangi o‘quvchilarni ro‘yxatdan o‘tkazish vaqtincha yopilgan. Administrator bilan bog‘laning.');
     const firstName=input.firstName?.trim();
     const lastName=input.lastName?.trim();
     const nickname=input.nickname?.trim().toLowerCase();
@@ -255,32 +254,37 @@ export class TelegramAuthService {
     if(firstName.length>60||lastName.length>60||nickname.length<3||nickname.length>20||!/^[a-z0-9_]+$/.test(nickname))
       throw new BadRequestException('Ism, familiya yoki nickname formati noto‘g‘ri.');
     const {data:tgUser,error:findError}=await this.supabase.client.from('app_users')
-      .select('id,profile_completed_at,registration_status').eq('telegram_id',tg.id).single();
+      .select('id,first_name,last_name,nickname,class_id,profile_completed_at,registration_status').eq('telegram_id',tg.id).single();
     if(findError||!tgUser) throw new UnauthorizedException('Avval Telegram orqali tizimga kiring.');
-    if(tgUser.profile_completed_at||tgUser.registration_status==='profile_completed') throw new ConflictException('Profil avval tasdiqlangan. O‘zgartirish uchun administratorga murojaat qiling.');
     if(tgUser.registration_status==='restricted'||tgUser.registration_status==='blocked') throw new ForbiddenException('Hisobingizda ro‘yxatdan o‘tish cheklangan. Administrator bilan bog‘laning.');
+    const existingProfileComplete=tgUser.registration_status==='profile_completed'&&Boolean(tgUser.first_name?.trim()&&tgUser.last_name?.trim()&&tgUser.nickname?.trim()&&tgUser.class_id);
+    if(existingProfileComplete) throw new ConflictException('Profil avval to‘liq saqlangan.');
+    const isProfileRepair=tgUser.registration_status==='profile_completed'||Boolean(tgUser.profile_completed_at);
+    if(!isProfileRepair) await this.requirePlatformFeature('registration_enabled','Yangi o‘quvchilarni ro‘yxatdan o‘tkazish vaqtincha yopilgan. Administrator bilan bog‘laning.');
     const {data:schoolClass}=await this.supabase.client.from('classes').select('id')
       .eq('id',classId).eq('is_active',true).maybeSingle();
     if(!schoolClass) throw new NotFoundException('Tanlangan sinf topilmadi yoki faol emas.');
-    const completedAt=new Date().toISOString();
+    const completedAt=tgUser.profile_completed_at??new Date().toISOString();
     const {data,error}=await this.supabase.client.from('app_users').update({
       first_name:firstName,last_name:lastName,nickname,class_id:classId,
       registration_status:'profile_completed',registration_rejection_reason:null,profile_completed_at:completedAt
     }).eq('id',tgUser.id).select('id,first_name,last_name,nickname,class_id,registration_status').single();
     if(error?.code==='23505') throw new ConflictException('Bu nickname band. Boshqasini tanlang.');
     if(error||!data) throw new Error('Profilni saqlash amalga oshmadi.');
-    void this.supabase.client.from('admin_accounts').select('user_id').eq('status','active').then(({data:admins,error:adminsError})=>{
-      if(adminsError){console.error('New student admin notification lookup failed:',adminsError.message);return;}
-      const recipients=[...new Set((admins??[]).map((item:any)=>item.user_id).filter(Boolean))];
-      if(!recipients.length)return;
-      void this.supabase.client.from('notifications').insert(recipients.map(userId=>({
-        user_id:userId,type:'new_student_registration',title:'Yangi o‘quvchi ro‘yxatdan o‘tdi',
-        body:firstName+' '+lastName+' (@'+nickname+') platformaga qo‘shildi.',
-        payload:{studentId:data.id,nickname,classId}
-      }))).then(({error:notificationError})=>{
-        if(notificationError)console.error('New student admin notification failed:',notificationError.message);
+    if(!isProfileRepair) {
+      void this.supabase.client.from('admin_accounts').select('user_id').eq('status','active').then(({data:admins,error:adminsError})=>{
+        if(adminsError){console.error('New student admin notification lookup failed:',adminsError.message);return;}
+        const recipients=[...new Set((admins??[]).map((item:any)=>item.user_id).filter(Boolean))];
+        if(!recipients.length)return;
+        void this.supabase.client.from('notifications').insert(recipients.map(userId=>({
+          user_id:userId,type:'new_student_registration',title:'Yangi o‘quvchi ro‘yxatdan o‘tdi',
+          body:firstName+' '+lastName+' (@'+nickname+') platformaga qo‘shildi.',
+          payload:{studentId:data.id,nickname,classId}
+        }))).then(({error:notificationError})=>{
+          if(notificationError)console.error('New student admin notification failed:',notificationError.message);
+        });
       });
-    });
+    }
     const role=await this.getPrimaryRole(data.id);
     return {success:true,user:{id:data.id,firstName:data.first_name,lastName:data.last_name,nickname:data.nickname,classId:data.class_id,registrationStatus:data.registration_status,profileComplete:true,role}};
   }
