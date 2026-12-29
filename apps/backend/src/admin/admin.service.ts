@@ -215,10 +215,10 @@ async studentPosts(initData:string){
   }));
 }
 async students(initData:string,input:{search?:string;classId?:string;offset?:number}){
-  await this.access(initData,['super_admin','students']);
+  const currentAdmin=await this.access(initData,['super_admin','students']);
   const {data:adminAccounts,error:adminError}=await this.supabase.client.from('admin_accounts').select('user_id').eq('status','active');
   if(adminError) throw new Error('Administrator hisoblarini ajratish amalga oshmadi.');
-  const adminIds=(adminAccounts??[]).map(account=>account.user_id).filter(Boolean);
+  const adminIds=[...new Set([currentAdmin.id,...(adminAccounts??[]).map(account=>account.user_id)].filter(Boolean))];
   const requestedOffset=Number(input.offset??0);const offset=Number.isFinite(requestedOffset)?Math.max(0,Math.min(100000,Math.floor(requestedOffset))):0;let query=this.supabase.client.from('app_users').select('id,first_name,last_name,nickname,class_id,registration_status,created_at,telegram_username',{count:'exact'}).order('created_at',{ascending:false});
   if(adminIds.length) query=query.not('id','in','('+adminIds.join(',')+')');
   if(input.classId) query=query.eq('class_id',input.classId);
