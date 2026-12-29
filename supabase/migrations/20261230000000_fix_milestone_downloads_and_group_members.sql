@@ -63,8 +63,8 @@ BEGIN
     RAISE EXCEPTION 'Guruhga 1–19 nafar do‘st tanlang';
   END IF;
 
-  SELECT count(DISTINCT member_id) INTO requested_count
-  FROM unnest(p_member_ids) AS member_id;
+  SELECT count(DISTINCT requested.member_id) INTO requested_count
+  FROM unnest(p_member_ids) AS requested(member_id);
   IF requested_count <> cardinality(p_member_ids)
      OR p_user_id = ANY(p_member_ids) THEN
     RAISE EXCEPTION 'Guruh a’zolari ro‘yxati noto‘g‘ri';
