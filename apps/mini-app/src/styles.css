@@ -2006,3 +2006,16 @@ button{min-width:0}
 .admin-student-chat>form button{display:grid;place-items:center;width:40px;border:0;border-radius:10px;background:var(--admin-accent,#2875d0);color:#fff}
 .admin-student-actions{overflow-x:auto;scrollbar-width:thin}
 .admin-student-actions .admin-status-button{flex:0 0 auto}
+
+.news-notice-compact{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 10px)!important;right:12px!important;left:auto!important;transform:none!important;z-index:1200!important;display:flex!important;align-items:center!important;gap:8px!important;width:min(310px,calc(100vw - 24px))!important;max-width:310px!important;padding:9px 11px!important;border:1px solid #d9e5d7!important;border-radius:13px!important;background:#fff!important;color:#174b36!important;box-shadow:0 10px 28px #173a2426!important;text-align:left!important;font:700 10px/1.4 Inter!important}
+.news-notice-compact>span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.news-notice-compact>small{flex:0 0 auto;color:#8a6b2b;font:800 9px Inter}
+.ranking-podium-item,.ranking-me-card,.ranking-profile-row{font:inherit;color:inherit;cursor:pointer}
+.ranking-podium-item{appearance:none;-webkit-appearance:none}
+.ranking-me-card{width:100%;text-align:left;appearance:none;-webkit-appearance:none}
+.ranking-profile-row{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border:1px solid #E8E0D0;border-radius:12px;background:#fff;text-align:left;appearance:none;-webkit-appearance:none}
+.ranking-profile-row.mine{border-color:#D3B66C;background:#FBF6E8}
+.ranking-profile-row>div{min-width:0;flex:1}
+.ranking-profile-row>div b{display:block;color:#263B30;font:700 11px Manrope;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ranking-profile-row>div small{display:block;margin-top:3px;color:#778074;font:500 9px Inter}
+.ranking-profile-row>strong{display:flex;align-items:center;gap:4px;color:#8B6B24;font:800 12px Manrope}
