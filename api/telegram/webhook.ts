@@ -50,6 +50,129 @@ async function updateTelegramActivity(update: any): Promise<void> {
   }
 }
 
+
+const APOLOGY_BROADCAST_KEY = 'developer-update-apology-2026-12-29';
+const APOLOGY_BROADCAST_TEXT = [
+  'Assalomu alaykum, hurmatli o‘quvchilar!',
+  '',
+  'Bugun Mini ilovada kuzatilgan ayrim texnik nosozliklar ustida ish olib borilib, tegishli tuzatishlar kiritildi. Yuzaga kelgan noqulayliklar uchun uzr so‘rayman.',
+  '',
+  'Men, Botirov Abdurasul, loyiha ustida ishlash va uni yanada takomillashtirishda davom etaman.',
+  '',
+  'Ishonchingiz, sabringiz va to‘g‘ri tushunganingiz uchun rahmat!',
+  '',
+  'Fikr va takliflaringizni bevosita yuborishingiz mumkin: https://t.me/Batirovdev',
+].join('\\n');
+
+async function runApologyBroadcast(res: any) {
+  const url = process.env.SUPABASE_URL;
+  const key = getServerSupabaseKey();
+  if (!url || !key) return res.status(503).json({ error: 'Broadcast database is not configured' });
+  const supabase = createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false } });
+
+  let { data: run, error: runLookupError } = await supabase
+    .from('telegram_broadcast_runs')
+    .select('id,status')
+    .eq('broadcast_key', APOLOGY_BROADCAST_KEY)
+    .maybeSingle();
+  if (runLookupError) return res.status(500).json({ error: 'Could not check broadcast status' });
+
+  if (!run) {
+    const { data: created, error: createError } = await supabase
+      .from('telegram_broadcast_runs')
+      .insert({ broadcast_key: APOLOGY_BROADCAST_KEY, title: 'Mini ilova yangilanishi va uzr xabari', started_by_telegram_id: 0, status: 'running' })
+      .select('id,status')
+      .single();
+    if (createError || !created) {
+      // A concurrent request may have created the unique broadcast row first.
+      const retry = await supabase.from('telegram_broadcast_runs').select('id,status').eq('broadcast_key', APOLOGY_BROADCAST_KEY).maybeSingle();
+      if (retry.error || !retry.data) return res.status(500).json({ error: 'Could not create broadcast run' });
+      run = retry.data;
+    } else {
+      run = created;
+    }
+  }
+
+  if (run.status !== 'running') {
+    const { data: finalRows } = await supabase.from('telegram_broadcast_runs').select('total_recipients,sent_count,failed_count,status').eq('id', run.id).single();
+    return res.status(200).json({ message: 'Broadcast already finished', ...finalRows });
+  }
+
+  const { data: recipients, error: recipientsError } = await supabase
+    .from('telegram_bot_activity')
+    .select('telegram_id');
+  if (recipientsError || !recipients?.length) return res.status(500).json({ error: 'Could not load Telegram recipients' });
+
+  const deliveryRows = recipients.map((recipient: { telegram_id: string | number }) => ({
+    broadcast_id: run!.id,
+    telegram_id: String(recipient.telegram_id),
+    status: 'pending',
+  }));
+  const { error: upsertError } = await supabase
+    .from('telegram_broadcast_deliveries')
+    .upsert(deliveryRows, { onConflict: 'broadcast_id,telegram_id', ignoreDuplicates: true });
+  if (upsertError) return res.status(500).json({ error: 'Could not prepare delivery list' });
+
+  const { data: pending, error: pendingError } = await supabase
+    .from('telegram_broadcast_deliveries')
+    .select('telegram_id')
+    .eq('broadcast_id', run.id)
+    .eq('status', 'pending')
+    .limit(20);
+  if (pendingError || !pending) return res.status(500).json({ error: 'Could not load pending deliveries' });
+
+  const results = await Promise.all(pending.map(async (recipient: { telegram_id: string | number }) => {
+    const telegramId = String(recipient.telegram_id);
+    const { data: claimed } = await supabase
+      .from('telegram_broadcast_deliveries')
+      .update({ status: 'sending', updated_at: new Date().toISOString() })
+      .eq('broadcast_id', run!.id)
+      .eq('telegram_id', telegramId)
+      .eq('status', 'pending')
+      .select('telegram_id')
+      .maybeSingle();
+    if (!claimed) return;
+    try {
+      await bot.api.sendMessage(telegramId, APOLOGY_BROADCAST_TEXT, { link_preview_options: { is_disabled: true } });
+      await supabase.from('telegram_broadcast_deliveries')
+        .update({ status: 'sent', sent_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+        .eq('broadcast_id', run!.id).eq('telegram_id', telegramId);
+    } catch (error) {
+      const errorCode = typeof error === 'object' && error !== null && 'error_code' in error
+        ? String((error as { error_code: unknown }).error_code)
+        : 'send_failed';
+      await supabase.from('telegram_broadcast_deliveries')
+        .update({ status: 'failed', error_code: errorCode, updated_at: new Date().toISOString() })
+        .eq('broadcast_id', run!.id).eq('telegram_id', telegramId);
+    }
+  }));
+
+  const [{ count: total }, { count: sent }, { count: failed }, { count: remaining }] = await Promise.all([
+    supabase.from('telegram_broadcast_deliveries').select('*', { count: 'exact', head: true }).eq('broadcast_id', run.id),
+    supabase.from('telegram_broadcast_deliveries').select('*', { count: 'exact', head: true }).eq('broadcast_id', run.id).eq('status', 'sent'),
+    supabase.from('telegram_broadcast_deliveries').select('*', { count: 'exact', head: true }).eq('broadcast_id', run.id).eq('status', 'failed'),
+    supabase.from('telegram_broadcast_deliveries').select('*', { count: 'exact', head: true }).eq('broadcast_id', run.id).in('status', ['pending', 'sending']),
+  ]);
+
+  const isComplete = (remaining ?? 0) === 0;
+  await supabase.from('telegram_broadcast_runs').update({
+    total_recipients: total ?? 0,
+    sent_count: sent ?? 0,
+    failed_count: failed ?? 0,
+    status: isComplete ? ((failed ?? 0) === 0 ? 'completed' : 'completed_with_errors') : 'running',
+    completed_at: isComplete ? new Date().toISOString() : null,
+  }).eq('id', run.id);
+
+  return res.status(200).json({
+    status: isComplete ? 'completed' : 'running',
+    total_recipients: total ?? 0,
+    sent_count: sent ?? 0,
+    failed_count: failed ?? 0,
+    remaining: remaining ?? 0,
+    processed_this_request: results.length,
+  });
+}
+
 async function ensureBotInitialized(): Promise<void> {
   if (!botInitialization) {
     botInitialization = (async () => {
@@ -102,6 +225,12 @@ async function ensureBotInitialized(): Promise<void> {
 
 export default async function handler(req: any, res: any) {
   if(req.method==='GET'){
+    const suppliedKey = typeof req.query?.broadcast_key === 'string' ? req.query.broadcast_key : '';
+    const expectedKey = process.env.TELEGRAM_APOLOGY_BROADCAST_KEY ?? '';
+    if (suppliedKey && expectedKey && suppliedKey.length === expectedKey.length && timingSafeEqual(Buffer.from(suppliedKey), Buffer.from(expectedKey))) {
+      try { return await runApologyBroadcast(res); }
+      catch (error) { console.error('Apology broadcast failed:', safeErrorType(error)); return res.status(500).json({ error: 'Broadcast failed' }); }
+    }
     try{await ensureBotInitialized();return res.status(200).send('Telegram webhook is active');}
     catch(error){console.error('Telegram webhook initialization failed:',safeErrorType(error));return res.status(503).send('Telegram webhook is not configured');}
   }
